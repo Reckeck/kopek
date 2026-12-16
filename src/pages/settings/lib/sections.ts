@@ -26,6 +26,7 @@ export const SETTINGS_SUBSECTIONS = {
   'sync-history': 'sync',
   notifications: 'accounting',
   sources: 'accounting',
+  'bank-push': 'accounting',
 } as const satisfies Record<string, SettingsListSection>
 
 export type SettingsSubsection = keyof typeof SETTINGS_SUBSECTIONS
@@ -48,6 +49,7 @@ export const SECTION_TITLE: Readonly<Record<SettingsSectionId, string>> = {
   'sync-history': 'settingsScreen.syncHistory',
   notifications: 'settingsScreen.notifications',
   sources: 'settingsScreen.sources',
+  'bank-push': 'bankPush.settingsTitle',
 }
 
 /** The sections that belong to an area (spec app-levels, «Бизнес»: «Налоги» and «Документы»); the rest are always there. */

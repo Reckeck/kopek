@@ -2,7 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
 import { call } from '@/shared/api/ipc'
+import { notify } from '@/shared/lib/notify'
 import { quickAddOpen } from '@/shared/lib/quick-add'
+import { txId } from '@/shared/lib/transactions'
 
 import type { PlanSave } from '../lib/quick-expected'
 import type { TemplateSave } from '../lib/quick-template'
@@ -18,7 +20,13 @@ export interface CashbackSave {
   purchase: { input: TransactionInput; cashback: CashbackBooking }
 }
 
-export type QuickSaveInput = TransactionInput | TemplateSave | DistributeSave | PlanSave | CashbackSave
+/** A save that closes a bank notification (spec bank-push): `bank` is the item's id. */
+export interface BankSave {
+  bank: string
+  save: TransactionInput | TemplateSave | DistributeSave | PlanSave | CashbackSave
+}
+
+export type QuickSaveInput = BankSave['save'] | BankSave
 
 /**
  * What a save wrote; `ask` (B14): the template's rule waits for a confirm, the income was saved whole. A plan or money
@@ -30,10 +38,13 @@ export interface QuickSaved {
   planned?: ExpectedItem
   /** What the cashback line wrote: an undo of the save removes it with the purchase. */
   booked?: CashbackBooked
+  /** The operation is saved, its bank notification still waits. */
+  unattached?: boolean
 }
 
 /** The plain write, through a template (B14: its period rule and distribution are the core's), or with a distribution. */
 async function write(input: QuickSaveInput): Promise<QuickSaved> {
+  if ('bank' in input) return writeBankItem(input)
   if ('plan' in input) {
     // A refund books the expense first; the item then waits for its money back.
     const tx = input.book ? await call<Transaction>('add_transaction', { input: input.book }) : null
@@ -60,13 +71,32 @@ async function write(input: QuickSaveInput): Promise<QuickSaved> {
   return { tx: await call<Transaction>('add_transaction', { input }), ask: false }
 }
 
+/**
+ * A plain operation and its notification are one write. A save with more to it (a cashback line, a template, a
+ * distribution) is written first and then attached; when only the attaching fails, the operation is saved all the same
+ * and the notification keeps waiting, so a retry must not book it twice.
+ */
+async function writeBankItem({ bank, save }: BankSave): Promise<QuickSaved> {
+  if ('type' in save) {
+    return { tx: await call<Transaction>('confirm_bank_item', { input: { id: bank, transaction: save } }), ask: false }
+  }
+  const saved = await write(save)
+  if (!saved.tx) return saved
+  const attached = await call('attach_bank_item', { input: { id: bank, tx_id: txId(saved.tx) } }).then(
+    () => true,
+    () => false,
+  )
+  return { ...saved, unattached: !attached }
+}
+
 /** Writing the quick form's operation (or through its template); the caller says what happens after (the toast is the widget's). */
 export function useQuickSave(onSaved: (tx: Transaction, ask: boolean, booked?: CashbackBooked) => void) {
   const { t } = useI18n()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: write,
-    onSuccess: ({ tx, ask, booked }) => {
+    onSuccess: ({ tx, ask, booked, unattached }) => {
+      if (unattached) notify.error(t('bankPush.attachFailed'))
       void invalidateVaultData(queryClient)
       if (tx) onSaved(tx, ask, booked)
       else quickAddOpen.value = false

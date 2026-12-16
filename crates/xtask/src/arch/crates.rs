@@ -180,6 +180,7 @@ pub const TABLE: &[Row] = &[
     Row {
         name: APP,
         uses: &[
+            BANKPUSH,
             BASE,
             CRYPTO,
             CRYPTOTRACK,

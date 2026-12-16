@@ -5,14 +5,14 @@
 
 use kopek_bankpush::{BankRules, Capture, Outcome, parse};
 use kopek_model::{
-    BANK_INBOX_DAYS, BankCard, BankInboxItem, BankItemState, BankText, MAX_BANK_INBOX, Transaction,
-    VaultDoc, iso_to_millis, unix_to_iso,
+    BANK_INBOX_DAYS, BankCard, BankInboxItem, BankItemState, BankMove, BankPushSettings, BankText,
+    MAX_BANK_INBOX, Transaction, VaultDoc, iso_to_millis, unix_to_iso,
 };
 use sha2::{Digest, Sha256};
 
 use crate::error::{Error, Result};
 use crate::service::Session;
-use crate::usecases::money::transactions::add_transaction;
+use crate::usecases::money::transactions::{CreationRules, add_transaction_ruled};
 
 const DAY_MS: i64 = 86_400_000;
 
@@ -169,6 +169,22 @@ pub fn ingest(
     Ok(report)
 }
 
+pub fn settings(vault: &Session) -> &BankPushSettings {
+    &vault.doc.bank_push
+}
+
+/// Switches banks on and off. An unknown bank is refused: nothing would read it.
+pub fn set_settings(vault: &mut Session, settings: BankPushSettings) -> Result<()> {
+    let known = |id: &String| kopek_bankpush::banks().iter().any(|bank| bank.bank() == id);
+    if let Some(unknown) = settings.banks.iter().find(|id| !known(id)) {
+        return Err(Error::Missing(format!("bank {unknown}")));
+    }
+    vault.transact(|tx| {
+        tx.doc_mut().bank_push = settings;
+        Ok(())
+    })
+}
+
 /// The inbox, newest first.
 pub fn inbox(vault: &Session) -> Vec<BankInboxItem> {
     let mut items = vault.doc.bank_inbox.clone();
@@ -176,13 +192,17 @@ pub fn inbox(vault: &Session) -> Vec<BankInboxItem> {
     items
 }
 
-/// The account of an item: its card's, else the bank's account for notifications without a card.
-pub fn account_of<'doc>(doc: &'doc VaultDoc, item: &BankInboxItem) -> Option<&'doc str> {
-    let mask = item
-        .operation
+/// The digits of the item's card, empty when the notification names none.
+fn mask_of(item: &BankInboxItem) -> &str {
+    item.operation
         .as_ref()
         .and_then(|operation| operation.mask.as_deref())
-        .unwrap_or_default();
+        .unwrap_or_default()
+}
+
+/// The account of an item: its card's, else the bank's account for notifications without a card.
+pub fn account_of<'doc>(doc: &'doc VaultDoc, item: &BankInboxItem) -> Option<&'doc str> {
+    let mask = mask_of(item);
     doc.bank_cards
         .iter()
         .find(|card| card.bank == item.bank && card.mask == mask)
@@ -204,17 +224,88 @@ fn waiting<'doc>(doc: &'doc mut VaultDoc, id: &str) -> Result<&'doc mut BankInbo
 }
 
 /// Books the operation the user confirmed and deletes the notification's text.
-pub fn confirm(vault: &mut Session, id: &str, tx: Transaction) -> Result<Transaction> {
+pub fn confirm(
+    vault: &mut Session,
+    id: &str,
+    tx: Transaction,
+    property_id: Option<&str>,
+    rules: &CreationRules,
+) -> Result<Transaction> {
     waiting(&mut vault.doc, id)?;
-    let booked = add_transaction(vault, tx)?;
+    let booked = add_transaction_ruled(vault, tx, property_id, rules)?;
+    settle(vault, id, &booked)?;
+    Ok(booked)
+}
+
+/// Says that an operation already in the vault is the one the bank told about: it was typed by hand, or saved
+/// together with its cashback or its distribution.
+pub fn attach(vault: &mut Session, id: &str, tx_id: &str) -> Result<()> {
+    let booked = vault
+        .doc
+        .transactions
+        .iter()
+        .find(|tx| tx.meta().id == tx_id)
+        .cloned()
+        .ok_or_else(|| Error::Missing(format!("transaction {tx_id}")))?;
+    if vault
+        .doc
+        .bank_inbox
+        .iter()
+        .any(|item| item.id != id && item.tx_id.as_deref() == Some(tx_id))
+    {
+        return Err(Error::InvalidInput(
+            "the operation belongs to another bank notification".into(),
+        ));
+    }
+    settle(vault, id, &booked)
+}
+
+/// Closes an item with its operation and remembers which account the card pays from, if nobody said it yet.
+fn settle(vault: &mut Session, id: &str, booked: &Transaction) -> Result<()> {
     vault.transact(|tx| {
-        let item = waiting(tx.doc_mut(), id)?;
+        let doc = tx.doc_mut();
+        let item = waiting(doc, id)?;
         item.state = BankItemState::Booked;
         item.text = None;
         item.tx_id = Some(booked.meta().id.clone());
+        let item = item.clone();
+        if account_of(doc, &item).is_none()
+            && let Some(store_id) = own_store(&item, booked)
+        {
+            doc.bank_cards.push(BankCard {
+                bank: item.bank.clone(),
+                mask: mask_of(&item).into(),
+                store_id,
+            });
+        }
         Ok(())
-    })?;
-    Ok(booked)
+    })
+}
+
+/// The account the bank spoke about: where the money came to for an income, where it left for the rest.
+fn own_store(item: &BankInboxItem, booked: &Transaction) -> Option<String> {
+    let incoming = item.operation.as_ref().is_some_and(|operation| {
+        matches!(
+            operation.kind,
+            BankMove::Income | BankMove::Refund | BankMove::TransferIn
+        )
+    });
+    let legs = booked.legs();
+    let side = |positive: bool| {
+        legs.iter()
+            .find(|leg| {
+                if positive {
+                    leg.amount.is_positive()
+                } else {
+                    leg.amount.is_negative()
+                }
+            })
+            .map(|leg| leg.store_id.clone())
+    };
+    match item.operation {
+        Some(_) => side(incoming),
+        None => side(false).or_else(|| side(true)),
+    }
 }
 
 /// The user does not want the item; its text is deleted.
@@ -227,8 +318,9 @@ pub fn ignore(vault: &mut Session, id: &str) -> Result<()> {
     })
 }
 
-/// Puts a reviewed item back: undo of [`ignore`], and of [`confirm`] once its operation is gone.
-pub fn reopen(vault: &mut Session, id: &str) -> Result<()> {
+/// Puts a reviewed item back: undo of [`ignore`], and of [`confirm`] once its operation is gone. The text was
+/// deleted with the review, so the caller gives back the one it still shows.
+pub fn reopen(vault: &mut Session, id: &str, text: Option<BankText>) -> Result<()> {
     vault.transact(|tx| {
         let doc = tx.doc_mut();
         let index = doc
@@ -248,6 +340,7 @@ pub fn reopen(vault: &mut Session, id: &str) -> Result<()> {
         let item = &mut doc.bank_inbox[index];
         item.state = BankItemState::Pending;
         item.tx_id = None;
+        item.text = text;
         Ok(())
     })
 }

@@ -655,6 +655,12 @@ price_base: Amount, value_base: Amount,
  */
 change_24h_pct: Amount | null, };
 
+type AttachBankItemInput = { id: string, 
+/**
+ * The operation already in the vault.
+ */
+tx_id: string, };
+
 /**
  * Take a payment that is already in the vault as a purchase of the event.
  */
@@ -1018,6 +1024,12 @@ type BankCard = { bank: string, mask: string, store_id: string, };
  */
 type BankDetails = { bank: string, bik: string, account: string, corr_account: string, };
 
+type BankInboxEntry = { item: BankInboxItem, bank_name: string, 
+/**
+ * The account its card pays from; `None`: the user has not said yet.
+ */
+store_id: string | null, };
+
 type BankInboxItem = { 
 /**
  * A digest of the package, the notification's key and its time: the same delivery has the same id.
@@ -1035,6 +1047,14 @@ operation: BankOperation | null, text: BankText | null,
  * The operation booked from the item.
  */
 tx_id: string | null, };
+
+type BankInboxOutput = { 
+/**
+ * Newest first.
+ */
+entries: Array<BankInboxEntry>, cards: Array<BankCard>, };
+
+type BankItemInput = { id: string, };
 
 type BankItemState = "pending" | "booked" | "ignored";
 
@@ -1061,6 +1081,15 @@ amount: Amount, currency: string, merchant: string | null, mask: string | null,
 balance: Amount | null, };
 
 /**
+ * A bank whose notifications this version can read.
+ */
+type BankPushBank = { id: string, name: string, on: boolean, 
+/**
+ * Whether the app has rules for it; without them its notifications come as texts.
+ */
+reads: boolean, };
+
+/**
  * What the user switched on, on this device.
  */
 type BankPushSettings = { 
@@ -1072,6 +1101,32 @@ banks: Array<string>,
  * Kopek's own «N operations to review», without amounts and names.
  */
 review_notice: boolean, };
+
+type BankPushState = { 
+/**
+ * Only Android gives an app access to notifications.
+ */
+supported: boolean, 
+/**
+ * The user gave the access in the system settings.
+ */
+granted: boolean, 
+/**
+ * The system keeps the listener running.
+ */
+connected: boolean, 
+/**
+ * Notifications waiting outside the vault.
+ */
+waiting: number, 
+/**
+ * Notifications lost since the last collection.
+ */
+dropped: number, 
+/**
+ * When the last one was captured, RFC 3339; `None` when nothing was yet.
+ */
+last_capture: string | null, banks: Array<BankPushBank>, review_notice: boolean, };
 
 /**
  * The bank side of the requisites; each country uses some of the fields.
@@ -2277,6 +2332,15 @@ reduced_interest?: Amount,
 partial?: Amount, note: string, };
 
 /**
+ * What a collection brought.
+ */
+type CollectBankPushOutput = { 
+/**
+ * New items that wait for review, texts without an operation included.
+ */
+added: number, };
+
+/**
  * Changes to one collection (`transactions`, `stores`, …).
  */
 type CollectionChanges = { collection: string, added: number, updated: number, deleted: number, 
@@ -2376,6 +2440,12 @@ gain: Amount, };
  * A number with its base; `base` is `None` when there is nothing to compare.
  */
 type Comparison = { value: Amount, base: Amount | null, base_kind: BaseKind, };
+
+type ConfirmBankItemInput = { id: string, 
+/**
+ * The operation as the user left it.
+ */
+transaction: TransactionInput, };
 
 /**
  * `confirm_distribution`: the answer to an automation run that asks (spec I12).
@@ -9799,6 +9869,12 @@ type RentMoveResult = { old: UtilityItem, new: UtilityItem, previous: UtilityIte
  */
 type RentedHome = { store: Store, rent: UtilityItem, };
 
+type ReopenBankItemInput = { id: string, 
+/**
+ * The text the review deleted, while the window that shows «Undo» still has it.
+ */
+text: BankText | null, };
+
 /**
  * Unit of a reminder's repeat interval.
  */
@@ -10346,6 +10422,22 @@ transaction_id?: string, };
 type SetAgentAskInput = { id: string, ask_every_change: boolean, };
 
 type SetAgentRightsInput = { id: string, rights: AgentRights, };
+
+type SetBankCardInput = { bank: string, 
+/**
+ * Empty: the account for notifications that name no card.
+ */
+mask: string, 
+/**
+ * `None` forgets the card.
+ */
+store_id: string | null, };
+
+type SetBankPushInput = { 
+/**
+ * Ids of the banks to read; none switches the feature off.
+ */
+banks: Array<string>, review_notice: boolean, };
 
 /**
  * Set (`Some`) or remove (`None`) the cashback rule of an account.

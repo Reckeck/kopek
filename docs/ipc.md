@@ -970,6 +970,25 @@ left it.
 - The API secret is never returned: `ExchangeKeyStatus` contains only
   a mask like `abcd…wxyz`.
 
+### Bank notifications (Android)
+
+What the phone captured waits in a sealed queue outside the vault; `collect_bank_push` moves it in. Nothing is booked
+before the user confirms it. Off Android the state says `supported: false` and the rest has nothing to do.
+
+| Command | Input | Output |
+|---|---|---|
+| `bank_push_state` | — | `BankPushState { supported, granted, connected, waiting, dropped, last_capture?, banks[{ id, name, on, reads }], review_notice }` — the system's access, the queue and the switches |
+| `set_bank_push` | `SetBankPushInput { banks, review_notice }` | — ; the phone learns the list before the vault |
+| `open_bank_push_settings` | — | — ; the system page where the user gives the access |
+| `collect_bank_push` | — | `CollectBankPushOutput { added }` — a queue record is deleted only after the vault is on disk; a vault with no bank on takes nothing |
+| `list_bank_inbox` | — | `BankInboxOutput { entries[{ item, bank_name, store_id? }], cards }`, newest on top |
+| `confirm_bank_item` | `ConfirmBankItemInput { id, transaction }` | `Transaction` — books it as `add_transaction` does and deletes the notification's text; the first confirmed item of a card teaches its account |
+| `attach_bank_item` | `AttachBankItemInput { id, tx_id }` | — ; the operation is already in the vault (typed by hand, saved with its cashback or distribution); one operation closes one item |
+| `ignore_bank_item` | `BankItemInput { id }` | — ; deletes the text |
+| `reopen_bank_item` | `ReopenBankItemInput { id, text? }` | — ; undo of both, a confirmed one only once its operation is deleted |
+| `set_bank_card` | `SetBankCardInput { bank, mask, store_id? }` | — ; the account a card pays from, `null` forgets it |
+| `wipe_bank_push` | — | — ; the queue, the inbox and the cards; booked operations stay |
+
 ## Domain types in IPC (important for the UI)
 
 - `Chain` is a union of strings; `Chain`/`ChainInfo` metadata (CoinGecko id, explorer

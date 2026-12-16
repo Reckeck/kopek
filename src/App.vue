@@ -15,6 +15,7 @@ import { loadCustomThemes } from '@/entities/custom-theme'
 import { useSettingsStore, useVaultStore } from '@/shared/store'
 import { useVaultSave } from '@/features/vault-save'
 import { useAutolockActivity } from '@/features/vault-autolock'
+import { useBankCollect } from '@/features/bank-op-review'
 import { useBackendEvent } from '@/shared/api/use-backend-event'
 
 const route = useRoute()
@@ -55,6 +56,8 @@ useBackendEvent<VaultStatus>('vault-changed', (status) => vault.applyStatus(stat
 useVaultSave()
 // The idle lock counts from the last touch; the reports stop while the vault is locked.
 useAutolockActivity()
+// Bank notifications wait on the phone while the vault is locked or the app is in the background.
+useBankCollect(() => vault.status !== null && !vault.locked)
 useEventListener(document, 'visibilitychange', () => {
   if (document.visibilityState === 'visible') vault.refreshStatus().catch(() => {})
 })

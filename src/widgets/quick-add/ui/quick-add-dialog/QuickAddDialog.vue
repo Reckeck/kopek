@@ -13,12 +13,10 @@ import {
   quickAssetCode,
   quickAssetStoreId,
   QUICK_FOREIGN, paidAmount, isForeignPayment, useQuickForeign,
-  quickErrors,
-  quickFormToInput,
+  quickErrors, quickFormToInput,
   isTwoWalletKind,
   QUICK_KEPT_WALLETS,
-  quickWalletNodes,
-  quickSaveOf,
+  quickWalletNodes, quickSaveOf,
   txLinkedRequest,
   useQuickAsset,
   useQuickSave,
@@ -38,6 +36,7 @@ import { rememberStore, startForm, startMore } from '../../lib/quick-add-start'
 import { applyMore, emptyQuickMore, moreErrors } from '../../lib/quick-more'
 import { useLinkToEvent } from '../../model/use-link-event'
 import { useQuickLevel } from '../../model/use-quick-level'
+import { useQuickBank } from '../../model/use-quick-bank'
 import { useQuickCashback } from '../../model/use-quick-cashback'
 import { useQuickEdit } from '../../model/use-quick-edit'
 import { useQuickWallets } from '../../model/use-quick-wallets'
@@ -51,6 +50,7 @@ import { useQuickTitle } from '../../model/use-quick-title'
 import { useSimilarExchange } from '../../model/use-similar-exchange'
 import { MissingSummary, OverrunAlert, SaveFailedAlert, SimilarAlert } from '../quick-alerts'
 import { QuickAddFooter } from '../quick-add-footer'
+import { QuickBankNote } from '../quick-bank-note'
 import { QuickCashbackChip } from '../quick-cashback'
 import { QuickEditActions } from '../quick-edit-actions'
 import { QuickContactField } from '../quick-contact-field'
@@ -87,6 +87,7 @@ const check = useFormValidation<QuickField | 'fee' | 'taxes' | 'withheld'>(
 const waitingForAsset = ref(false)
 const attach = useAttachPending()
 const cashback = useQuickCashback(form, asset)
+const bank = useQuickBank(form, () => baseAsset.value)
 const { level, hiddenMore, hold } = useQuickLevel(form, more, () => Boolean(cashback.rule.value))
 const linkToEvent = useLinkToEvent()
 const moreProps = useMoreProps(form, asset, (field) => check.error(field))
@@ -133,33 +134,30 @@ const save = useQuickSave((tx, ask, booked) => {
   rememberStore(form.value.storeId)
   void attach(txId(tx), more.value.files)
   if (form.value.kind === 'payment') void linkToEvent(txId(tx), more.value.eventId, form.value.note)
-  series.saved(tx, booked)
+  series.saved(tx, booked, bank.saved())
 })
 /** A save the core refused for the period or the distribution: said under «За что», not only in the alert. */
 const refused = usePeriodRefusal(() => save.error.value ?? edit.error.value, () => form.value.period)
 const title = useQuickTitle({ editing: () => Boolean(edit.base.value), inChain: () => Boolean(series.linkTo.value), inRow: () => series.series.value })
-// Each opening starts fresh; a closing sheet keeps its title and messages until it is gone.
-useResetAfterClose(open, () => [save.reset(), series.reset(), check.reset(), edit.stop()])
+useResetAfterClose(open, () => [save.reset(), series.reset(), check.reset(), edit.stop()]) // a closing sheet keeps its title
 watch(
   open,
   (isOpen) => {
-    if (!isOpen) {
-      quickAddRequest.value = null
-      waitingForAsset.value = false
-      return
-    }
-    start()
+    if (isOpen) return start()
+    quickAddRequest.value = null
+    waitingForAsset.value = false
   },
   { immediate: true },
 )
 watch(walletIds, (ids) => {
-  if (open.value && !form.value.storeId && !form.value.fromContactId) form.value.storeId = ids[0] ?? ''
+  if (open.value && !form.value.storeId && !form.value.fromContactId && !bank.entry.value) form.value.storeId = ids[0] ?? ''
 })
 function start() {
   form.value = startForm(requestHere(), walletIds.value, toLocalInput(new Date().toISOString()))
   more.value = startMore(quickAddRequest.value)
   hold(Boolean(quickAddRequest.value?.edit), more.value)
   cashback.reset()
+  bank.start()
   void edit.start(quickAddRequest.value)
 }
 const assetsReady = computed(() => Boolean(asset.value) && (form.value.kind !== 'convert' || Boolean(toAsset.value)))
@@ -167,7 +165,7 @@ function write() {
   waitingForAsset.value = false
   const input = applyMore(quickFormToInput(form.value, asset.value as AssetRef, toAsset.value), more.value, asset.value as AssetRef, form.value, moreProps.value.context)
   if (edit.base.value) edit.save(input)
-  else save.mutate(withCashback(quickSaveOf(form.value, input, split.payload(input)), level.value.cashback ? cashback.booking.value : null))
+  else save.mutate(bank.wrap(withCashback(quickSaveOf(form.value, input, split.payload(input)), level.value.cashback ? cashback.booking.value : null)))
 }
 watch(assetsReady, (ready) => ready && waitingForAsset.value && write())
 function submit(how: QuickSaveMode, event?: Event) {
@@ -197,6 +195,7 @@ function submit(how: QuickSaveMode, event?: Event) {
       <p v-if="tree.isSuccess.value && !walletIds.length" class="text-sm text-muted-foreground">{{ t('quickAdd.noStores') }}</p>
       <div v-else class="grid grid-cols-[minmax(0,1fr)]" :class="phone ? 'gap-3' : 'gap-4'">
         <SaveFailedAlert v-if="save.isError.value && !refused" :error="save.error.value" @retry="submit('close')" />
+        <QuickBankNote v-if="bank.entry.value" :entry="bank.entry.value" :asks="bank.asks.value && !form.storeId" />
         <MissingSummary :shown="missing && !phone" />
         <QuickEditForm v-if="rows" v-model:form="form" v-model:payee="more.payee" :errors="shown" :asset="asset" :linked="edit.linked.value">
           <template #category="{ options, invalid }">
@@ -209,7 +208,7 @@ function submit(how: QuickSaveMode, event?: Event) {
             <QuickMoreSheet v-model="more" row v-bind="moreProps" :hidden="hiddenMore" />
           </template>
         </QuickEditForm>
-        <QuickForm v-else v-model:form="form" :errors="shown" :parts="level.parts" :expected-entries="level.expected">
+        <QuickForm v-else v-model:form="form" :errors="shown" :parts="level.parts" :expected-entries="level.expected && !bank.entry.value">
           <template #category="{ options, invalid }">
             <CategorySelect v-model="form.categories" multiple creatable :options="options" :invalid="invalid" />
           </template>

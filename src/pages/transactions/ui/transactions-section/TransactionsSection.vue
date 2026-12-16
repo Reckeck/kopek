@@ -6,6 +6,7 @@ import { useMediaQuery } from '@vueuse/core'
 
 import { CryptoOpPanelHost } from '@/widgets/crypto-operations'
 import { TxCardHost } from '@/widgets/tx-card'
+import { useBankInbox } from '@/entities/bank-op'
 import { useCryptoOpOpen } from '@/shared/lib/crypto-op-card'
 import { useEntityNav } from '@/shared/lib/entity-link'
 
@@ -21,6 +22,7 @@ import TransactionsCalendar from '../../TransactionsCalendar.vue'
 import TransactionsConversion from '../../TransactionsConversion.vue'
 import TransactionsTaxes from '../../TransactionsTaxes.vue'
 import Transactions from '../../Transactions.vue'
+import BankView from '../bank-view/BankView.vue'
 import CryptoView from '../crypto-view/CryptoView.vue'
 import { OPS_DAY_ASIDE_ID, OPS_TOOLBAR, OPS_TOOLBAR_ID, opsSwitchHidden } from './ops-toolbar'
 
@@ -45,7 +47,15 @@ const view = computed<OpsView>({
   // A view starts clean, as the separate pages did: the list's filter or the calendar's `?day=` belong to their view.
   set: (next) => void router.push({ query: opsViewQuery(next) }),
 })
-const VIEWS = { list: Transactions, calendar: TransactionsCalendar, bonuses: TransactionsBonuses, taxes: TransactionsTaxes, conversion: TransactionsConversion, crypto: CryptoView }
+const VIEWS = {
+  list: Transactions,
+  bank: BankView,
+  calendar: TransactionsCalendar,
+  bonuses: TransactionsBonuses,
+  taxes: TransactionsTaxes,
+  conversion: TransactionsConversion,
+  crypto: CryptoView,
+}
 
 const nav = useEntityNav()
 const cryptoOp = useCryptoOpOpen()
@@ -62,13 +72,18 @@ const backShown = computed(() => phone.value && view.value !== 'list')
 
 const LABELS: Record<OpsView, string> = {
   list: 'transactions.tab.list',
+  bank: 'bankPush.title',
   calendar: 'transactions.tab.calendar',
   bonuses: 'opsViews.bonuses',
   taxes: 'opsViews.taxes',
   conversion: 'opsViews.conversion',
   crypto: 'opsViews.crypto',
 }
-const tabs = computed(() => opsViews(viewShown).map((value) => ({ value, label: t(LABELS[value]) })))
+/** «Из банка · 3»: how many wait, on the tab itself. */
+const { pending } = useBankInbox()
+const labelOf = (value: OpsView) =>
+  value === 'bank' && pending.value.length > 0 ? `${t(LABELS.bank)} · ${pending.value.length}` : t(LABELS[value])
+const tabs = computed(() => opsViews(viewShown).map((value) => ({ value, label: labelOf(value) })))
 </script>
 
 <template>

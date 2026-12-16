@@ -61,6 +61,7 @@ pub fn run() {
         .plugin(tauri_plugin_net::init())
         .plugin(tauri_plugin_insets::init())
         .plugin(tauri_plugin_biometric::init())
+        .plugin(tauri_plugin_bankpush::init())
         .plugin(tauri_plugin_barcode_scanner::init());
     // Autostart, global keys and window geometry exist on desktops only.
     #[cfg(desktop)]
@@ -84,6 +85,7 @@ pub fn run() {
                 commands::app_settings::app_settings_commands,
                 commands::attachments::attachments_commands,
                 commands::auth::auth_commands,
+                commands::bank_push::bank_push_commands,
                 commands::calc::calc_commands,
                 commands::cashback::cashback_commands,
                 commands::categories::categories_commands,

@@ -45,6 +45,7 @@ pub use kopek_household::shared_events::inputs::{
 };
 
 pub mod agents;
+pub mod bank_push;
 pub mod cashback;
 pub mod conversion;
 pub mod cryptotrack;
@@ -58,6 +59,11 @@ pub use agents::{
     AgentJournalKind, AgentPairingRequestView, AgentPairingView, AgentRights, AgentUndoView,
     AgentView, AgentsView, AnswerAgentApprovalInput, RenameAgentInput, SetAgentAskInput,
     SetAgentRightsInput,
+};
+pub use bank_push::{
+    AttachBankItemInput, BankInboxEntry, BankInboxOutput, BankItemInput, BankPushBank,
+    BankPushState, CollectBankPushOutput, ConfirmBankItemInput, ReopenBankItemInput,
+    SetBankCardInput, SetBankPushInput,
 };
 pub use cashback::{
     AddPurchaseWithCashbackInput, BookCashbackInput, CashbackBooked, CashbackBooking,
