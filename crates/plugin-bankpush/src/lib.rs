@@ -49,6 +49,21 @@ struct Records {
     records: Vec<Record>,
 }
 
+/// An app the user can open from the launcher.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct App {
+    pub package: String,
+    pub name: String,
+    /// It has a notification on the screen now.
+    pub notifies: bool,
+}
+
+#[derive(Deserialize)]
+struct Apps {
+    apps: Vec<App>,
+}
+
 /// The words of the app's own notice that something waits for review. `{count}` in the text becomes the number.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Notice {
@@ -84,6 +99,11 @@ impl<R: Runtime> BankPush<R> {
     /// Opens the system's page where the user gives the access.
     pub fn open_settings(&self) -> Result<()> {
         self.call("openSettings", ())
+    }
+
+    /// The apps of the phone, to pick from.
+    pub fn apps(&self) -> Result<Vec<App>> {
+        Ok(self.run::<Apps, _>("apps", ())?.apps)
     }
 
     /// The Android packages to look into; none switches the capture off. Without `notice` the phone says nothing

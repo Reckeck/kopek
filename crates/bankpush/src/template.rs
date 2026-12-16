@@ -5,62 +5,27 @@
 use std::collections::BTreeMap;
 
 use kopek_base::{Error, Result};
+use kopek_model::BankField as Field;
 use regex::{Regex, RegexBuilder};
 
 use crate::number::{AMOUNT, CURRENCY};
 
 /// Longest template accepted, in bytes.
-const MAX_TEMPLATE: usize = 512;
+const MAX_TEMPLATE: usize = 2048;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Field {
-    Amount,
-    Currency,
-    Merchant,
-    /// The digits that name a card or an account.
-    Mask,
-    Balance,
-    Any,
+/// Takes whatever stands there, so something must mark where it ends.
+fn open(field: Field) -> bool {
+    matches!(field, Field::Merchant | Field::Any)
 }
 
-impl Field {
-    fn named(name: &str) -> Option<Self> {
-        Some(match name {
-            "amount" => Self::Amount,
-            "currency" => Self::Currency,
-            "merchant" => Self::Merchant,
-            "mask" => Self::Mask,
-            "balance" => Self::Balance,
-            "any" => Self::Any,
-            _ => return None,
-        })
-    }
-
-    fn group(self) -> &'static str {
-        match self {
-            Self::Amount => "amount",
-            Self::Currency => "currency",
-            Self::Merchant => "merchant",
-            Self::Mask => "mask",
-            Self::Balance => "balance",
-            Self::Any => "any",
-        }
-    }
-
-    /// Takes whatever stands there, so something must mark where it ends.
-    fn open(self) -> bool {
-        matches!(self, Self::Merchant | Self::Any)
-    }
-
-    fn pattern(self) -> String {
-        let name = self.group();
-        match self {
-            Self::Amount | Self::Balance => format!("(?P<{name}>{AMOUNT})"),
-            Self::Currency => format!("(?P<{name}>{CURRENCY})"),
-            Self::Merchant => format!("(?P<{name}>.+?)"),
-            Self::Mask => format!(r"(?P<{name}>\d{{2,6}})"),
-            Self::Any => ".*?".to_string(),
-        }
+fn pattern_of(field: Field) -> String {
+    let name = field.name();
+    match field {
+        Field::Amount | Field::Balance => format!("(?P<{name}>{AMOUNT})"),
+        Field::Currency => format!("(?P<{name}>{CURRENCY})"),
+        Field::Merchant => format!("(?P<{name}>.+?)"),
+        Field::Mask => format!(r"(?P<{name}>\d{{2,6}})"),
+        Field::Any => ".*?".to_string(),
     }
 }
 
@@ -107,12 +72,14 @@ impl Template {
                 .find('}')
                 .ok_or_else(|| bad("a placeholder is not closed"))?;
             let name = &rest[start + 1..start + end];
-            let field = Field::named(name)
+            let field = Field::ALL
+                .into_iter()
+                .find(|field| field.name() == name)
                 .ok_or_else(|| bad(&format!("unknown placeholder {{{name}}}")))?;
             if field != Field::Any && fields.contains(&field) {
                 return Err(bad(&format!("{{{name}}} stands twice")));
             }
-            if after_open && field.open() && text.trim().is_empty() {
+            if after_open && open(field) && text.trim().is_empty() {
                 return Err(bad("nothing separates two free placeholders"));
             }
             // `500 ₽` and `500₽` are one wording, whichever way the template has it.
@@ -124,9 +91,9 @@ impl Template {
             } else {
                 pattern.push_str(&literal(text));
             }
-            pattern.push_str(&field.pattern());
+            pattern.push_str(&pattern_of(field));
             fields.push(field);
-            after_open = field.open();
+            after_open = open(field);
             rest = &rest[start + end + 1..];
         }
         pattern.push_str(&literal(rest));
@@ -150,7 +117,7 @@ impl Template {
         Some(
             self.fields
                 .iter()
-                .filter_map(|&field| Some((field, found.name(field.group())?.as_str().trim())))
+                .filter_map(|&field| Some((field, found.name(field.name())?.as_str().trim())))
                 .collect(),
         )
     }

@@ -207,5 +207,6 @@ export function mockVaultDoc(): VaultDoc {
     bank_inbox: [],
     bank_push: { banks: [], review_notice: true },
     bank_cards: [],
+    bank_sources: [],
   }
 }

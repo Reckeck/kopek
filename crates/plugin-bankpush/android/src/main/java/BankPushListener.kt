@@ -8,7 +8,7 @@ import java.util.concurrent.Executors
 import org.json.JSONObject
 
 /**
- * Sees every notification, as Android gives no narrower access, and looks into those of the banks switched on
+ * Sees every notification, as Android gives no narrower access, and looks into those of the apps switched on
  * only: the package is checked before anything is read. It parses nothing but one-time codes, which it drops, and touches no notification.
  * It runs without the app's window and without the Rust core.
  */
@@ -43,6 +43,13 @@ class BankPushListener : NotificationListenerService() {
       null
     }
     shown?.forEach { take(it) }
+  }
+
+  /** Apps with a notification on the screen: their names only. */
+  fun notifying(): Set<String> = try {
+    activeNotifications?.mapTo(mutableSetOf()) { it.packageName } ?: emptySet()
+  } catch (_: Exception) {
+    emptySet()
   }
 
   private fun take(sbn: StatusBarNotification) {

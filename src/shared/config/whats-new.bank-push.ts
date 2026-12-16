@@ -3,6 +3,15 @@ import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_BANK_PUSH: WhatsNewEntry[] = [
   {
+    id: 'bankRules',
+    date: '2026-12-17',
+    points: [
+      { key: 'apps', route: 'settings-bank-push' },
+      { key: 'mark', route: 'money-operations' },
+      { key: 'skip', route: 'money-operations' },
+    ],
+  },
+  {
     id: 'bankPush',
     date: '2026-12-16',
     points: [

@@ -819,6 +819,10 @@ pub struct VaultDoc {
     /// Which account a card of a bank pays from; synced.
     #[serde(default)]
     pub bank_cards: Vec<crate::bank_inbox::BankCard>,
+    /// Apps the user added to the notifications that are read, and the user's
+    /// rules of every app; synced (spec `push-rules`).
+    #[serde(default)]
+    pub bank_sources: Vec<crate::bank_rules::BankSource>,
     /// Changes agents made, with what undo puts back: this device's own,
     /// never synced (`registry::LOCAL`, spec `vault-cli` E6).
     #[serde(default)]
@@ -944,6 +948,7 @@ impl Default for VaultDoc {
             bank_inbox: Vec::new(),
             bank_push: crate::bank_inbox::BankPushSettings::default(),
             bank_cards: Vec::new(),
+            bank_sources: Vec::new(),
             agent_changes: Vec::new(),
             agent_calls: Vec::new(),
             agents: Vec::new(),

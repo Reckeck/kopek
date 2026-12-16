@@ -86,6 +86,7 @@ pub fn run() {
                 commands::attachments::attachments_commands,
                 commands::auth::auth_commands,
                 commands::bank_push::bank_push_commands,
+                commands::bank_rules::bank_rules_commands,
                 commands::calc::calc_commands,
                 commands::cashback::cashback_commands,
                 commands::categories::categories_commands,

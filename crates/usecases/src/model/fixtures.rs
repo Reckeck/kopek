@@ -798,6 +798,17 @@ pub fn full_doc() -> VaultDoc {
         mask: "1111".into(),
         store_id: doc.stores[0].id.clone(),
     }];
+    doc.bank_sources = vec![kopek_model::BankSource {
+        id: "com.example.bank".into(),
+        name: "Demo".into(),
+        rules: vec![kopek_model::BankRule {
+            id: "rule-1".into(),
+            kind: kopek_model::BankRuleKind::Expense,
+            title: Some("Demo".into()),
+            text: "Purchase {amount}. {merchant}".into(),
+            currency: Some("RUB".into()),
+        }],
+    }];
     // An agent's change kept for undo: values are JSON text in every format.
     doc.agent_changes = vec![kopek_model::AgentChange {
         id: "achange-1".into(),

@@ -25,6 +25,8 @@ type AddAttachmentLinkInput = { owner: EntityRef, url: string,
  */
 title: string, };
 
+type AddBankAppInput = { package: string, name: string, };
+
 /**
  * Several operations saved as one chain: all or none.
  */
@@ -1014,6 +1016,15 @@ type BackdateUtilityRow = {
 period: string, reading: Amount | null, zone_readings: Array<ZoneReadingInput>, amount: Amount | null, };
 
 /**
+ * An app installed on the phone.
+ */
+type BankApp = { package: string, name: string, 
+/**
+ * It has a notification on the screen now.
+ */
+notifies: boolean, };
+
+/**
  * The account a card of a bank pays from. An empty `mask` is the bank's account for notifications that
  * name no card.
  */
@@ -1023,6 +1034,11 @@ type BankCard = { bank: string, mask: string, store_id: string, };
  * The bank details of «Мои реквизиты».
  */
 type BankDetails = { bank: string, bik: string, account: string, corr_account: string, };
+
+/**
+ * What a part of a notification is.
+ */
+type BankField = "amount" | "currency" | "merchant" | "mask" | "balance" | "any";
 
 type BankInboxEntry = { item: BankInboxItem, bank_name: string, 
 /**
@@ -1089,13 +1105,26 @@ amount: Amount, currency: string, merchant: string | null, mask: string | null,
 balance: Amount | null, };
 
 /**
- * A bank whose notifications this version can read.
+ * A word, a number, a sign or the space between them. The pieces of a text joined give the text back.
+ */
+type BankPiece = { text: string, field: BankField | null, };
+
+/**
+ * An app whose notifications can be read: a built-in bank or one the user added.
  */
 type BankPushBank = { id: string, name: string, on: boolean, 
 /**
- * Whether the app has rules for it; without them its notifications come as texts.
+ * Whether there are rules for it; without them its notifications come as texts.
  */
-reads: boolean, };
+reads: boolean, 
+/**
+ * The user added it and can remove it.
+ */
+own: boolean, 
+/**
+ * The user's rules, as they are tried.
+ */
+rules: Array<BankRule>, };
 
 /**
  * What the user switched on, on this device.
@@ -1164,6 +1193,65 @@ beneficiary_code: string,
  * The correspondent bank of a USD transfer.
  */
 correspondent_bank: string, };
+
+/**
+ * One wording of an app, with placeholders: `Purchase {amount} {currency}. {merchant}`. `title` is checked
+ * only when it is given. The template language is `kopek-bankpush`'s.
+ */
+type BankRule = { id: string, kind: BankRuleKind, title?: string | null, text: string, 
+/**
+ * The ISO code of a wording that names no currency.
+ */
+currency?: string | null, };
+
+/**
+ * A rule while the user marks it on a notification.
+ */
+type BankRuleDraft = { kind: BankRuleKind, title: Array<BankPiece>, text: Array<BankPiece>, 
+/**
+ * Counts when no piece is marked as the currency.
+ */
+currency: string | null, };
+
+/**
+ * What a matched notification means. The direction comes from here, never from a sign in the text.
+ */
+type BankRuleKind = "expense" | "income" | "refund" | "transfer_out" | "transfer_in" | "ignore";
+
+/**
+ * What a draft does, shown while the user marks it.
+ */
+type BankRulePreview = { problem: BankRuleProblem | null, 
+/**
+ * The rule to save; none while there is a problem. Its `id` is empty.
+ */
+rule: BankRule | null, 
+/**
+ * What it reads in the notification; none for a rule that skips it.
+ */
+operation: BankOperation | null, 
+/**
+ * Waiting notifications of the app it reads, the marked one included.
+ */
+fits: number, };
+
+/**
+ * Why a draft is not a rule yet.
+ */
+type BankRuleProblem = "no_amount" | "no_currency" | "no_words" | "unclear" | "unread" | "code";
+
+/**
+ * An app the user reads notifications of, with the user's own rules. It holds no notification.
+ */
+type BankSource = { 
+/**
+ * The id of a built-in bank, or the Android package of an app the user added.
+ */
+id: string, name: string, 
+/**
+ * Tried in this order, before the built-in ones; a new rule goes first.
+ */
+rules: Array<BankRule>, };
 
 /**
  * The notification itself. Kept only while its item waits, then deleted.
@@ -4598,6 +4686,8 @@ type DeclarationLine = { code: string, amount: Amount, };
 type DefiAction = "stake" | "unstake" | "claim" | "add_liquidity" | "remove_liquidity";
 
 type DefiTx = { meta: TxMeta, store_id: string, action: DefiAction, asset: AssetRef, amount: Amount, protocol: string | null, pool_id: string | null, network: Chain | null, tx_hash: string | null, fee: Fee | null, price: PriceStamp, };
+
+type DeleteBankRuleInput = { bank: string, rule_id: string, };
 
 /**
  * Input to delete a vault from the app's folder.
@@ -8948,6 +9038,8 @@ fixed: Amount | null, };
 
 type PresetInfo = { preset: AutomationPreset, tx_kind: TxKind, category: string | null, };
 
+type PreviewBankRuleInput = { bank: string, text: BankText, draft: BankRuleDraft, };
+
 /**
  * `preview_distribution`: the rows against the income (spec I8).
  */
@@ -9795,6 +9887,8 @@ type ReminderSource = { kind: ReminderSourceKind, id: string, };
  */
 type ReminderSourceKind = "loan_payment" | "credit_card_payment" | "rent" | "utilities" | "meter_readings" | "deposit_end" | "pds_contribution" | "loyalty_expiry" | "debt" | "goal_saving" | "goal_deadline" | "property_tax" | "interest_tax" | "vehicle_insurance" | "vehicle_service" | "rent_end";
 
+type RemoveBankAppInput = { bank: string, };
+
 /**
  * Take the password off the open vault.
  */
@@ -10186,6 +10280,12 @@ book_value: Amount,
  * Proceeds minus `book_value`; negative for a sale at a loss.
  */
 gain: Amount, };
+
+type SaveBankRuleInput = { bank: string, 
+/**
+ * An empty `id` makes a new rule.
+ */
+rule: BankRule, };
 
 type SaveTerminalDrawingsInput = { store_id: string, symbol: string, 
 /**
@@ -11610,6 +11710,12 @@ type SubTypeInfo = { sub_type: SubType, shape: BindingShapeName, default_purpose
  * Carries loan terms (a credit card).
  */
 credit: boolean, };
+
+type SuggestBankRuleInput = { bank: string, 
+/**
+ * The notification to make a rule of.
+ */
+text: BankText, };
 
 /**
  * The combobox of «Что купили» (W2.2).
@@ -14119,7 +14225,12 @@ bank_push: BankPushSettings,
 /**
  * Which account a card of a bank pays from; synced.
  */
-bank_cards: Array<BankCard>, };
+bank_cards: Array<BankCard>, 
+/**
+ * Apps the user added to the notifications that are read, and the user's
+ * rules of every app; synced (spec `push-rules`).
+ */
+bank_sources: Array<BankSource>, };
 
 type VaultInfo = { path: string, doc_version: number, id: string, created_at: string, format: string, base_currency: string, 
 /**

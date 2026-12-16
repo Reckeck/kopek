@@ -8,13 +8,18 @@
 #![warn(unreachable_pub)]
 
 mod builtin;
+mod compose;
 mod number;
 mod parse;
 mod rules;
 mod secret;
+mod suggest;
 mod template;
 
-pub use builtin::banks;
-pub use parse::{Capture, MAX_TEXT_BYTES, Outcome, parse};
-pub use rules::{Bank, BankRules, Kind, Rule};
-pub use template::{Field, Template};
+pub use builtin::builtin;
+pub use compose::{alone, compose, preview};
+pub use kopek_model::{BankField as Field, BankRule as Rule, BankRuleKind as Kind};
+pub use parse::{Capture, MAX_TEXT_BYTES, Outcome, names_sum, parse};
+pub use rules::{Bank, BankRules, check_own};
+pub use suggest::suggest;
+pub use template::Template;

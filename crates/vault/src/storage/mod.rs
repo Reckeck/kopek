@@ -1070,6 +1070,8 @@ mod tests {
             "bank_inbox",
             "bank_push",
             "bank_cards",
+            // push-rules: the user's apps and rules.
+            "bank_sources",
         ];
         for (field, value) in fields {
             if added_later.contains(&field.as_str()) {

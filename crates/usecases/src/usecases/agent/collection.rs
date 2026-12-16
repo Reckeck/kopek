@@ -404,6 +404,8 @@ pub const NOT_COLLECTIONS: &[&str] = &[
     // Notifications of the phone: the owner reviews them, never an agent.
     "bank_inbox",
     "bank_push",
+    // The owner's rules for them, for the same reason.
+    "bank_sources",
     "price_cache",
     "fx_cache",
     "crypto_prices",

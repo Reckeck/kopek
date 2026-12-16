@@ -61,9 +61,10 @@ pub use agents::{
     SetAgentRightsInput,
 };
 pub use bank_push::{
-    AttachBankItemInput, BankInboxEntry, BankInboxOutput, BankItemInput, BankPushBank,
-    BankPushState, CollectBankPushOutput, ConfirmBankItemInput, ReopenBankItemInput,
-    SetBankCardInput, SetBankPushInput,
+    AddBankAppInput, AttachBankItemInput, BankApp, BankInboxEntry, BankInboxOutput, BankItemInput,
+    BankPushBank, BankPushState, CollectBankPushOutput, ConfirmBankItemInput, DeleteBankRuleInput,
+    PreviewBankRuleInput, RemoveBankAppInput, ReopenBankItemInput, SaveBankRuleInput,
+    SetBankCardInput, SetBankPushInput, SuggestBankRuleInput,
 };
 pub use cashback::{
     AddPurchaseWithCashbackInput, BookCashbackInput, CashbackBooked, CashbackBooking,

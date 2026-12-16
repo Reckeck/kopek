@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { BellRing, Settings2 } from 'lucide-vue-next'
 
 import { bankItemRequest, useBankActions } from '@/features/bank-op-review'
+import { BankRuleDialog } from '@/features/bank-rule-edit'
 import { useBankInbox } from '@/entities/bank-op'
 import { useStoreTree } from '@/shared/api/queries'
 import { openQuickAdd } from '@/shared/lib/quick-add'
@@ -26,6 +27,12 @@ const storeOf = (entry: BankInboxEntry) => (entry.store_id ? stores.value.get(en
 /** Without the access nothing more will come: said here, where the user waits for it. */
 const blocked = computed(() => Boolean(state.data.value?.supported && !state.data.value.granted))
 const openSettings = () => void router.push({ name: 'settings', query: { section: 'bank-push' } })
+const marked = ref<BankInboxEntry | null>(null)
+const marking = ref(false)
+function mark(entry: BankInboxEntry) {
+  marked.value = entry
+  marking.value = true
+}
 const book = (entry: BankInboxEntry) => openQuickAdd(bankItemRequest(entry))
 </script>
 
@@ -58,9 +65,11 @@ const book = (entry: BankInboxEntry) => openQuickAdd(bankItemRequest(entry))
           :busy="link.isPending.value || ignore.isPending.value"
           @book="book(entry)"
           @link="link.mutate(entry)"
+          @mark="mark(entry)"
           @ignore="ignore.mutate(entry)"
         />
       </Card>
     </SectionState>
+    <BankRuleDialog v-if="marked" v-model:open="marking" :bank="{ id: marked.item.bank, name: marked.bank_name }" :text="marked.item.text" />
   </div>
 </template>

@@ -7,6 +7,7 @@ pub mod app_settings;
 pub mod attachments;
 pub mod auth;
 pub mod bank_push;
+pub mod bank_rules;
 pub mod bybit_pass;
 pub mod calc;
 pub mod cashback;

@@ -9,6 +9,7 @@ import { txId, txLegs, txMeta } from '@/shared/lib/transactions'
 import { resolve } from './core'
 import type { MockCommands } from './core'
 import { transactionsCommands } from './commands-ledger'
+import { bankRulesCommands, type MockBankStore } from './commands-bank-rules'
 import { mockTransactions } from './demo'
 
 const BANK = { id: 'tbank', name: 'Т-Банк' }
@@ -19,11 +20,33 @@ export const mockBankPhone = {
   value: new URLSearchParams(globalThis.location?.search ?? '').get('platform') === 'android',
 }
 
-let settings: BankPushSettings = { banks: [], review_notice: true }
 let granted = false
 let delivered = false
-let items: BankInboxItem[] = []
-let cards: BankCard[] = []
+const store: MockBankStore = {
+  sources: [],
+  settings: { banks: [], review_notice: true },
+  items: [],
+  cards: [],
+  greet: (source) => {
+    const at = new Date(Date.now() - 5 * MINUTE).toISOString()
+    const texts = [
+      'Оплата 1 250,50 ₽, Чайная лавка. Карта *3333',
+      'Оплата 90 ₽, Киоск. Карта *3333',
+      'Скидка 500 ₽ на доставку',
+    ]
+    texts.forEach((text, index) => {
+      store.items.push({
+        id: `${source.id}-${index + 1}`,
+        bank: source.id,
+        posted_at: at,
+        state: 'pending',
+        operation: null,
+        text: { title: source.name, text, big_text: '' },
+        tx_id: null,
+      })
+    })
+  },
+}
 
 const missing = (what: string) => Promise.reject({ code: 'MISSING', message: what })
 
@@ -37,11 +60,12 @@ const READ: Seed[] = [
 const UNREAD: BankText = { title: BANK.name, text: 'Покупка на 250 ₽, Книжный дом. Остаток 1 000 ₽', big_text: '' }
 
 function deliver(): number {
-  if (!granted || delivered || settings.banks.length === 0) return 0
+  if (!granted || delivered || store.settings.banks.includes(BANK.id) === false) return 0
   delivered = true
   const at = (index: number) => new Date(Date.now() - (index + 1) * 17 * MINUTE).toISOString()
   const base = { bank: BANK.id, state: 'pending', tx_id: null } as const
-  items = [
+  store.items = [
+    ...store.items,
     ...READ.map(
       (seed, index): BankInboxItem => ({
         ...base,
@@ -53,12 +77,12 @@ function deliver(): number {
     ),
     { ...base, id: 'bank-4', posted_at: at(READ.length), operation: null, text: UNREAD },
   ]
-  return items.length
+  return READ.length + 1
 }
 
 const maskOf = (item: BankInboxItem) => item.operation?.mask ?? ''
 const accountOf = (item: BankInboxItem) =>
-  cards.find((card) => card.bank === item.bank && card.mask === maskOf(item))?.store_id ?? null
+  store.cards.find((card) => card.bank === item.bank && card.mask === maskOf(item))?.store_id ?? null
 
 /** Like `recorded` in Rust: the only operation of the same account, sum and direction, at most a day apart. */
 function recordedOf(item: BankInboxItem): Transaction | null {
@@ -70,7 +94,7 @@ function recordedOf(item: BankInboxItem): Transaction | null {
   const fitting = mockTransactions.filter(
     (tx) =>
       Math.abs(day(txMeta(tx).timestamp) - day(item.posted_at)) <= 1 &&
-      !items.some((other) => other.tx_id === txId(tx)) &&
+      !store.items.some((other) => other.tx_id === txId(tx)) &&
       txLegs(tx).some(
         (leg) =>
           leg.store_id === storeId &&
@@ -83,28 +107,30 @@ function recordedOf(item: BankInboxItem): Transaction | null {
 
 /** Like `settle` in Rust: the item is closed and the card's account learnt. */
 function settle(id: unknown, tx: Transaction): boolean {
-  const item = items.find((entry) => entry.id === id && entry.state === 'pending')
+  const item = store.items.find((entry) => entry.id === id && entry.state === 'pending')
   if (!item) return false
   const incoming = item.operation ? ['income', 'refund', 'transfer_in'].includes(item.operation.kind) : false
   const legs = txLegs(tx)
   const leg =
     legs.find((entry) => (incoming ? Number(entry.amount) > 0 : Number(entry.amount) < 0)) ??
     (item.operation ? undefined : legs[0])
-  if (!accountOf(item) && leg) cards.push({ bank: item.bank, mask: maskOf(item), store_id: leg.store_id })
+  if (!accountOf(item) && leg) store.cards.push({ bank: item.bank, mask: maskOf(item), store_id: leg.store_id })
   Object.assign(item, { state: 'booked', text: null, tx_id: txId(tx) })
   return true
 }
 
 /** A device no bank was ever switched on. */
 export function resetMockBankPush() {
-  settings = { banks: [], review_notice: true }
+  store.settings = { banks: [], review_notice: true }
+  store.sources = []
   granted = false
   delivered = false
-  items = []
-  cards = []
+  store.items = []
+  store.cards = []
 }
 
 export const bankPushCommands: MockCommands = {
+  ...bankRulesCommands(store),
   bank_push_state: () =>
     resolve<BankPushState>({
       supported: mockBankPhone.value,
@@ -112,12 +138,16 @@ export const bankPushCommands: MockCommands = {
       connected: granted,
       waiting: 0,
       dropped: 0,
-      last_capture: items[0]?.posted_at ?? null,
-      banks: [{ ...BANK, on: settings.banks.includes(BANK.id), reads: true }],
-      review_notice: settings.review_notice,
+      last_capture: store.items[0]?.posted_at ?? null,
+      banks: [BANK, ...store.sources.filter((source) => source.id !== BANK.id)].map(({ id, name }) => {
+        const rules = store.sources.find((source) => source.id === id)?.rules ?? []
+        const own = id !== BANK.id
+        return { id, name, on: store.settings.banks.includes(id), reads: !own || rules.length > 0, own, rules }
+      }),
+      review_notice: store.settings.review_notice,
     }),
   set_bank_push: ({ body }) => {
-    settings = body as unknown as BankPushSettings
+    store.settings = body as unknown as BankPushSettings
     return resolve(null)
   },
   open_bank_push_settings: () => {
@@ -127,18 +157,19 @@ export const bankPushCommands: MockCommands = {
   collect_bank_push: () => resolve({ added: deliver() }),
   list_bank_inbox: () =>
     resolve<BankInboxOutput>({
-      entries: items.map((item) => ({
+      entries: store.items.map((item) => ({
         item,
-        bank_name: BANK.name,
+        bank_name: store.sources.find((source) => source.id === item.bank && item.bank !== BANK.id)?.name ?? BANK.name,
         store_id: accountOf(item),
         categories: item.operation?.merchant === 'Example Store' ? ['groceries'] : [],
         recorded: recordedOf(item),
       })),
-      cards,
+      cards: store.cards,
     }),
   confirm_bank_item: async ({ body }) => {
     const input = body as unknown as ConfirmBankItemInput
-    if (!items.some((item) => item.id === input.id && item.state === 'pending')) return missing('bank notification')
+    if (!store.items.some((item) => item.id === input.id && item.state === 'pending'))
+      return missing('bank notification')
     const tx = (await transactionsCommands.add_transaction({
       cmd: 'add_transaction',
       args: { input: input.transaction },
@@ -153,27 +184,27 @@ export const bankPushCommands: MockCommands = {
     return tx && settle(input.id, tx) ? resolve(null) : missing('bank notification')
   },
   ignore_bank_item: ({ body }) => {
-    const item = items.find((entry) => entry.id === body?.id)
+    const item = store.items.find((entry) => entry.id === body?.id)
     if (!item) return missing('bank notification')
     Object.assign(item, { state: 'ignored', text: null })
     return resolve(null)
   },
   reopen_bank_item: ({ body }) => {
     const input = body as unknown as ReopenBankItemInput
-    const item = items.find((entry) => entry.id === input.id)
+    const item = store.items.find((entry) => entry.id === input.id)
     if (!item) return missing('bank notification')
     Object.assign(item, { state: 'pending', text: input.text, tx_id: null })
     return resolve(null)
   },
   set_bank_card: ({ body }) => {
     const input = body as unknown as SetBankCardInput
-    cards = cards.filter((card) => card.bank !== input.bank || card.mask !== input.mask)
-    if (input.store_id) cards.push({ bank: input.bank, mask: input.mask, store_id: input.store_id })
+    store.cards = store.cards.filter((card) => card.bank !== input.bank || card.mask !== input.mask)
+    if (input.store_id) store.cards.push({ bank: input.bank, mask: input.mask, store_id: input.store_id })
     return resolve(null)
   },
   wipe_bank_push: () => {
-    items = []
-    cards = []
+    store.items = []
+    store.cards = []
     return resolve(null)
   },
 }

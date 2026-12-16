@@ -15,6 +15,7 @@ import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import kotlin.concurrent.thread
 
 @InvokeArg
 class NoticeArgs {
@@ -85,6 +86,34 @@ class BankPushPlugin(private val activity: Activity) : Plugin(activity) {
       }
     }
     invoke.reject("no notification access page")
+  }
+
+  /** The apps of the launcher, without this one. Their names are read from each package, so not on the main thread. */
+  @Command
+  fun apps(invoke: Invoke) {
+    thread {
+      try {
+        val manager = activity.packageManager
+        val notifying = BankPushListener.current?.notifying() ?: emptySet()
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = JSArray()
+        manager.queryIntentActivities(launcher, 0)
+          .map { it.activityInfo.applicationInfo }
+          .distinctBy { it.packageName }
+          .filter { it.packageName != activity.packageName }
+          .forEach {
+            apps.put(
+              JSObject()
+                .put("package", it.packageName)
+                .put("name", manager.getApplicationLabel(it).toString())
+                .put("notifies", it.packageName in notifying)
+            )
+          }
+        invoke.resolve(JSObject().put("apps", apps))
+      } catch (error: Exception) {
+        invoke.reject("the apps cannot be listed: ${error.javaClass.simpleName}")
+      }
+    }
   }
 
   @Command

@@ -1,19 +1,23 @@
 //! Bank notifications (spec bank-push): the state of the access, the switches and the inbox.
 
-use kopek_model::{BankCard, BankInboxItem, BankText, Transaction};
+use kopek_model::{BankCard, BankInboxItem, BankRule, BankRuleDraft, BankText, Transaction};
 use serde::{Deserialize, Serialize};
 
 use crate::TransactionInput;
 
-/// A bank whose notifications this version can read.
+/// An app whose notifications can be read: a built-in bank or one the user added.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct BankPushBank {
     pub id: String,
     pub name: String,
     pub on: bool,
-    /// Whether the app has rules for it; without them its notifications come as texts.
+    /// Whether there are rules for it; without them its notifications come as texts.
     pub reads: bool,
+    /// The user added it and can remove it.
+    pub own: bool,
+    /// The user's rules, as they are tried.
+    pub rules: Vec<BankRule>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -113,4 +117,58 @@ pub struct SetBankCardInput {
     pub mask: String,
     /// `None` forgets the card.
     pub store_id: Option<String>,
+}
+
+/// An app installed on the phone.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct BankApp {
+    pub package: String,
+    pub name: String,
+    /// It has a notification on the screen now.
+    pub notifies: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct AddBankAppInput {
+    pub package: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct RemoveBankAppInput {
+    pub bank: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct SuggestBankRuleInput {
+    pub bank: String,
+    /// The notification to make a rule of.
+    pub text: BankText,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct PreviewBankRuleInput {
+    pub bank: String,
+    pub text: BankText,
+    pub draft: BankRuleDraft,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct SaveBankRuleInput {
+    pub bank: String,
+    /// An empty `id` makes a new rule.
+    pub rule: BankRule,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DeleteBankRuleInput {
+    pub bank: String,
+    pub rule_id: String,
 }

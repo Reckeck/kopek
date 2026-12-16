@@ -10,6 +10,7 @@ mod app_level;
 mod attachment;
 mod automation_facts;
 pub mod bank_inbox;
+pub mod bank_rules;
 mod bybit;
 mod bybit_card;
 mod bybit_staging;
@@ -73,6 +74,10 @@ pub use automation_facts::{
 pub use bank_inbox::{
     BANK_INBOX_DAYS, BankCard, BankInboxItem, BankItemState, BankMove, BankOperation,
     BankPushSettings, BankText, MAX_BANK_INBOX,
+};
+pub use bank_rules::{
+    BankField, BankPiece, BankRule, BankRuleDraft, BankRuleKind, BankRulePreview, BankRuleProblem,
+    BankSource, MAX_BANK_RULES,
 };
 pub use bybit::{BybitCategory, EarnYield, Execution, InterTransfer, TradePrefill};
 pub use bybit_card::{
