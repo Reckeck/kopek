@@ -252,11 +252,32 @@ fn with_the_crypto_right_the_card_purchases_are_read_and_counted() {
     same(&cafe["counted_in_budget"]["amount"], "102.00");
 }
 
+/// The answer without its random ids: the digits of a price (`777`) turn up in a UUID by chance. Only a
+/// run of characters that is a whole UUID goes, so a card event's own id stays and is searched for.
+fn without_random_ids(text: &str) -> String {
+    text.split_inclusive(|letter: char| !letter.is_ascii_alphanumeric() && letter != '-')
+        .filter(|part| {
+            let word = part.trim_end_matches(|letter: char| !letter.is_ascii_alphanumeric());
+            uuid::Uuid::parse_str(word).is_err()
+        })
+        .collect()
+}
+
+#[test]
+fn only_whole_random_ids_are_left_out_of_the_search() {
+    let text = r#"{"id":"eb1149cb-c41e-4a65-88be-2777ca42dcbb","event":"card:EV-REFUND-9003","amount":"777"}"#;
+    let searched = without_random_ids(text);
+    assert!(!searched.contains("2777ca42dcbb"), "{searched}");
+    assert!(searched.contains("card:EV-REFUND-9003"), "{searched}");
+    assert!(searched.contains(r#""amount":"777""#), "{searched}");
+}
+
 #[test]
 fn without_the_crypto_right_nothing_of_the_card_is_in_any_answer() {
     let (demo, calendar) = start(false);
     let answers = everything(&demo, calendar);
-    for (command, text) in &answers {
+    for (command, answer) in &answers {
+        let text = without_random_ids(answer);
         for secret in SECRETS {
             if let Some(at) = text.find(secret) {
                 let from = text[..at]
