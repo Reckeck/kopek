@@ -233,6 +233,36 @@ async function cash(app: App, width: Width) {
   expect(tx.payment.meta.items).toMatchObject([{ title: `Рис ${width}`, price: '300' }])
 }
 
+/** The amount left empty is the sum of the tags: shown in the field, replaced by the first digit, back when emptied. */
+async function sumOfTheTags(app: App, width: Width, theme: Theme) {
+  const shown = () =>
+    app.page.eval<string>(`return document.querySelector('${DIALOG} ${AMOUNT}').getAttribute('placeholder')`)
+  await app.click('[data-tour="quick-add"]')
+  await app.waitFor(`return document.querySelector('${DIALOG} #quick-store') !== null`, 'the form')
+  await openTags(app)
+  await app.type(PRICE, '300')
+  await app.click(`${WINDOW} [data-quick-items-aside]`)
+  await barePrice(app)
+  await app.type(PRICE, '45,5')
+  await toLines(app)
+  await closeTags(app)
+  expect(await app.value(AMOUNT)).toBe('')
+  expect(await shown()).toMatch(/^345[,.]5$/)
+  await app.screenshot(`items-sum-${width}-${theme}`)
+  await app.type(AMOUNT, '500')
+  expect(await app.value(AMOUNT)).toBe('500')
+  await app.type(AMOUNT, '')
+  await app.waitFor(
+    `return /^345[,.]5$/.test(document.querySelector('${DIALOG} ${AMOUNT}').getAttribute('placeholder'))`,
+    'the sum again',
+  )
+  await pickFirstCategory(app)
+  await save(app)
+  const tx = await last(app)
+  if (!('payment' in tx)) throw new Error('not a payment')
+  expect(Number(tx.payment.amount)).toBe(345.5)
+}
+
 for (const width of [1280, 390] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`${width} ${theme}: the owner's example, tags only, a sum above the price, editing`, async ({ app }) => {
@@ -248,6 +278,11 @@ for (const width of [1280, 390] as const) {
         ).toBe(true)
     })
   }
+  test(`${width}: an amount left empty is the sum of the tags`, async ({ app }) => {
+    await app.unlock({ locale: 'ru' })
+    await app.at('/', { width, theme: width === 390 ? 'dark' : 'light' })
+    await sumOfTheTags(app, width, width === 390 ? 'dark' : 'light')
+  })
   test(`${width}: cash pays from a pocket, the tags are only a list`, async ({ app }) => {
     await app.unlock({ locale: 'ru' })
     await app.at('/', { width })

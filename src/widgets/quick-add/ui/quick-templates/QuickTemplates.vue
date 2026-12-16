@@ -44,6 +44,7 @@ function pick(template: OperationTemplate) {
     categories: [...template.categories],
     storeId: template.store_id ?? form.value.storeId,
     amount: template.amount ?? form.value.amount,
+    amountFromItems: !template.amount && form.value.amountFromItems,
     note: template.comment || form.value.note,
     contactId: template.contact_id ?? '',
     assetCode: '',

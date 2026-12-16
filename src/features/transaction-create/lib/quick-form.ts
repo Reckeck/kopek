@@ -10,6 +10,7 @@ import { foreignReceipt, isForeignPayment, paidAmount } from './foreign-charge'
 import { type QuickItem, itemsError, itemsInput, leavePaidFirst } from './purchase-items'
 import type { QuickExpected } from './quick-expected'
 import type { QuickTemplatePick } from './quick-template'
+import { identOf } from './reconcile'
 
 /** The kinds of the quick form: spending, income, a move between two wallets, an exchange of one currency for another. */
 export type QuickKind = 'payment' | 'topup' | 'transfer' | 'convert'
@@ -29,6 +30,8 @@ export interface QuickFormState {
   fromContactId: string
   /** Plain decimal, `12345.67`; for an exchange, what is given. */
   amount: string
+  /** The user left the amount empty and the tags of «Что купили» make it: their sum, until he types his own. */
+  amountFromItems?: boolean
   /** An exchange's received amount, in the destination wallet's currency. */
   toAmount: string
   /** The categories of an expense or income: one, or several subcategories (owner 27.11). */
@@ -105,6 +108,7 @@ export function emptyQuickForm(kind: QuickKind = 'payment', storeId = ''): Quick
     toContactId: '',
     fromContactId: '',
     amount: '',
+    amountFromItems: false,
     toAmount: '',
     categories: [],
     timestamp: '',
@@ -206,6 +210,7 @@ export function nextInSeries(form: QuickFormState): QuickFormState {
   return {
     ...leavePaidFirst(form),
     amount: '',
+    amountFromItems: false,
     charged: '',
     chargedOwn: false,
     items: [],
@@ -248,30 +253,17 @@ export function quickFormToInput(
     ...(receipt ? { receipt } : {}),
     ...(itemsInput(form).length ? { items: itemsInput(form) } : {}),
   }
-  const ident: AssetIdent = {
-    symbol: asset.symbol,
-    name: asset.name,
-    coingecko_id: asset.coingecko_id,
-    chain: asset.chain,
-    contract: asset.contract,
-  }
+  const ident = identOf(asset)
   const amount = paidAmount(form).trim()
   const details: KindDetails = { cash_breakdown: null, unit_price: null, network: null, tx_hash: null }
   if (form.kind === 'convert') {
-    const received = toAsset ?? asset
     return {
       type: 'convert',
       common,
       from: { account: { store: form.storeId }, asset: ident, amount },
       to: {
         account: { store: form.toStoreId },
-        asset: {
-          symbol: received.symbol,
-          name: received.name,
-          coingecko_id: received.coingecko_id,
-          chain: received.chain,
-          contract: received.contract,
-        },
+        asset: identOf(toAsset ?? asset),
         amount: form.toAmount.trim(),
       },
       fee: null,

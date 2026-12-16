@@ -6,6 +6,7 @@
 import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_PURCHASE_ITEMS: WhatsNewEntry[] = [
+  { id: 'purchaseSum', date: '2026-12-16', points: [{ key: 'amount', route: 'dashboard' }] },
   {
     id: 'personalInflation',
     date: '2026-12-15',

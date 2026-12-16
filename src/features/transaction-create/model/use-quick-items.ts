@@ -24,7 +24,7 @@ export interface ItemsContext {
 
 /**
  * «Что купили» of Quick add (purchase-items W1.3–W1.5): keeps the one state consistent — tags that make the price give
- * `amount` their sum, another kind drops them, a price that went away (an account that cannot pay abroad) brings back
+ * `amount` their sum, and so do tags while the user left the amount empty, another kind drops them, a price that went away (an account that cannot pay abroad) brings back
  * what was paid. The tags' currency is the price's, else the amount's.
  */
 export function useQuickItems(form: Ref<QuickFormState>, context: ItemsContext) {
@@ -32,7 +32,9 @@ export function useQuickItems(form: Ref<QuickFormState>, context: ItemsContext) 
     () => form.value.items,
     () => {
       const next = withItemsPrice(form.value)
-      if (next.amount !== form.value.amount) form.value.amount = next.amount
+      if (next === form.value) return
+      form.value.amount = next.amount
+      form.value.amountFromItems = next.amountFromItems
     },
     { deep: true },
   )
@@ -46,7 +48,7 @@ export function useQuickItems(form: Ref<QuickFormState>, context: ItemsContext) 
   watch(
     () => form.value.priceCode,
     (code) => {
-      if (!code && form.value.paidFirst) form.value = leavePaidFirst(form.value)
+      if (!code && form.value.paidFirst) form.value = withItemsPrice(leavePaidFirst(form.value))
     },
   )
 

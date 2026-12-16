@@ -108,18 +108,33 @@ export function leavePaidFirst(form: QuickFormState): QuickFormState {
     paidFirst: false,
     priceCode: '',
     amount: form.chargedOwn ? form.charged : '',
+    amountFromItems: false,
     charged: '',
     chargedOwn: false,
     chargedCode: '',
   }
 }
 
-/** The price of a form whose tags make it: their sum. Nothing else changes. */
+/**
+ * The amount of a form whose tags make it: their sum. They make the price of a foreign payment (`paidFirst`) and an
+ * amount the user left empty (`amountFromItems`); an amount he typed is never changed.
+ */
 export function withItemsPrice(form: QuickFormState): QuickFormState {
-  if (!form.paidFirst) return form
+  const empty = form.kind === 'payment' && (form.amountFromItems || form.amount.trim() === '')
+  if (!form.paidFirst && !empty) return form
   const sum = itemsSum(form.items)
-  return sum === null || sum === form.amount ? form : { ...form, amount: sum }
+  if (sum === null) return form
+  const amountFromItems = !form.paidFirst && sum !== ''
+  if (sum === form.amount && amountFromItems === Boolean(form.amountFromItems)) return form
+  return { ...form, amount: sum, amountFromItems }
 }
+
+/** The amount typed by the user; an emptied field is the sum of the tags again. */
+export const withTypedAmount = (form: QuickFormState, amount: string): QuickFormState =>
+  withItemsPrice({ ...form, amount, amountFromItems: false })
+
+/** What the user stated as the amount: nothing while the tags make it. */
+const typedAmount = (form: QuickFormState) => (form.amountFromItems ? '' : form.amount.trim())
 
 /**
  * The tags' currency picked (`code`; `own` are the account's own codes, upper case). A foreign one on a form typed in
@@ -128,9 +143,9 @@ export function withItemsPrice(form: QuickFormState): QuickFormState {
  */
 export function pickItemsCurrency(form: QuickFormState, code: string, own: readonly string[]): QuickFormState {
   const upper = code.toUpperCase()
-  if (own.includes(upper)) return { ...leavePaidFirst(form), priceCode: '' }
+  if (own.includes(upper)) return withItemsPrice({ ...leavePaidFirst(form), priceCode: '' })
   if (form.priceCode) return { ...form, priceCode: code.toLowerCase() }
-  const typed = form.amount.trim()
+  const typed = typedAmount(form)
   return withItemsPrice({
     ...form,
     paidFirst: true,
@@ -144,13 +159,13 @@ export function pickItemsCurrency(form: QuickFormState, code: string, own: reado
 export function removeItem(form: QuickFormState, index: number): QuickFormState {
   const items = form.items.filter((_, at) => at !== index)
   if (items.length) return withItemsPrice({ ...form, items })
-  return leavePaidFirst({ ...form, items })
+  return leavePaidFirst({ ...form, items, amount: typedAmount(form), amountFromItems: false })
 }
 
 /** Another kind takes no tags: they go, and a charge typed first stays as the amount. */
 export function itemsForKind(form: QuickFormState): QuickFormState {
   if (form.kind === 'payment' || (!form.items.length && !form.paidFirst)) return form
-  return { ...leavePaidFirst(form), items: [] }
+  return { ...leavePaidFirst({ ...form, amount: typedAmount(form), amountFromItems: false }), items: [] }
 }
 
 /**
