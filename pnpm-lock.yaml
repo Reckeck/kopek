@@ -72,12 +72,6 @@ importers:
       grid-layout-plus:
         specifier: ^1.1.1
         version: 1.1.1(vue@3.5.47(typescript@5.9.3))
-      lightweight-charts:
-        specifier: ^5.4.0
-        version: 5.4.0
-      lightweight-charts-drawing:
-        specifier: ^0.11.1
-        version: 0.11.2(lightweight-charts@5.4.0)
       lucide-vue-next:
         specifier: ^1.0.0
         version: 1.0.0(vue@3.5.47(typescript@5.9.3))
@@ -1272,9 +1266,6 @@ packages:
   exsolve@1.2.0:
     resolution: {integrity: sha512-h1pQPR9XoeSMdntRNCjyTznaume4UpfXrULBnlkZ2CUM/G5eSa+pBByGldO5uR8dxbPC+OuJXsPPNf+JZ81ADg==}
 
-  fancy-canvas@2.1.0:
-    resolution: {integrity: sha512-nifxXJ95JNLFR2NgRV4/MxVP45G9909wJTEKz5fg/TZS20JJZA6hfgRVh/bC9bwl2zBtBNcYPjiBE4njQHVBwQ==}
-
   fast-glob@3.3.3:
     resolution: {integrity: sha512-7MptL8U0cqcFdzIzwOTHoilX9x5BrNqye7Z/LuC7kCMRio1EMSyqRK3BEAUD7sXRq4iT4AzTVuZdhgQ2TCvYLg==}
     engines: {node: '>=8.6.0'}
@@ -1519,14 +1510,6 @@ packages:
   lightningcss@1.33.0:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
-
-  lightweight-charts-drawing@0.11.2:
-    resolution: {integrity: sha512-G27WHsdEcrQY7+QOdb0UG8Ffj0LjszO9Yo+kC2RcFIeBAPddDUhdsd9E5yOdPl6DrHpn8CNpeOCvhWvbIq2qfg==}
-    peerDependencies:
-      lightweight-charts: ^5.0.0
-
-  lightweight-charts@5.4.0:
-    resolution: {integrity: sha512-DElrN5H4pUYve0///f+BlhfIZpR9jrBuFp/ti+sawcJZld/0Jy3ydlBg2iDExfYUKP7qyeAkrQtlDuhlMd8LKw==}
 
   local-pkg@1.2.1:
     resolution: {integrity: sha512-++gUqRDEvcnN6Zhqrr+y/CkVEHhlrR96vZn3nZZPYzMcBUyBtTKzB9NadClFIsIVSsu+3i9tfk/erqy9kAmt7Q==}
@@ -3086,8 +3069,6 @@ snapshots:
 
   exsolve@1.2.0: {}
 
-  fancy-canvas@2.1.0: {}
-
   fast-glob@3.3.3:
     dependencies:
       '@nodelib/fs.stat': 2.0.5
@@ -3293,14 +3274,6 @@ snapshots:
       lightningcss-linux-x64-musl: 1.33.0
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
-
-  lightweight-charts-drawing@0.11.2(lightweight-charts@5.4.0):
-    dependencies:
-      lightweight-charts: 5.4.0
-
-  lightweight-charts@5.4.0:
-    dependencies:
-      fancy-canvas: 2.1.0
 
   local-pkg@1.2.1:
     dependencies:

@@ -32,8 +32,6 @@
     "driver.js": "^1.12.1",
     "echarts": "^6.1.0",
     "grid-layout-plus": "^1.1.1",
-    "lightweight-charts": "^5.4.0",
-    "lightweight-charts-drawing": "^0.11.1",
     "lucide-vue-next": "^1.0.0",
     "pinia": "^4.1.0",
     "reka-ui": "^2.12.0",
