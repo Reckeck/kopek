@@ -43,10 +43,11 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
     { target: 'settings-autostart', key: 'settingsScreen.autostart', side: 'bottom' },
     { target: 'settings-quick-add', key: 'quickAdd.shortcutTour', side: 'bottom' },
   ],
-  // «Уведомления банков» (Android only): the banks, the system's access, the accounts of the cards.
+  // «Уведомления банков» (Android only): the banks, the system's access, the reminder, the accounts of the cards.
   'settings-bank-push': [
     { target: 'bank-push-banks', key: 'bankPush.banks', side: 'bottom' },
     { target: 'bank-push-access', key: 'bankPush.access', side: 'bottom' },
+    { target: 'bank-push-notice', key: 'bankPush.notice', side: 'top' },
     { target: 'bank-push-cards', key: 'bankPush.cards', side: 'top' },
   ],
   'settings-sources': [

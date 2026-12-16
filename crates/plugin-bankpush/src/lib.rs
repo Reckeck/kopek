@@ -49,9 +49,19 @@ struct Records {
     records: Vec<Record>,
 }
 
+/// The words of the app's own notice that something waits for review. `{count}` in the text becomes the number.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Notice {
+    /// The name of the notices in the phone's settings.
+    pub channel: String,
+    pub title: String,
+    pub text: String,
+}
+
 #[derive(Serialize)]
 struct Allow {
     packages: Vec<String>,
+    notice: Option<Notice>,
 }
 
 #[derive(Serialize)]
@@ -76,9 +86,10 @@ impl<R: Runtime> BankPush<R> {
         self.call("openSettings", ())
     }
 
-    /// The Android packages to look into; none switches the capture off.
-    pub fn allow(&self, packages: Vec<String>) -> Result<()> {
-        self.call("allow", Allow { packages })
+    /// The Android packages to look into; none switches the capture off. Without `notice` the phone says nothing
+    /// about what it captured.
+    pub fn allow(&self, packages: Vec<String>, notice: Option<Notice>) -> Result<()> {
+        self.call("allow", Allow { packages, notice })
     }
 
     /// Takes the notifications still shown, and asks for the listener back when the system let go of it.

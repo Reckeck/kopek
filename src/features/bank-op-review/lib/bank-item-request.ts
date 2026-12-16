@@ -12,12 +12,13 @@ const KIND: Record<BankMove, TxKind> = {
 /**
  * Quick add prefilled from a notification: what moved, the account when the card is known, the sum as the bank named
  * it. Whether that sum is in the account's own currency is known only once the form has an account (`useQuickBank`).
- * An unread text brings only its time and, once known, the account.
+ * A shop the user always files the same way brings its category. An unread text brings only its time and, once known, the account.
  */
 export function bankItemRequest(entry: BankInboxEntry): QuickAddRequest {
   const { item } = entry
   const { operation } = item
   const storeId = entry.store_id ?? undefined
+  const categories = entry.categories.length > 0 ? entry.categories : undefined
   const request: QuickAddRequest = { bank: entry, timestamp: item.posted_at }
   if (!operation) return { ...request, kind: 'payment', storeId }
   const kind = KIND[operation.kind]
@@ -25,5 +26,5 @@ export function bankItemRequest(entry: BankInboxEntry): QuickAddRequest {
   // A transfer has no payee: the person's name goes into the note.
   const name = operation.merchant ?? undefined
   const named = kind === 'transfer' ? { note: name } : { payee: name }
-  return { ...request, ...side, ...named, kind, amount: operation.amount }
+  return { ...request, ...side, ...named, kind, amount: operation.amount, categories }
 }

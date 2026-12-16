@@ -72,5 +72,15 @@
   "whatsNew.bankPush.title": "Operations from bank notifications",
   "whatsNew.bankPush.inbox": "On an Android phone the bank's notifications gather in Operations → From the bank: record an operation from there or skip it.",
   "whatsNew.bankPush.access": "Turn it on in Settings → Bank notifications. T-Bank comes first; for now its notifications arrive as text.",
-  "whatsNew.bankPush.cards": "Choose a card's account once, then it is filled in for you."
+  "whatsNew.bankPush.cards": "Choose a card's account once, then it is filled in for you.",
+  "bankPush.recorded": "Looks recorded already: {name}, {when}",
+  "bankPush.link": "Link",
+  "bankPush.linked": "Linked to the recorded operation",
+  "bankPush.linkFailed": "Could not link to the operation",
+  "bankPush.notice.title": "Remind about new ones",
+  "bankPush.notice.hint": "One silent notification: how many wait for review, with no sums or shops",
+  "tour.bankPush.notice.title": "Reminder",
+  "tour.bankPush.notice.body": "Kopek says how many bank notifications wait for review.",
+  "whatsNew.bankPush.notice": "Kopek reminds you when bank notifications wait for review. The switch is on the same page.",
+  "whatsNew.bankPush.recorded": "If you already typed the operation, press Link and it is not counted twice. A familiar shop gets its category by itself."
 }

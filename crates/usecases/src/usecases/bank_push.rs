@@ -5,8 +5,8 @@
 
 use kopek_bankpush::{BankRules, Capture, Outcome, parse};
 use kopek_model::{
-    BANK_INBOX_DAYS, BankCard, BankInboxItem, BankItemState, BankMove, BankPushSettings, BankText,
-    MAX_BANK_INBOX, Transaction, VaultDoc, iso_to_millis, unix_to_iso,
+    AccountRef, BANK_INBOX_DAYS, BankCard, BankInboxItem, BankItemState, BankMove,
+    BankPushSettings, BankText, MAX_BANK_INBOX, Transaction, VaultDoc, iso_to_millis, unix_to_iso,
 };
 use sha2::{Digest, Sha256};
 
@@ -15,6 +15,10 @@ use crate::service::Session;
 use crate::usecases::money::transactions::{CreationRules, add_transaction_ruled};
 
 const DAY_MS: i64 = 86_400_000;
+
+/// How many of the latest payments to a shop say its category, and how many have to agree.
+const SHOP_PAYMENTS: usize = 5;
+const SHOP_AGREE: usize = 2;
 
 /// A notification as the listener handed it over.
 #[derive(Clone)]
@@ -209,6 +213,81 @@ pub fn account_of<'doc>(doc: &'doc VaultDoc, item: &BankInboxItem) -> Option<&'d
         .map(|card| card.store_id.as_str())
 }
 
+/// The categories the user gives the item's shop: those of the latest payments to it, when there are at least
+/// [`SHOP_AGREE`] and none of them differs. Nothing is stored for it, so it follows every edit of the operations.
+pub fn usual_categories(doc: &VaultDoc, item: &BankInboxItem) -> Vec<String> {
+    let shop = match &item.operation {
+        Some(operation) if operation.kind == BankMove::Expense => operation.merchant.as_deref(),
+        _ => None,
+    };
+    let Some(shop) = shop.map(shop_key).filter(|key| !key.is_empty()) else {
+        return Vec::new();
+    };
+    let mut payments: Vec<_> = doc
+        .transactions
+        .iter()
+        .filter_map(|tx| match tx {
+            Transaction::Payment(payment) => match &payment.to {
+                Some(AccountRef::Raw(name)) if shop_key(name) == shop => Some(&payment.meta),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    payments.sort_by(|left, right| right.timestamp.cmp(&left.timestamp));
+    payments.truncate(SHOP_PAYMENTS);
+    match payments.first() {
+        Some(latest)
+            if payments.len() >= SHOP_AGREE
+                && payments
+                    .iter()
+                    .all(|one| one.categories == latest.categories) =>
+        {
+            latest.categories.clone()
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn shop_key(name: &str) -> String {
+    name.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// The operation already in the vault that the item tells about: the same account, sum, currency and direction,
+/// at most a day apart, and no other item's. Several that fit are none: which one is the user's to say.
+pub fn recorded<'doc>(doc: &'doc VaultDoc, item: &BankInboxItem) -> Option<&'doc Transaction> {
+    let operation = item.operation.as_ref()?;
+    let store_id = account_of(doc, item)?;
+    let incoming = is_incoming(operation.kind);
+    let day = |iso: &str| iso_to_millis(iso).div_euclid(DAY_MS);
+    let posted = day(&item.posted_at);
+    let mut fitting = doc.transactions.iter().filter(|tx| {
+        (day(&tx.meta().timestamp) - posted).abs() <= 1
+            && tx.legs().iter().any(|leg| {
+                leg.store_id == store_id
+                    && leg.amount.abs() == operation.amount
+                    && leg.amount.is_positive() == incoming
+                    && leg.asset.symbol.eq_ignore_ascii_case(&operation.currency)
+            })
+            && !doc
+                .bank_inbox
+                .iter()
+                .any(|other| other.tx_id.as_deref() == Some(tx.meta().id.as_str()))
+    });
+    let found = fitting.next()?;
+    fitting.next().is_none().then_some(found)
+}
+
+fn is_incoming(kind: BankMove) -> bool {
+    matches!(
+        kind,
+        BankMove::Income | BankMove::Refund | BankMove::TransferIn
+    )
+}
+
 fn waiting<'doc>(doc: &'doc mut VaultDoc, id: &str) -> Result<&'doc mut BankInboxItem> {
     let item = doc
         .bank_inbox
@@ -284,12 +363,10 @@ fn settle(vault: &mut Session, id: &str, booked: &Transaction) -> Result<()> {
 
 /// The account the bank spoke about: where the money came to for an income, where it left for the rest.
 fn own_store(item: &BankInboxItem, booked: &Transaction) -> Option<String> {
-    let incoming = item.operation.as_ref().is_some_and(|operation| {
-        matches!(
-            operation.kind,
-            BankMove::Income | BankMove::Refund | BankMove::TransferIn
-        )
-    });
+    let incoming = item
+        .operation
+        .as_ref()
+        .is_some_and(|operation| is_incoming(operation.kind));
     let legs = booked.legs();
     let side = |positive: bool| {
         legs.iter()
@@ -318,9 +395,10 @@ pub fn ignore(vault: &mut Session, id: &str) -> Result<()> {
     })
 }
 
-/// Puts a reviewed item back: undo of [`ignore`], and of [`confirm`] once its operation is gone. The text was
-/// deleted with the review, so the caller gives back the one it still shows.
-pub fn reopen(vault: &mut Session, id: &str, text: Option<BankText>) -> Result<()> {
+/// Puts a reviewed item back: undo of [`ignore`], of [`confirm`] once its operation is gone, and with `detach` of
+/// [`attach`], whose operation was there before and stays. The text was deleted with the review, so the caller
+/// gives back the one it still shows.
+pub fn reopen(vault: &mut Session, id: &str, text: Option<BankText>, detach: bool) -> Result<()> {
     vault.transact(|tx| {
         let doc = tx.doc_mut();
         let index = doc
@@ -332,7 +410,7 @@ pub fn reopen(vault: &mut Session, id: &str, text: Option<BankText>) -> Result<(
             .tx_id
             .as_ref()
             .is_some_and(|tx_id| doc.transactions.iter().any(|tx| &tx.meta().id == tx_id));
-        if booked {
+        if booked && !detach {
             return Err(Error::InvalidInput(
                 "the operation of the bank notification is still there".into(),
             ));

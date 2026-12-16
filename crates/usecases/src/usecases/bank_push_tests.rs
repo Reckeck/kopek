@@ -111,9 +111,9 @@ fn confirming_books_once_and_deletes_the_text() {
     assert!(book(&mut vault, &id, payment(&card, "20", "cafe")).is_err());
     assert_eq!(vault.doc.transactions.len(), 2);
     // Put back only when its operation is gone.
-    assert!(reopen(&mut vault, &id, None).is_err());
+    assert!(reopen(&mut vault, &id, None, false).is_err());
     delete_transactions(&mut vault, std::slice::from_ref(&booked.meta().id)).unwrap();
-    reopen(&mut vault, &id, None).unwrap();
+    reopen(&mut vault, &id, None, false).unwrap();
     assert_eq!(inbox(&vault)[0].state, BankItemState::Pending);
 }
 
@@ -137,7 +137,7 @@ fn ignoring_deletes_the_text_and_can_be_undone() {
     assert_eq!(inbox(&vault)[0].text, None);
     let again = ingest(&mut vault, &[purchase("k1")], &known(), NOW).unwrap();
     assert_eq!(again.repeated, 1, "an ignored item does not come back");
-    reopen(&mut vault, &id, None).unwrap();
+    reopen(&mut vault, &id, None, false).unwrap();
     assert!(inbox(&vault)[0].operation.is_some());
 }
 
@@ -260,4 +260,82 @@ fn an_operation_already_booked_closes_one_item_only() {
     assert_eq!(closed.tx_id.as_deref(), Some(tx_id.as_str()));
     assert!(attach(&mut vault, &items[1].id, &tx_id).is_err());
     assert_eq!(vault.doc.transactions.len(), 2, "attaching books nothing");
+}
+
+#[test]
+fn a_shop_paid_the_same_way_twice_suggests_its_category() {
+    let (_dir, mut vault, card) = ready();
+    ingest(&mut vault, &[purchase("k1")], &known(), NOW).unwrap();
+    let item = inbox(&vault)[0].clone();
+    let mut pay = |name: &str, category: &str, day: u32| {
+        let Transaction::Payment(mut paid) = payment(&card, "1", "") else {
+            unreachable!()
+        };
+        paid.to = Some(AccountRef::Raw(name.into()));
+        paid.meta.categories = vec![category.into()];
+        paid.meta.timestamp = format!("2026-08-{day:02}T10:00:00Z");
+        add_transaction(&mut vault, Transaction::Payment(paid)).unwrap();
+        usual_categories(&vault.doc, &item)
+    };
+    assert!(
+        pay("Test Cafe", "groceries", 1).is_empty(),
+        "once is chance"
+    );
+    assert_eq!(pay(" test  CAFE ", "groceries", 2), ["groceries"]);
+    assert_eq!(pay("Another", "transport", 3), ["groceries"]);
+    assert!(pay("Test Cafe", "transport", 4).is_empty(), "now it varies");
+}
+
+/// A payment in the currency of [`purchase`], `hours` away from it.
+fn typed(vault: &mut Session, card: &str, hours: i64) -> String {
+    let Transaction::Payment(mut paid) = payment(card, "20", "cafe") else {
+        unreachable!()
+    };
+    paid.asset.symbol = "RUB".into();
+    paid.meta.timestamp = unix_to_iso(NOW / 1000 + hours * 3600);
+    let tx = Transaction::Payment(paid);
+    let id = tx.meta().id.clone();
+    vault.doc.transactions.push(tx);
+    id
+}
+
+#[test]
+fn an_operation_typed_by_hand_is_recognised_when_only_one_fits() {
+    let (_dir, mut vault, card) = ready();
+    ingest(&mut vault, &[purchase("k1")], &known(), NOW).unwrap();
+    let item = inbox(&vault)[0].clone();
+    let found = |vault: &Session| recorded(&vault.doc, &item).map(|tx| tx.meta().id.clone());
+    let first = typed(&mut vault, &card, 0);
+    assert_eq!(found(&vault), None, "the card's account is not known yet");
+    set_card(&mut vault, "demo", "1111", Some(&card)).unwrap();
+    assert_eq!(found(&vault), Some(first.clone()));
+    typed(&mut vault, &card, 72);
+    assert_eq!(
+        found(&vault),
+        Some(first.clone()),
+        "days away is another one"
+    );
+    vault.doc.transactions.last_mut().unwrap().meta_mut().id = "second".into();
+    vault
+        .doc
+        .transactions
+        .last_mut()
+        .unwrap()
+        .meta_mut()
+        .timestamp = unix_to_iso(NOW / 1000);
+    assert_eq!(found(&vault), None, "two fit: the user says which");
+}
+
+#[test]
+fn undoing_a_link_keeps_the_operation() {
+    let (_dir, mut vault, card) = ready();
+    ingest(&mut vault, &[purchase("k1")], &known(), NOW).unwrap();
+    set_card(&mut vault, "demo", "1111", Some(&card)).unwrap();
+    let item = inbox(&vault)[0].clone();
+    let tx_id = typed(&mut vault, &card, 0);
+    attach(&mut vault, &item.id, &tx_id).unwrap();
+    assert!(reopen(&mut vault, &item.id, item.text.clone(), false).is_err());
+    reopen(&mut vault, &item.id, item.text.clone(), true).unwrap();
+    assert_eq!(inbox(&vault)[0], item);
+    assert!(recorded(&vault.doc, &item).is_some(), "offered again");
 }

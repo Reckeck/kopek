@@ -19,7 +19,7 @@ import BankInboxRow from './BankInboxRow.vue'
 const { t } = useI18n()
 const router = useRouter()
 const { query, state, pending } = useBankInbox()
-const { ignore } = useBankActions()
+const { link, ignore } = useBankActions()
 const tree = useStoreTree()
 const stores = computed(() => new Map(flattenStoreTree(tree.data.value ?? []).map((node) => [node.store.id, node.store])))
 const storeOf = (entry: BankInboxEntry) => (entry.store_id ? stores.value.get(entry.store_id) : undefined)
@@ -55,8 +55,9 @@ const book = (entry: BankInboxEntry) => openQuickAdd(bankItemRequest(entry))
           :key="entry.item.id"
           :entry="entry"
           :account="storeOf(entry)?.name"
-          :busy="ignore.isPending.value"
+          :busy="link.isPending.value || ignore.isPending.value"
           @book="book(entry)"
+          @link="link.mutate(entry)"
           @ignore="ignore.mutate(entry)"
         />
       </Card>

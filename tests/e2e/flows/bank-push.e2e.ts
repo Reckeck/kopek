@@ -120,6 +120,27 @@ for (const width of [390, 1280] as const) {
     )
     await app.waitFor(`return document.querySelector('${DIALOG}') === null`, 'the form to close')
 
+    // A transfer typed by hand before: linking closes the notification and books nothing; the undo keeps the operation.
+    expect(await app.exists('[data-bank-item="bank-3"] [data-bank-link]')).toBe(false)
+    const typed = await app.page.eval<number>(`${CALL}
+      const { entries, cards } = await call('list_bank_inbox')
+      const at = entries.find((entry) => entry.item.id === 'bank-3').item.posted_at
+      await call('add_transaction', { input: { type: 'topup', store_id: cards[0].store_id, asset: ${RUB}, amount: '3000', parts: [], from: null, fee: null, details: { cash_breakdown: null, unit_price: null, network: null, tx_hash: null },
+        common: { timestamp: at, comment: 'typed', categories: ['salary'], flow_id: null, contact_id: null, price_usd: null, fx_override: null, price: null, price_currency: null } } })
+      const { queryClient } = await import(urlOf('app/providers/query/index.ts'))
+      await queryClient.invalidateQueries()
+      return (await call('list_transactions')).length`)
+    await app.waitFor(
+      `return document.querySelector('[data-bank-item="bank-3"] [data-bank-link]') !== null`,
+      'the same one',
+    )
+    await app.screenshot(`bank-push-recorded-${width}`)
+    await app.click('[data-bank-item="bank-3"] [data-bank-link]')
+    await app.waitFor(rows(3), 'the linked one to go')
+    await app.clickText('[data-sonner-toast] button', 'отменить')
+    await app.waitFor(rows(4), 'the linked one back')
+    expect(await app.page.eval<number>(`${CALL} return (await call('list_transactions')).length`)).toBe(typed)
+
     // Skipping deletes the text; the undo gives the same text back.
     const text = await app.text('[data-bank-item="bank-4"] [data-bank-text]')
     expect(text).toContain('Книжный дом')
@@ -133,6 +154,8 @@ for (const width of [390, 1280] as const) {
     await app.waitFor(`return document.querySelector('[data-bank-card="1111"]') !== null`, "the card's account")
     expect(await app.text('[data-bank-access]')).toBe('Работает')
     await app.screenshot(`bank-push-settings-${width}`)
+    await app.click('[data-bank-notice] [role="switch"]')
+    await app.waitFor(`${CALL} return (await call('bank_push_state')).review_notice === false`, 'no reminder')
     await app.click('[data-bank-wipe]')
     await app.click('[data-overlay="bank-wipe"] [data-confirm-action]')
     await app.waitFor(`${CALL} return (await call('list_bank_inbox')).entries.length === 0`, 'everything deleted')

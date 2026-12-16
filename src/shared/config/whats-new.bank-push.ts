@@ -9,6 +9,8 @@ export const WHATS_NEW_BANK_PUSH: WhatsNewEntry[] = [
       { key: 'inbox', route: 'money-operations' },
       { key: 'access', route: 'settings-bank-push' },
       { key: 'cards', route: 'settings-bank-push' },
+      { key: 'recorded', route: 'money-operations' },
+      { key: 'notice', route: 'settings-bank-push' },
     ],
   },
 ]

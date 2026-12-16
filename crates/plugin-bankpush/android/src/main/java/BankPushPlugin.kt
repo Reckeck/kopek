@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -16,8 +17,16 @@ import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 
 @InvokeArg
+class NoticeArgs {
+  var channel: String = ""
+  var title: String = ""
+  var text: String = ""
+}
+
+@InvokeArg
 class AllowArgs {
   var packages: Array<String> = emptyArray()
+  var notice: NoticeArgs? = null
 }
 
 @InvokeArg
@@ -29,7 +38,16 @@ class RemoveArgs {
 @TauriPlugin
 class BankPushPlugin(private val activity: Activity) : Plugin(activity) {
   private val queue by lazy { CaptureQueue(activity.applicationContext) }
+  private val notice by lazy { ReviewNotice(activity.applicationContext) }
   private val listener by lazy { ComponentName(activity, BankPushListener::class.java) }
+
+  override fun onResume(activity: AppCompatActivity) {
+    visible = true
+  }
+
+  override fun onPause(activity: AppCompatActivity) {
+    visible = false
+  }
 
   private fun granted(): Boolean =
     NotificationManagerCompat.getEnabledListenerPackages(activity).contains(activity.packageName)
@@ -71,7 +89,9 @@ class BankPushPlugin(private val activity: Activity) : Plugin(activity) {
 
   @Command
   fun allow(invoke: Invoke) {
-    queue.allowed = invoke.parseArgs(AllowArgs::class.java).packages.toSet()
+    val args = invoke.parseArgs(AllowArgs::class.java)
+    queue.allowed = args.packages.toSet()
+    notice.words(args.notice)
     invoke.resolve(JSObject())
   }
 
@@ -99,12 +119,21 @@ class BankPushPlugin(private val activity: Activity) : Plugin(activity) {
   fun remove(invoke: Invoke) {
     queue.remove(invoke.parseArgs(RemoveArgs::class.java).names.toList())
     queue.forgetDropped()
+    notice.reviewed()
     invoke.resolve(JSObject())
   }
 
   @Command
   fun clear(invoke: Invoke) {
     queue.clear()
+    notice.reviewed()
     invoke.resolve(JSObject())
+  }
+
+  companion object {
+    /** The app is on the screen. */
+    @Volatile
+    var visible = false
+      private set
   }
 }
