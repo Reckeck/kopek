@@ -40,6 +40,8 @@
   "tour.pairQr.join.body": "Scan the QR on the other device or type its 6 digits: both lead to the same pairing and the same checks.",
   "tour.pairQr.show.title": "Code on this screen",
   "tour.pairQr.show.body": "The other device scans this QR or types the 6 digits under it. The code works for five minutes.",
+  "whatsNew.qrCamera.title": "The QR camera has a hint and Cancel",
+  "whatsNew.qrCamera.cancel": "While a QR is scanned, the frame, the hint, typing the code and Cancel are shown over the camera.",
   "whatsNew.pairQr.title": "Pair devices by QR or code",
   "whatsNew.pairQr.join": "On the new device choose «QR» to scan or «Code» to type the 6 digits from the other screen; a wrong code is refused.",
   "whatsNew.pairQr.show": "The device being joined shows the QR and the code big, with the time left.",

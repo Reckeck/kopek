@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Camera, Hash } from 'lucide-vue-next'
 
@@ -25,9 +25,12 @@ const { t } = useI18n()
 const flow = useJoinFlow(props.purpose, () => emit('connected'))
 const { state } = flow
 
-onMounted(() => {
-  if (!props.codeCard) flow.send({ type: 'pick-qr' })
-})
+/** With one way in there is nothing to choose: Cancel in the camera returns to its question, not to an empty block. */
+const skipChoice = () => {
+  if (!props.codeCard && state.value.kind === 'choose') flow.send({ type: 'pick-qr' })
+}
+onMounted(skipChoice)
+watch(() => state.value.kind, skipChoice)
 
 function pick(value: string | null) {
   if (value === 'qr') flow.send({ type: 'pick-qr' })
@@ -57,7 +60,12 @@ function pick(value: string | null) {
       @allow="flow.allow"
       @settings="flow.openSettings"
     />
-    <ScanQrCamera v-else-if="state.kind === 'scanning'" @cancel="flow.send({ type: 'cancel' })" />
+    <ScanQrCamera
+      v-else-if="state.kind === 'scanning'"
+      :code-card="codeCard"
+      @cancel="flow.send({ type: 'cancel' })"
+      @code="flow.send({ type: 'use-code' })"
+    />
     <ScanQrConfirm
       v-else-if="state.kind === 'confirm-target'"
       :target="state.target"
@@ -68,7 +76,7 @@ function pick(value: string | null) {
     <ScanQrStatus v-else-if="state.kind === 'connecting' || state.kind === 'rejected'" :state="state" @retry="flow.retry" />
 
     <Button
-      v-if="codeCard && flow.mode.value === 'qr'"
+      v-if="codeCard && flow.mode.value === 'qr' && state.kind !== 'scanning'"
       variant="link"
       class="self-center"
       @click="flow.send({ type: 'use-code' })"

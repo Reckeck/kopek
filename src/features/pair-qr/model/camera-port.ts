@@ -64,7 +64,8 @@ function isCancelled(raw: unknown): boolean {
 }
 
 /**
- * The Android camera through `tauri-plugin-barcode-scanner`: full screen, native; only Back leaves it.
+ * The Android camera through `tauri-plugin-barcode-scanner`: its picture is a native view behind the
+ * page (`windowed`), so the scan screen's hint and Cancel stay visible over it; Back leaves it too.
  * The plugin is loaded on demand so the other platforms never import it. The permission is asked only here,
  * when the user taps «QR», never at start.
  */
@@ -86,7 +87,7 @@ const androidCamera: CameraPort = {
     signal.addEventListener('abort', stop, { once: true })
     const unlistenBack = await onBackButton(stop)
     try {
-      const scanned = await scanner.scan({ formats: [scanner.Format.QRCode] })
+      const scanned = await scanner.scan({ windowed: true, formats: [scanner.Format.QRCode] })
       return scanned.content
     } catch (raw) {
       if (signal.aborted) throw new DOMException('aborted', 'AbortError')

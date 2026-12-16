@@ -816,6 +816,27 @@ body {
   overflow: hidden;
 }
 
+/* The QR camera (pair-qr/ScanQrCamera): its picture is a native view behind the WebView, so everything but the scan
+   layer turns see-through. The layer starts black and clears once the camera has had time to start: the bare WebView
+   in between is white. The shade around the frame is one shadow, so the frame itself stays clear. */
+html[data-camera],
+html[data-camera] body {
+  background: transparent !important;
+}
+html[data-camera] body > :not([data-camera-layer]) {
+  opacity: 0 !important;
+}
+.camera-layer {
+  animation: camera-clear 250ms ease-out 350ms both;
+}
+.camera-frame {
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 55%);
+}
+@keyframes camera-clear {
+  from { background-color: #000; }
+  to { background-color: transparent; }
+}
+
 /* Styled scrollbars only for a mouse. On a touch screen a styled ::-webkit-scrollbar turns
    the WebView's thin fading overlay into a classic bar that takes 8px of layout: every
    scroller then shows a permanent bar and a page as wide as the screen overflows sideways

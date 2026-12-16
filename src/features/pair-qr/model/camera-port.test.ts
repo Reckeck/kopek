@@ -74,7 +74,7 @@ describe('useCameraPort', () => {
   it('scans for QR codes only and returns the text', async () => {
     scanner.scan.mockResolvedValue({ content: 'kopek-pair:1:s:x', format: 'QR_CODE', bounds: null })
     expect(await androidPort().scan(new AbortController().signal)).toBe('kopek-pair:1:s:x')
-    expect(scanner.scan).toHaveBeenCalledWith({ formats: ['QR_CODE'] })
+    expect(scanner.scan).toHaveBeenCalledWith({ windowed: true, formats: ['QR_CODE'] })
   })
 
   it('aborting cancels the native scan and rejects as an abort', async () => {

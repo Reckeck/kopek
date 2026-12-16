@@ -225,6 +225,7 @@ Layers of the redesigned screens, all checked by `overlays.mjs` (`tests/e2e/layo
 | 114 | `property-edit` | `pages/wallet/ui/property/PropertyDialog.vue` | a property's kind and facts: address, area, purchase, a home's utilities pay day, a car's papers and service (Q75) | a row of «Объект» on a property page (`data-property-row`) | sheet | `data-overlay` | no |
 | 115 | `vehicle-mileage`, `vehicle-service` | `features/vehicle-service/ui/MileageDialog.vue`, `ServiceDoneDialog.vue` | a car's mileage; a service done (Q75) | «Обновить пробег» / «ТО пройдено» of «Пробег и ТО» on a car's page (`data-vehicle-mileage-update`, `data-vehicle-service-done`) | sheet | `data-overlay` | no |
 | 116 | `utility`, `utility-readings`, `utility-bill`, `utility-history` | `widgets/utility-list/ui/UtilitySheets.vue` (moved from `pages/regular`) | a home's utilities sheets, opened by the address (`?item=`, `?meter=1`, `?bill=1`, `?history=1`) over a home's page (Q74) or over «Регулярные › Коммунальные» | the cards of a home's page (`inPlace`), «Добавить коммунальные» (also the step after a new home), the overview's bill cards | sheet | `data-overlay` | no |
+| 117 | `qr-camera` | `features/pair-qr/ui/ScanQr/ScanQrCamera.vue` | the QR camera: the frame, the hint, typing the code and Cancel over the native picture; the page under it is see-through (`html[data-camera]`) | «Разрешить камеру» of a QR scan (`data-pair-allow`) | sheet, full screen | `data-overlay` | no |
 
 ## 4. Suspicious
 
