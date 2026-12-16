@@ -56,6 +56,10 @@ test('a rent contract: the term and two pages on the card, the viewer pages thro
     'the viewer',
   )
   expect(await app.text('[data-contract-counter]')).toContain('стр. 1 из 2')
+  expect(
+    await app.page.eval<number>(`return document.querySelector('[data-contract-viewer]').offsetWidth`),
+    'the viewer covers the whole window',
+  ).toBe(1280)
   await app.screenshot('u45-viewer-1280')
   await app.click('[data-contract-next]')
   await app.waitFor(

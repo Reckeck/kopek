@@ -51,7 +51,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       overlay="contract-viewer"
       side="right"
       hide-close
-      class="grid h-dvh w-full grid-rows-[auto_1fr_auto] gap-0 bg-black p-0 text-white sm:max-w-none"
+      class="grid h-dvh w-full grid-rows-[auto_1fr_auto] gap-0 bg-black p-0 text-white sm:w-full sm:max-w-none"
       data-contract-viewer
     >
       <SheetTitle class="sr-only">{{ props.title }}</SheetTitle>
