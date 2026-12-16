@@ -196,6 +196,7 @@ pub const TABLE: &[Row] = &[
             // The agent's client, a dev-dependency: the app's tests run it in process (`cli_use_tests`).
             "kopek-cli",
             "kopek-app-macros",
+            "tauri-plugin-bankpush",
             "tauri-plugin-biometric",
             "tauri-plugin-insets",
             "tauri-plugin-net",
@@ -213,6 +214,10 @@ pub const TABLE: &[Row] = &[
     // The agent's client (spec vault-cli, E10): thin, no Kopek crates.
     Row {
         name: "kopek-cli",
+        uses: &[],
+    },
+    Row {
+        name: "tauri-plugin-bankpush",
         uses: &[],
     },
     Row {

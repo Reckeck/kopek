@@ -5995,6 +5995,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "tauri-plugin-bankpush"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "tauri",
+ "tauri-plugin",
+]
+
+[[package]]
 name = "tauri-plugin-barcode-scanner"
 version = "2.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
