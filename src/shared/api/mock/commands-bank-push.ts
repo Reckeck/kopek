@@ -4,7 +4,7 @@
  * rules, unlike the real one so far, to show a read item beside an unread text.
  */
 
-import { txId, txLegs } from '@/shared/lib/transactions'
+import { txId, txLegs, txMeta } from '@/shared/lib/transactions'
 
 import { resolve } from './core'
 import type { MockCommands } from './core'
@@ -60,6 +60,27 @@ const maskOf = (item: BankInboxItem) => item.operation?.mask ?? ''
 const accountOf = (item: BankInboxItem) =>
   cards.find((card) => card.bank === item.bank && card.mask === maskOf(item))?.store_id ?? null
 
+/** Like `recorded` in Rust: the only operation of the same account, sum and direction, at most a day apart. */
+function recordedOf(item: BankInboxItem): Transaction | null {
+  const { operation } = item
+  const storeId = accountOf(item)
+  if (!operation || !storeId || item.state !== 'pending') return null
+  const sign = ['income', 'refund', 'transfer_in'].includes(operation.kind) ? 1 : -1
+  const day = (iso: string) => Math.floor(Date.parse(iso) / (24 * 60 * MINUTE))
+  const fitting = mockTransactions.filter(
+    (tx) =>
+      Math.abs(day(txMeta(tx).timestamp) - day(item.posted_at)) <= 1 &&
+      !items.some((other) => other.tx_id === txId(tx)) &&
+      txLegs(tx).some(
+        (leg) =>
+          leg.store_id === storeId &&
+          leg.asset.symbol === operation.currency &&
+          Number(leg.amount) === sign * Number(operation.amount),
+      ),
+  )
+  return fitting.length === 1 ? (fitting[0] ?? null) : null
+}
+
 /** Like `settle` in Rust: the item is closed and the card's account learnt. */
 function settle(id: unknown, tx: Transaction): boolean {
   const item = items.find((entry) => entry.id === id && entry.state === 'pending')
@@ -106,7 +127,13 @@ export const bankPushCommands: MockCommands = {
   collect_bank_push: () => resolve({ added: deliver() }),
   list_bank_inbox: () =>
     resolve<BankInboxOutput>({
-      entries: items.map((item) => ({ item, bank_name: BANK.name, store_id: accountOf(item) })),
+      entries: items.map((item) => ({
+        item,
+        bank_name: BANK.name,
+        store_id: accountOf(item),
+        categories: item.operation?.merchant === 'Example Store' ? ['groceries'] : [],
+        recorded: recordedOf(item),
+      })),
       cards,
     }),
   confirm_bank_item: async ({ body }) => {

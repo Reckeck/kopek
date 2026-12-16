@@ -17,7 +17,7 @@ import BankDisclosureDialog from './sheets/BankDisclosureDialog.vue'
 
 /**
  * Settings › «Учёт» › «Уведомления банков» (spec bank-push D6, D11): which banks are read, the system's access and
- * whether it works, the accounts of the cards, deleting everything. The first bank goes on only after the window that
+ * whether it works, the app's own reminder, the accounts of the cards, deleting everything. The first bank goes on only after the window that
  * says what is read and where it stays.
  */
 const { t } = useI18n()
@@ -40,6 +40,7 @@ function toggle(id: string, on: boolean) {
 }
 const save = (banks: string[], after?: () => void) =>
   setBanks.mutate({ banks, review_notice: state.value?.review_notice ?? true }, { onSuccess: after })
+const remind = (on: boolean) => setBanks.mutate({ banks: onIds.value, review_notice: on })
 function agree() {
   disclosureOpen.value = false
   save([asked.value], () => {
@@ -69,6 +70,21 @@ function agree() {
           </div>
         </SettingsCard>
         <BankAccessCard v-if="onIds.length > 0" :state="state" data-tour="bank-push-access" @open="openAccess.mutate()" />
+        <SettingsCard v-if="onIds.length > 0" data-tour="bank-push-notice">
+          <div class="py-2">
+            <SwitchRow
+              id="bank-push-notice"
+              plain
+              label-class="text-base font-medium"
+              :label="t('bankPush.notice.title')"
+              :hint="t('bankPush.notice.hint')"
+              :model-value="state.review_notice"
+              :disabled="setBanks.isPending.value"
+              data-bank-notice
+              @update:model-value="remind"
+            />
+          </div>
+        </SettingsCard>
         <BankCardsCard />
         <SettingsCard>
           <SettingsRow :label="t('bankPush.inboxLink')" :to="{ name: 'money-operations', query: { view: 'bank' } }" />

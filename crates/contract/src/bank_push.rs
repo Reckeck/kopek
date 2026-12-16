@@ -1,6 +1,6 @@
 //! Bank notifications (spec bank-push): the state of the access, the switches and the inbox.
 
-use kopek_model::{BankCard, BankInboxItem, BankText};
+use kopek_model::{BankCard, BankInboxItem, BankText, Transaction};
 use serde::{Deserialize, Serialize};
 
 use crate::TransactionInput;
@@ -58,6 +58,10 @@ pub struct BankInboxEntry {
     pub bank_name: String,
     /// The account its card pays from; `None`: the user has not said yet.
     pub store_id: Option<String>,
+    /// The categories the user always gives this shop; empty when they vary or it is new.
+    pub categories: Vec<String>,
+    /// The operation already in the vault that looks like this one; only for an item that waits.
+    pub recorded: Option<Transaction>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -96,6 +100,9 @@ pub struct ReopenBankItemInput {
     pub id: String,
     /// The text the review deleted, while the window that shows «Undo» still has it.
     pub text: Option<BankText>,
+    /// Undo of a link: the operation was in the vault before and stays there.
+    #[serde(default)]
+    pub detach: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

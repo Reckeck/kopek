@@ -1028,7 +1028,15 @@ type BankInboxEntry = { item: BankInboxItem, bank_name: string,
 /**
  * The account its card pays from; `None`: the user has not said yet.
  */
-store_id: string | null, };
+store_id: string | null, 
+/**
+ * The categories the user always gives this shop; empty when they vary or it is new.
+ */
+categories: Array<string>, 
+/**
+ * The operation already in the vault that looks like this one; only for an item that waits.
+ */
+recorded: Transaction | null, };
 
 type BankInboxItem = { 
 /**
@@ -9873,7 +9881,11 @@ type ReopenBankItemInput = { id: string,
 /**
  * The text the review deleted, while the window that shows «Undo» still has it.
  */
-text: BankText | null, };
+text: BankText | null, 
+/**
+ * Undo of a link: the operation was in the vault before and stays there.
+ */
+detach: boolean, };
 
 /**
  * Unit of a reminder's repeat interval.

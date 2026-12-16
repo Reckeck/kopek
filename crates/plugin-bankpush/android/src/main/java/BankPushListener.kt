@@ -9,7 +9,7 @@ import org.json.JSONObject
 
 /**
  * Sees every notification, as Android gives no narrower access, and looks into those of the banks switched on
- * only: the package is checked before anything is read. It parses nothing and touches no notification.
+ * only: the package is checked before anything is read. It parses nothing but one-time codes, which it drops, and touches no notification.
  * It runs without the app's window and without the Rust core.
  */
 class BankPushListener : NotificationListenerService() {
@@ -53,14 +53,23 @@ class BankPushListener : NotificationListenerService() {
     if (notification.flags and skipped != 0) return
     val extras = notification.extras ?: return
     val text = { name: String -> extras.getCharSequence(name)?.toString()?.take(MAX_TEXT) ?: "" }
+    val parts = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT).map(text)
+    if (parts.any(OneTimeCode::isIn)) return
     val record = JSONObject()
       .put("package", sbn.packageName)
       .put("key", sbn.key)
       .put("postedMs", sbn.postTime)
-      .put("title", text(Notification.EXTRA_TITLE))
-      .put("text", text(Notification.EXTRA_TEXT))
-      .put("bigText", text(Notification.EXTRA_BIG_TEXT))
-    if (!worker.isShutdown) worker.execute { queue.add(record) }
+      .put("title", parts[0])
+      .put("text", parts[1])
+      .put("bigText", parts[2])
+    val delivery = "${sbn.key}|${sbn.postTime}".hashCode()
+    val counts = parts.any(OneTimeCode::namesSum)
+    if (!worker.isShutdown) {
+      worker.execute {
+        queue.add(record)
+        if (counts) ReviewNotice(applicationContext).captured(delivery)
+      }
+    }
   }
 
   companion object {

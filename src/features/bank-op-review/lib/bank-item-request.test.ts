@@ -6,6 +6,8 @@ function entry(operation: Partial<BankOperation> | null, storeId: string | null 
   return {
     bank_name: 'Demo',
     store_id: storeId,
+    categories: [],
+    recorded: null,
     item: {
       id: 'one',
       bank: 'demo',
@@ -39,6 +41,11 @@ describe('quick add from a bank notification', () => {
       bank: { item: { id: 'one' } },
     })
     expect(bankItemRequest(entry({ kind: 'refund' })).kind).toBe('topup')
+  })
+
+  it('takes the category the user always gives the shop', () => {
+    expect(bankItemRequest({ ...entry({}), categories: ['groceries'] }).categories).toEqual(['groceries'])
+    expect(bankItemRequest(entry({})).categories).toBeUndefined()
   })
 
   it('puts the card on the side the money came to or left', () => {

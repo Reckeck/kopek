@@ -4,7 +4,7 @@
 //! into the open vault. A queue record is deleted only after the vault is on disk.
 
 use kopek_base::Error;
-use kopek_model::{BankPushSettings, Transaction};
+use kopek_model::{BankItemState, BankPushSettings, Transaction};
 use kopek_usecases::ipc_contract::{
     AttachBankItemInput, BankInboxEntry, BankInboxOutput, BankItemInput, BankPushBank,
     BankPushState, CollectBankPushOutput, ConfirmBankItemInput, ReopenBankItemInput,
@@ -28,7 +28,7 @@ mod phone {
     use tauri::AppHandle;
     use tauri_plugin_bankpush::BankPushExt;
 
-    pub(super) use tauri_plugin_bankpush::Access;
+    pub(super) use tauri_plugin_bankpush::{Access, Notice};
 
     pub(super) const SUPPORTED: bool = true;
 
@@ -40,8 +40,12 @@ mod phone {
         app.bank_push().open_settings()
     }
 
-    pub(super) fn allow(app: &AppHandle, packages: Vec<String>) -> Result<(), String> {
-        app.bank_push().allow(packages)
+    pub(super) fn allow(
+        app: &AppHandle,
+        packages: Vec<String>,
+        notice: Option<Notice>,
+    ) -> Result<(), String> {
+        app.bank_push().allow(packages, notice)
     }
 
     pub(super) fn refresh(app: &AppHandle) -> Result<(), String> {
@@ -86,6 +90,13 @@ mod phone {
 
     pub(super) const SUPPORTED: bool = false;
 
+    #[allow(dead_code, reason = "only the phone shows it")]
+    pub(super) struct Notice {
+        pub(super) channel: String,
+        pub(super) title: String,
+        pub(super) text: String,
+    }
+
     #[derive(Default)]
     pub(super) struct Access {
         pub(super) granted: bool,
@@ -103,7 +114,11 @@ mod phone {
         Err("Android only".into())
     }
 
-    pub(super) fn allow(_app: &AppHandle, _packages: Vec<String>) -> Result<(), String> {
+    pub(super) fn allow(
+        _app: &AppHandle,
+        _packages: Vec<String>,
+        _notice: Option<Notice>,
+    ) -> Result<(), String> {
         Ok(())
     }
 
@@ -135,6 +150,34 @@ fn packages_of(banks: &[String]) -> Vec<String> {
         .filter(|bank| banks.iter().any(|on| on == bank.bank()))
         .flat_map(|bank| bank.packages().iter().cloned())
         .collect()
+}
+
+/// The words of «something waits for review»: they name no sum, no shop and no card, as a locked screen shows them.
+fn review_notice(ru: bool) -> phone::Notice {
+    let (channel, title, text) = if ru {
+        (
+            "Операции из банка",
+            "Проверьте операции из банка",
+            "Новых уведомлений: {count}",
+        )
+    } else {
+        (
+            "Operations from the bank",
+            "Review operations from the bank",
+            "New notifications: {count}",
+        )
+    };
+    phone::Notice {
+        channel: channel.into(),
+        title: title.into(),
+        text: text.into(),
+    }
+}
+
+/// Tells the phone what to read and whether to remind about it.
+fn tell_phone(app: &AppHandle, banks: &[String], notice: bool) -> Result<(), IpcError> {
+    let words = notice.then(|| review_notice(crate::scheduler::russian(app)));
+    on_phone(phone::allow(app, packages_of(banks), words))
 }
 
 #[tauri::command]
@@ -174,7 +217,7 @@ pub async fn set_bank_push(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), IpcError> {
-    on_phone(phone::allow(&app, packages_of(&input.banks)))?;
+    tell_phone(&app, &input.banks, input.review_notice)?;
     with_vault_mut(&state, |vault| {
         bank_push::set_settings(
             vault,
@@ -199,12 +242,14 @@ pub async fn collect_bank_push(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<CollectBankPushOutput, IpcError> {
-    let banks =
-        with_vault::<_, IpcError>(&state, |vault| Ok(bank_push::settings(vault).banks.clone()))?;
+    let BankPushSettings {
+        banks,
+        review_notice,
+    } = with_vault::<_, IpcError>(&state, |vault| Ok(bank_push::settings(vault).clone()))?;
     if banks.is_empty() {
         return Ok(CollectBankPushOutput::default());
     }
-    on_phone(phone::allow(&app, packages_of(&banks)))?;
+    tell_phone(&app, &banks, review_notice)?;
     on_phone(phone::refresh(&app))?;
     let (names, captured) = on_phone(phone::read(&app))?;
     let report = with_vault_mut::<_, IpcError>(&state, |vault| {
@@ -239,6 +284,10 @@ pub async fn list_bank_inbox(state: State<'_, AppState>) -> Result<BankInboxOutp
                         .find(|bank| bank.bank() == item.bank)
                         .map_or_else(|| item.bank.clone(), |bank| bank.name().into()),
                     store_id: bank_push::account_of(&vault.doc, &item).map(Into::into),
+                    categories: bank_push::usual_categories(&vault.doc, &item),
+                    recorded: (item.state == BankItemState::Pending)
+                        .then(|| bank_push::recorded(&vault.doc, &item).cloned())
+                        .flatten(),
                     item,
                 })
                 .collect(),
@@ -295,14 +344,14 @@ pub async fn ignore_bank_item(
     with_vault_mut(&state, |vault| bank_push::ignore(vault, &input.id))
 }
 
-/// Undo of an ignored item, and of a confirmed one once its operation is deleted.
+/// Undo of an ignored or linked item, and of a confirmed one once its operation is deleted.
 #[tauri::command]
 pub async fn reopen_bank_item(
     input: ReopenBankItemInput,
     state: State<'_, AppState>,
 ) -> Result<(), IpcError> {
     with_vault_mut(&state, |vault| {
-        bank_push::reopen(vault, &input.id, input.text)
+        bank_push::reopen(vault, &input.id, input.text, input.detach)
     })
 }
 
@@ -324,3 +373,18 @@ pub async fn wipe_bank_push(app: AppHandle, state: State<'_, AppState>) -> Resul
 }
 
 ipc_commands!(bank_push_commands, BANK_PUSH_NAMES, commands::bank_push: [bank_push_state, set_bank_push, open_bank_push_settings, collect_bank_push, list_bank_inbox, confirm_bank_item, attach_bank_item, ignore_bank_item, reopen_bank_item, set_bank_card, wipe_bank_push]);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_review_notice_tells_a_count_and_nothing_else() {
+        for ru in [true, false] {
+            let notice = review_notice(ru);
+            assert!(notice.text.ends_with("{count}"));
+            let words = format!("{}{}{}", notice.channel, notice.title, notice.text);
+            assert!(!words.contains(char::is_numeric));
+        }
+    }
+}

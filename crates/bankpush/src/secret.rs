@@ -4,12 +4,15 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
+/// The words for a code. The Android listener has the same list (`OneTimeCode.kt`): a code never reaches its queue.
+const WORDS: &str = "код(?:а|ом|у)?|пароль|code|password|passcode|otp|cvc|cvv|пин|pin";
+
 /// A word for a code and 4-8 digits within a few words of each other, in either order.
 static ONE_TIME_CODE: LazyLock<Option<Regex>> = LazyLock::new(|| {
-    const WORD: &str = r"\b(?:код(?:а|ом|у)?|пароль|code|password|passcode|otp|cvc|cvv|пин|pin)\b";
     const DIGITS: &str = r"\b(?:\d{4,8}|\d{3}[\s-]\d{3})\b";
     const GAP: &str = r"\W+(?:[^\W\d]+\W+){0,4}";
-    Regex::new(&format!("(?i){WORD}{GAP}{DIGITS}|{DIGITS}{GAP}{WORD}")).ok()
+    let word = format!(r"\b(?:{WORDS})\b");
+    Regex::new(&format!("(?i){word}{GAP}{DIGITS}|{DIGITS}{GAP}{word}")).ok()
 });
 
 /// Whether a text carries a one-time code. Without the pattern every text counts as secret: a lost
@@ -23,6 +26,12 @@ pub(crate) fn has_code(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_listener_knows_the_same_words() {
+        let kotlin = include_str!("../../plugin-bankpush/android/src/main/java/OneTimeCode.kt");
+        assert!(kotlin.contains(WORDS));
+    }
 
     #[test]
     fn finds_codes_and_leaves_operations() {

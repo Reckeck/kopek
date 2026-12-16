@@ -45,7 +45,8 @@ export function useQuickAddSeries(handlers: {
     mutationFn: async (saved: { id: string; booked?: CashbackBooked; bank?: BankInboxEntry }) => {
       if (saved.booked) await call('undo_cashback_booking', { booked: saved.booked })
       else await call('delete_transaction', { id: saved.id })
-      if (saved.bank) await call('reopen_bank_item', { input: { id: saved.bank.item.id, text: saved.bank.item.text } })
+      if (saved.bank)
+        await call('reopen_bank_item', { input: { id: saved.bank.item.id, text: saved.bank.item.text, detach: false } })
     },
     onSuccess: invalidate,
     meta: { success: 'toast.undone', error: 'tx.deleteFailed' },
