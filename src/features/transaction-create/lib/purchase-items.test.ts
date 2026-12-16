@@ -12,6 +12,7 @@ import {
   pickItemsCurrency,
   removeItem,
   withItemsPrice,
+  withTypedAmount,
 } from './purchase-items'
 import { type QuickFormState, emptyQuickForm, quickErrors, quickFormToInput } from './quick-form'
 
@@ -118,6 +119,49 @@ describe('price tags in Quick add (purchase-items W1.3–W1.5)', () => {
     expect(foreignReceipt(cash)).toBeNull()
     expect(quickFormToInput(cash, USDT).common.items).toEqual([{ title: 'Rice', price: '300' }])
     expect(itemsError({ ...cash, items: [tag('600')] })).toBeTruthy()
+  })
+
+  describe('an amount left empty is the sum of the tags (purchase-sum S1–S4)', () => {
+    it('follows the tags, and is saved as the amount', () => {
+      const state = typeTags(typeTags(form(), '300'), '300', '45,5')
+      expect(state).toMatchObject({ amount: '345.5', amountFromItems: true })
+      expect(itemsRest(state)).toBeNull()
+      expect(Object.values(quickErrors(state)).filter(Boolean)).toEqual([])
+      const input = quickFormToInput(state, USDT)
+      expect(input.type === 'payment' && input.amount).toBe('345.5')
+      expect(JSON.stringify(input)).not.toContain('amountFromItems')
+    })
+
+    it('a typed amount is never changed, an emptied field is the sum again', () => {
+      const typed = withTypedAmount(typeTags(form(), '300'), '500')
+      expect(typeTags(typed, '300', '100')).toMatchObject({ amount: '500', amountFromItems: false })
+      expect(withTypedAmount(typed, '')).toMatchObject({ amount: '300', amountFromItems: true })
+      expect(typeTags(form({ amount: '300' }), '100').amount).toBe('300')
+    })
+
+    it('an unreadable price keeps the last sum, no price empties it', () => {
+      const state = typeTags(form(), '300')
+      expect(typeTags(state, 'x').amount).toBe('300')
+      expect(typeTags(state, '')).toMatchObject({ amount: '', amountFromItems: false })
+    })
+
+    it('goes with the tags: the last one removed, another kind; a typed one stays', () => {
+      const state = typeTags(form(), '300')
+      expect(removeItem(state, 0)).toMatchObject({ amount: '', amountFromItems: false, items: [] })
+      expect(itemsForKind({ ...state, kind: 'topup' })).toMatchObject({ amount: '', amountFromItems: false })
+      expect(removeItem(withTypedAmount(state, '500'), 0).amount).toBe('500')
+    })
+
+    it('is no charge when the tags turn to baht, and is their sum again in the own currency', () => {
+      const abroad = pickItemsCurrency(typeTags(form(), '300'), 'THB', OWN)
+      expect(abroad).toMatchObject({ amount: '300', amountFromItems: false, charged: '', chargedOwn: false })
+      expect(pickItemsCurrency(abroad, 'USDT', OWN)).toMatchObject({ amount: '300', amountFromItems: true })
+    })
+
+    it('a foreign amount left empty is the price of the tags', () => {
+      const priced = typeTags(form({ priceCode: 'thb' }), '1200')
+      expect(priced).toMatchObject({ amount: '1200', priceCode: 'thb', paidFirst: false })
+    })
   })
 
   it('a named line without a price is said, an empty line is dropped', () => {
