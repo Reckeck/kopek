@@ -2910,6 +2910,7 @@ name = "kopek-bankpush"
 version = "0.1.0"
 dependencies = [
  "kopek-base",
+ "kopek-model",
  "pretty_assertions",
  "proptest",
  "regex",
@@ -3191,6 +3192,7 @@ dependencies = [
  "chrono-tz",
  "hmac 0.13.0",
  "insta",
+ "kopek-bankpush",
  "kopek-base",
  "kopek-contract",
  "kopek-crypto",

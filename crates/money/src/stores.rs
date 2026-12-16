@@ -310,6 +310,7 @@ pub fn forget_deleted_store(doc: &mut VaultDoc, id: &str) {
     doc.valuations.retain(|valuation| valuation.store_id != id);
     doc.deposit_rate_sources
         .retain(|source| source.store_id != id);
+    doc.bank_cards.retain(|card| card.store_id != id);
     let owned = |owner: &kopek_model::EntityRef| {
         owner.kind == kopek_model::EntityKind::Store && owner.id == id
     };

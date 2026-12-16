@@ -124,7 +124,7 @@ pub const TABLE: &[Row] = &[
     },
     Row {
         name: BANKPUSH,
-        uses: &[BASE],
+        uses: &[MODEL, BASE],
     },
     Row {
         name: PLANNING,
@@ -172,6 +172,7 @@ pub const TABLE: &[Row] = &[
             PLANNING,
             REPORTS,
             CRYPTOTRACK,
+            BANKPUSH,
             CONTRACT,
             MACROS,
         ],

@@ -2,10 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use kopek_base::Amount;
+use kopek_model::BankOperation;
 
 use crate::number;
-use crate::rules::{BankRules, Compiled, Kind};
+use crate::rules::{BankRules, Compiled};
 use crate::secret::has_code;
 use crate::template::Field;
 
@@ -22,26 +22,10 @@ pub struct Capture {
     pub big_text: String,
 }
 
-/// Money moved, as the bank told it. The account is not known here, only the digits that name it.
-#[derive(Clone, PartialEq, Eq)]
-#[cfg_attr(test, derive(Debug))]
-pub struct Operation {
-    pub bank: String,
-    pub rule: String,
-    pub rules_version: u32,
-    pub kind: Kind,
-    /// Always positive; `kind` says the direction.
-    pub amount: Amount,
-    pub currency: String,
-    pub merchant: Option<String>,
-    pub mask: Option<String>,
-    pub balance: Option<Amount>,
-}
-
 #[derive(Clone, PartialEq, Eq)]
 #[cfg_attr(test, derive(Debug))]
 pub enum Outcome {
-    Operation(Box<Operation>),
+    Operation(Box<BankOperation>),
     /// A rule says no money moved, or the amount is zero (a card check).
     Ignored,
     /// A one-time code: the text must be dropped at once.
@@ -71,9 +55,9 @@ fn fields<'text>(
 }
 
 fn outcome(rules: &BankRules, rule: &Compiled, found: &BTreeMap<Field, &str>) -> Outcome {
-    if rule.kind == Kind::Ignore {
+    let Some(kind) = rule.kind.moves() else {
         return Outcome::Ignored;
-    }
+    };
     let read = |field| found.get(&field).copied().filter(|text| !text.is_empty());
     let Some(amount) = read(Field::Amount).and_then(number::amount) else {
         return Outcome::Unparsed;
@@ -88,11 +72,10 @@ fn outcome(rules: &BankRules, rule: &Compiled, found: &BTreeMap<Field, &str>) ->
     let Some(currency) = currency else {
         return Outcome::Unparsed;
     };
-    Outcome::Operation(Box::new(Operation {
-        bank: rules.bank.clone(),
+    Outcome::Operation(Box::new(BankOperation {
         rule: rule.id.clone(),
         rules_version: rules.version,
-        kind: rule.kind,
+        kind,
         amount,
         currency,
         merchant: read(Field::Merchant).map(str::to_string),

@@ -1,5 +1,7 @@
 //! Every wording here is made up: no text of a real bank, no real card, name or balance.
 
+use kopek_base::Amount;
+use kopek_model::BankMove;
 use pretty_assertions::assert_eq;
 use proptest::prelude::*;
 
@@ -36,7 +38,7 @@ fn text(text: &str) -> Capture {
     }
 }
 
-fn operation(capture: &Capture) -> Operation {
+fn operation(capture: &Capture) -> BankOperation {
     match parse(&rules(), capture) {
         Outcome::Operation(operation) => *operation,
         other => panic!("{other:?}"),
@@ -49,11 +51,10 @@ fn a_purchase_is_read_in_full() {
         operation(&text(
             "Purchase 1 250,50 RUB. Test Cafe. Card *1111. Balance 10 000,00"
         )),
-        Operation {
-            bank: "demo".into(),
+        BankOperation {
             rule: "card".into(),
             rules_version: 3,
-            kind: Kind::Expense,
+            kind: BankMove::Expense,
             amount: Amount::parse("1250.50").unwrap(),
             currency: "RUB".into(),
             merchant: Some("Test Cafe".into()),
@@ -80,7 +81,7 @@ fn a_fixed_currency_stands_in_for_a_missing_one() {
     let read = operation(&text("Received 5 000 from Demo Person"));
     assert_eq!(
         (read.kind, read.currency.as_str()),
-        (Kind::TransferIn, "RUB")
+        (BankMove::TransferIn, "RUB")
     );
     assert_eq!((read.mask, read.balance), (None, None));
 }

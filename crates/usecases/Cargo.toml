@@ -31,6 +31,7 @@ kopek-sync = { path = "../sync" }
 kopek-money = { path = "../money" }
 # Household rules: attachments, contacts, debts, losses, loyalty, property links, relations, shared events, utilities, vehicles.
 kopek-household = { path = "../household" }
+kopek-bankpush = { path = "../bankpush" }
 # Planning rules: budgets, envelopes, goals, allocation, agenda, automations, health, notifications, scenarios.
 kopek-planning = { path = "../planning" }
 # Reports: the overview, dashboard, insights, health, comparison, where-went and notification snapshot.

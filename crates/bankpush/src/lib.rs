@@ -13,6 +13,6 @@ mod rules;
 mod secret;
 mod template;
 
-pub use parse::{Capture, MAX_TEXT_BYTES, Operation, Outcome, parse};
+pub use parse::{Capture, MAX_TEXT_BYTES, Outcome, parse};
 pub use rules::{Bank, BankRules, Kind, Rule};
 pub use template::{Field, Template};

@@ -1,6 +1,7 @@
 //! The rules of one bank: data (serde), then compiled and checked as a whole.
 
 use kopek_base::{Error, Result};
+use kopek_model::BankMove;
 use serde::{Deserialize, Serialize};
 
 use crate::number;
@@ -17,6 +18,19 @@ pub enum Kind {
     TransferIn,
     /// No money moved: an advert, a login, a refused purchase.
     Ignore,
+}
+
+impl Kind {
+    pub(crate) fn moves(self) -> Option<BankMove> {
+        Some(match self {
+            Self::Expense => BankMove::Expense,
+            Self::Income => BankMove::Income,
+            Self::Refund => BankMove::Refund,
+            Self::TransferOut => BankMove::TransferOut,
+            Self::TransferIn => BankMove::TransferIn,
+            Self::Ignore => return None,
+        })
+    }
 }
 
 /// One wording of a bank. `title` is checked only when it is given.
@@ -84,7 +98,7 @@ impl Rule {
             return Err(bad("one placeholder stands in the title and in the text"));
         }
         let has = |field| in_title(field) || text.has(field);
-        if self.kind != Kind::Ignore {
+        if self.kind.moves().is_some() {
             if !has(Field::Amount) {
                 return Err(bad("no {amount}"));
             }

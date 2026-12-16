@@ -9,6 +9,7 @@ mod agent_change;
 mod app_level;
 mod attachment;
 mod automation_facts;
+pub mod bank_inbox;
 mod bybit;
 mod bybit_card;
 mod bybit_staging;
@@ -68,6 +69,10 @@ pub use attachment::{Attachment, AttachmentKey, AttachmentKind, MAX_ATTACHMENT_B
 pub use automation_facts::{
     ESTIMATE_OF, TRIGGER_NODE, When, fire_time, made_by, main_leg, parse_time, read_trigger_params,
     recent_average, schedule_key, schedule_params, start_mark, when_params, workflow_mark,
+};
+pub use bank_inbox::{
+    BANK_INBOX_DAYS, BankCard, BankInboxItem, BankItemState, BankMove, BankOperation,
+    BankPushSettings, BankText, MAX_BANK_INBOX,
 };
 pub use bybit::{BybitCategory, EarnYield, Execution, InterTransfer, TradePrefill};
 pub use bybit_card::{
