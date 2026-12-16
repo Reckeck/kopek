@@ -172,18 +172,22 @@ impl Stand {
         }
     }
 
-    fn run(&self, args: &[&str]) -> Output {
+    fn command(&self, args: &[&str]) -> Command {
         let home = self.root.path();
-        Command::new(env!("CARGO_BIN_EXE_kopek-dev-cli"))
+        let mut command = Command::new(env!("CARGO_BIN_EXE_kopek-dev-cli"));
+        command
             .args(args)
             .env_clear()
             .env("XDG_RUNTIME_DIR", home.join("run"))
             .env("XDG_CONFIG_HOME", home.join("config"))
             .env("XDG_CACHE_HOME", home.join("cache"))
             .env("HOME", home)
-            .env("LANG", "en_US.UTF-8")
-            .output()
-            .unwrap()
+            .env("LANG", "en_US.UTF-8");
+        command
+    }
+
+    fn run(&self, args: &[&str]) -> Output {
+        self.command(args).output().unwrap()
     }
 
     fn key_file(&self) -> PathBuf {
@@ -316,4 +320,93 @@ fn no_running_app_is_an_error_with_exit_code_one() {
     let output = stand.run(&["pair", "--name", "helper"]);
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(stderr_code(&output), "APP_NOT_FOUND");
+}
+
+#[test]
+fn an_assistant_calls_the_app_through_mcp() {
+    use std::io::{BufRead, BufReader};
+    use std::process::Stdio;
+
+    let stand = Stand::start();
+    assert_eq!(
+        stand
+            .run(&["pair", "--name", "helper", "--poll-ms", "50"])
+            .status
+            .code(),
+        Some(0)
+    );
+    let mut server = stand
+        .command(&["mcp"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = server.stdin.take().unwrap();
+    let mut output = BufReader::new(server.stdout.take().unwrap()).lines();
+    let mut ask = |id: u64, method: &str, params: Value| -> Value {
+        let request = json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params });
+        writeln!(input, "{request}").unwrap();
+        let answer: Value = serde_json::from_str(&output.next().unwrap().unwrap()).unwrap();
+        assert_eq!(answer["id"], id);
+        answer["result"].clone()
+    };
+
+    let hello = ask(1, "initialize", json!({ "protocolVersion": "2025-11-25" }));
+    assert_eq!(hello["serverInfo"]["name"], "kopek-dev-cli");
+    let contacts = ask(
+        2,
+        "tools/call",
+        json!({ "name": "call", "arguments": { "command": "list_contacts" } }),
+    );
+    assert_eq!(contacts["isError"], false);
+    assert!(
+        contacts["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Shop")
+    );
+    let refused = ask(
+        3,
+        "tools/call",
+        json!({ "name": "call", "arguments": { "command": "delete_contact", "args": { "id": "c-1" } } }),
+    );
+    assert_eq!(refused["isError"], true);
+    assert!(
+        refused["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("AGENT_REFUSED")
+    );
+    let found = ask(
+        4,
+        "tools/call",
+        json!({ "name": "commands", "arguments": { "search": "list" } }),
+    );
+    let found: Value = serde_json::from_str(found["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(found["commands"].as_array().unwrap().len(), 1);
+
+    // The vault locks and opens again while the server runs: the next call just connects anew.
+    stand.state.locked.store(true, Ordering::SeqCst);
+    let locked = ask(5, "tools/call", json!({ "name": "accounts" }));
+    assert!(
+        locked["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("REQUIRES_UNLOCK")
+    );
+    stand.state.locked.store(false, Ordering::SeqCst);
+    let status = ask(6, "tools/call", json!({ "name": "status" }));
+    assert!(
+        status["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("\"vault_open\":true")
+    );
+
+    drop(input);
+    assert_eq!(
+        server.wait().unwrap().code(),
+        Some(0),
+        "the server ends with its input"
+    );
 }

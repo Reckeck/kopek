@@ -31,6 +31,7 @@ kopek-cli status                      # paired? app found? vault open? areas it 
 kopek-cli pair --name claude          # once; the owner confirms the printed code in Kopek
 kopek-cli commands                    # what this agent may call now
 kopek-cli skill                       # prints this file again, for the installed version
+kopek-cli mcp                         # the same commands as MCP tools over stdio, for an assistant without a shell
 ```
 
 Under Flatpak the client is run as `flatpak run --command=kopek-cli io.kopek.Kopek <command>`; use that wherever this
@@ -158,6 +159,7 @@ several categories, the answer's `undo_call` restores all of them.
 The app has hundreds of commands; the ones above cover everyday use. For the rest, only what this agent may call works:
 
 ```bash
+kopek-cli commands --area property               # only one area; --search <text> filters by name
 kopek-cli describe get_net_worth                 # its area, read or write, whether the owner is asked
 kopek-cli call get_net_worth                     # arguments: --args '{"key": "value"}' or --args-file <path>
 ```

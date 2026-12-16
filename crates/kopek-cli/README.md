@@ -58,6 +58,31 @@ A deletion, a bulk change, anything that runs later, a change of more than 20 re
 
 `unpair` deletes only the local key; the owner revokes the agent in the app.
 
+## MCP: an assistant without a shell
+
+`kopek-cli mcp` serves the commands below as tools of the Model Context Protocol over stdio. The assistant starts the
+program itself; pair the agent once in a terminal first (above).
+
+```bash
+claude mcp add kopek -- kopek-cli mcp                # Claude Code; with several keys: kopek-cli --name claude mcp
+```
+
+```json
+{ "mcpServers": { "kopek": { "command": "kopek-cli", "args": ["mcp"] } } }
+```
+
+Under Flatpak the command is `flatpak` with `run --command=kopek-cli io.kopek.Kopek mcp`.
+
+- The tools: `status`, `month`, `accounts`, `operations`, `categories`, `budget`, `regular`, `products`,
+  `add_operation`, `categorize`, and for everything else `commands` (filtered by `area`, `search`) and `call`.
+- The server has no rights of its own. Each tool call is a call of the paired agent: the app checks its rights, asks the
+  owner, writes the journal. The app may lock, close and open again while the server runs.
+- An error of the app is the tool's answer with `isError` and the same `{"code", "message"}`.
+- Up to three calls run at once. A cancelled call, or the end of the input, closes its connection, and the app takes
+  back a question the owner has not answered. A change cancelled later than that may have been saved.
+- Protocol versions: `2026-07-28` (no handshake, `server/discover`) and, through `initialize`, `2025-11-25`,
+  `2025-06-18`, `2025-03-26`, `2024-11-05`.
+
 ## Everyday commands
 
 On top of `call`, the client has commands an agent uses without knowing the 388 command names (spec `vault-cli-use`).

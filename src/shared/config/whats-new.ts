@@ -4,7 +4,7 @@
  * `onboarding` skill. Texts: `whatsNew.<id>.title` and `whatsNew.<id>.<point>` in both locales.
  */
 import type { WhatsNewEntry } from './whats-new.types'
-import { WHATS_NEW_AGENTS } from './whats-new.agents.ts'
+import { WHATS_NEW_AGENTS, WHATS_NEW_AGENTS_MCP } from './whats-new.agents.ts'
 // The extension lets tests/checks/onboarding.check.ts load this file.
 import { WHATS_NEW_DELETE_LINKS } from './whats-new.delete-links.ts'
 import { WHATS_NEW_ACCOUNT_SETTINGS } from './whats-new.account-settings.ts'
@@ -125,6 +125,7 @@ import { WHATS_NEW_FEWER_DUPS } from './whats-new.fewer-dups.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_AGENTS_MCP,
   ...WHATS_NEW_BANK_PUSH,
   ...WHATS_NEW_AGENTS,
   ...WHATS_NEW_PURCHASE_ITEMS,
