@@ -1,0 +1,7 @@
+{
+  "whatsNew.billMonth.title": "The current month and the rent in the month's bill",
+  "whatsNew.billMonth.current": "The months of the bill sheet now end at the current one: a payment made this month can be entered in it at once. The sheet opens on last month while it has something left to pay, otherwise on this one.",
+  "whatsNew.billMonth.rent": "The rent is a line of the month's bill now, like any other: its amount (with the deposit on the first payment) is ticked among the items and «Pay» books it with them. «Pay the rent» on the rent card opens that sheet.",
+  "billMonth.note.rent": "as agreed in the contract",
+  "billMonth.note.rentDeposit": "as agreed, with the deposit"
+}

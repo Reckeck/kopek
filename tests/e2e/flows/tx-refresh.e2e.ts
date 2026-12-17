@@ -16,11 +16,11 @@ const SETUP = `${CALL}
 
 /** Pays the item for the bill month through the core and lets the screens see it (as the pay sheet does). */
 const pay = (ids: Ids) => `${CALL}
-  const { billPeriodOf } = await import('/src/shared/lib/utility-period.ts')
+  const { previousPeriodOf } = await import('/src/shared/lib/utility-period.ts')
   const { txId } = await import('/src/shared/lib/transactions/access.ts')
   const { invalidateVaultData } = await import('/src/shared/lib/vault-data.ts')
   const { queryClient } = await import('/src/app/providers/query/index.ts')
-  await call('pay_utility_bill', { input: { property_id: '${ids.propertyId}', period: billPeriodOf(new Date()),
+  await call('pay_utility_bill', { input: { property_id: '${ids.propertyId}', period: previousPeriodOf(new Date()),
     store_id: '${ids.walletId}', timestamp: null,
     lines: [{ item_id: '${ids.itemId}', amount: '4200', reading: null, reading_day: null, zone_readings: [] }] } })
   await invalidateVaultData(queryClient)

@@ -1,10 +1,22 @@
+const periodOf = (month: Date) => `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`
+
+/** The month of `today`: the last month a bill can be entered for. */
+export function currentPeriodOf(today: Date): string {
+  return periodOf(today)
+}
+
+/** The month before `today`: bills are paid a month late, so it is the one still being paid. */
+export function previousPeriodOf(today: Date): string {
+  return periodOf(new Date(today.getFullYear(), today.getMonth() - 1, 1))
+}
+
 /**
- * The month a utility bill is for. Bills are paid a month late: in November for
- * October, so the bill on screen is the one of the month before today.
+ * The month a bill opens on by default: the one before today while it still has a line to pay, else the current
+ * month. `previous` is that month's bill, `undefined` while it loads (the previous month is kept meanwhile).
  */
-export function billPeriodOf(today: Date): string {
-  const month = new Date(today.getFullYear(), today.getMonth() - 1, 1)
-  return `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`
+export function defaultBillPeriod(today: Date, previous: { lines: { paid: string }[] } | undefined): string {
+  const waiting = !previous || previous.lines.some((line) => !(Number(line.paid) > 0))
+  return waiting ? previousPeriodOf(today) : currentPeriodOf(today)
 }
 
 /** `YYYY-MM` moved by `offset` months. */
@@ -33,5 +45,5 @@ export function billDueDate(period: string, payDay: number | null): string | nul
  */
 export function defaultRatesFrom(months: Pick<UtilityMonth, 'period' | 'payments'>[], today: Date): string {
   const lastPaid = months.filter((month) => month.payments.length > 0).at(-1)?.period
-  return lastPaid ? shiftPeriod(lastPaid, 1) : billPeriodOf(today)
+  return lastPaid ? shiftPeriod(lastPaid, 1) : previousPeriodOf(today)
 }

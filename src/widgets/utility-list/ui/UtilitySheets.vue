@@ -5,12 +5,11 @@ import { useQuery } from '@tanstack/vue-query'
 
 import { RentMoveDialog } from '@/features/rent-move'
 import { FormulaAuditDialog } from '@/features/utility-formula-audit'
-import { UtilityMonthDialog } from '@/features/utility-month'
+import { UtilityMonthDialog, useDefaultBillMonth } from '@/features/utility-month'
 import { BackdateUtilityDialog, RentDialog, UtilityDialog } from '@/features/utility-edit'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { useHeldWhileClosed } from '@/shared/lib/close-reset'
-import { billPeriodOf } from '@/shared/lib/utility-period'
 
 import UtilityHistoryDialog from './UtilityHistoryDialog.vue'
 
@@ -24,7 +23,7 @@ import UtilityHistoryDialog from './UtilityHistoryDialog.vue'
 const props = defineProps<{ propertyId: string }>()
 const route = useRoute()
 const router = useRouter()
-const period = billPeriodOf(new Date())
+const { last: period, month: defaultMonth } = useDefaultBillMonth(() => props.propertyId)
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 
 const without = (key: string) =>
@@ -46,10 +45,10 @@ const monthOpen = computed({
     if (!open) void router.replace({ query: { ...route.query, meter: undefined, bill: undefined } })
   },
 })
-/** `?bill=2026-10` / `?meter=2026-10` open the sheet on that month; `=1` is the bill month. */
+/** `?bill=2026-10` / `?meter=2026-10` open the sheet on that month; `=1` is the default month (the one before while it has a line to pay, else the current). */
 const askedMonth = computed(() => {
   const value = route.query.bill ?? route.query.meter
-  return typeof value === 'string' && MONTH.test(value) ? value : period
+  return typeof value === 'string' && MONTH.test(value) ? value : defaultMonth.value
 })
 const shownMonth = useHeldWhileClosed(monthOpen, askedMonth)
 /** «Оформить переезд аренды» of the month sheet: the rent dialog opens over it. */

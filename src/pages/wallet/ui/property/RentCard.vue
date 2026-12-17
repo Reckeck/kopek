@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 import { RentMoveDialog } from '@/features/rent-move'
-import { ContractPages, RelinkPayments, companyOf, contractStatus, useRentCompany, useUtilityDraft } from '@/widgets/utility-list'
+import { ContractPages, RelinkPayments, companyOf, contractStatus, useRentCompany, utilityHereLink } from '@/widgets/utility-list'
 import { Money } from '@/entities/currency'
 import { isRentedProperty } from '@/entities/store'
 import { call } from '@/shared/api/ipc'
@@ -22,8 +22,8 @@ import RentMoves from './RentMoves.vue'
 /**
  * «Аренда» of a rented home (owner 07.12: every fact once): the one card of the rent, read-only — the rent and its day,
  * the deposit, the contract term (warm inside the reminder window, red once over), who is paid, the wallet it is paid
- * from, the address — then the contract's pages. Any row opens the one rent dialog; «Оплатить аренду» and «Переезд»
- * lead the card. On a rented home it replaces «Объект», the old rent card and the company callout, and offers «Указать»
+ * from, the address — then the contract's pages. Any row opens the one rent dialog; «Оплатить аренду» (it opens the month's bill, where the
+ * rent is a line) and «Переезд» lead the card. On a rented home it replaces «Объект», the old rent card and the company callout, and offers «Указать»
  * while there is no rent; an owned home with a rent (an older vault) gets the card next to its «Объект».
  */
 const props = defineProps<{ store: Store }>()
@@ -41,7 +41,8 @@ const TONE = { ok: '', soon: 'text-warning', expired: 'text-destructive' } as co
 const edit = () =>
   void router.replace({ query: { ...route.query, ...(item.value ? { item: item.value.id } : { item: 'new', kind: 'housing' }) } })
 const moving = ref(false)
-const draft = useUtilityDraft()
+/** «Оплатить аренду»: the month sheet opens on its default month, where the rent is a line (Back closes it). */
+const pay = () => void router.push(utilityHereLink({ bill: '1' }, route.query))
 const day = (value: string) => formatDate(`${value}T12:00`)
 const term = computed(() => {
   const from = terms.value?.contract_from
@@ -73,7 +74,7 @@ const place = computed(() => {
   <SettingsCard v-if="rented || item" :title="t('rentContract.cardTitle')" data-rent-card data-tour="rent-contract">
     <template v-if="item && terms">
       <ButtonRow class="py-3">
-        <Button type="button" :loading="draft.isPending.value" data-rent-pay data-tour="rent-pay" @click="draft.mutate(item.id)">
+        <Button type="button" data-rent-pay data-tour="rent-pay" @click="pay">
           {{ t('rentContract.pay') }}
         </Button>
         <Button type="button" variant="outline" data-rent-move data-tour="rent-move" @click="moving = true">{{ t('rentMove.short') }}</Button>

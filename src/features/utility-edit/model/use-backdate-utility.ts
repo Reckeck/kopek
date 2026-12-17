@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { call } from '@/shared/api/ipc'
 import { useFormValidation } from '@/shared/lib/form'
-import { billPeriodOf, shiftPeriod } from '@/shared/lib/utility-period'
+import { currentPeriodOf, shiftPeriod } from '@/shared/lib/utility-period'
 
 import { type BackdateRow, backdateInput, buildBackdateRows, readingsBefore, zonesOf } from '../lib/backdate-rows'
 import { invalidateVaultData } from '@/shared/lib/vault-data'
@@ -29,7 +29,7 @@ export const fieldOf = (period: string, zone?: string) => (zone === undefined ? 
 export function useBackdateUtility(item: Ref<UtilityItem | null>, open: Ref<boolean>) {
   const { t } = useI18n()
   const queryClient = useQueryClient()
-  const current = billPeriodOf(new Date())
+  const current = currentPeriodOf(new Date())
   const from = ref(shiftPeriod(current, -3))
   const readingsOnly = ref(false)
   const storeId = ref('')

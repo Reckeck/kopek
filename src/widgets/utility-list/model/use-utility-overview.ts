@@ -1,12 +1,12 @@
 import { type MaybeRefOrGetter, computed, toValue } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 
-import { isPaid } from '@/features/utility-month'
+import { isPaid, useDefaultBillMonth } from '@/features/utility-month'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { keepPreviousFor } from '@/shared/lib/query'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
-import { billDueDate, billPeriodOf } from '@/shared/lib/utility-period'
+import { billDueDate } from '@/shared/lib/utility-period'
 
 /**
  * The property whose bills are shown: the one asked for (`?property=`), else the
@@ -45,21 +45,21 @@ export function useUtilityProperty(asked?: MaybeRefOrGetter<string | undefined>)
 }
 
 /**
- * What the bill card reads for one property: the bill of the month before today and
- * whether it is all paid, with its due day.
+ * What the bill card reads for one property: the bill of its default month (the month before today while it has a
+ * line to pay, else the current one) and whether it is all paid, with its due day.
  */
 export function useUtilityOverview(asked?: MaybeRefOrGetter<string | undefined>) {
   const { tree, items, property } = useUtilityProperty(asked)
   const propertyId = computed(() => property.value?.id ?? '')
-  const period = billPeriodOf(new Date())
+  const { month: period } = useDefaultBillMonth(propertyId)
 
   const bill = useQuery({
-    queryKey: computed(() => ['utility-bill', propertyId.value, period]),
-    queryFn: () => call<UtilityBill>('get_utility_bill', { propertyId: propertyId.value, period }),
+    queryKey: computed(() => ['utility-bill', propertyId.value, period.value]),
+    queryFn: () => call<UtilityBill>('get_utility_bill', { propertyId: propertyId.value, period: period.value }),
     enabled: computed(() => Boolean(propertyId.value)),
     placeholderData: keepPreviousFor(propertyId),
   })
-  const due = computed(() => billDueDate(period, bill.data.value?.pay_day ?? null))
+  const due = computed(() => billDueDate(period.value, bill.data.value?.pay_day ?? null))
   /** Nothing of the bill is left to pay: every line already has its payment. */
   const paid = computed(() => {
     const lines = bill.data.value?.lines ?? []

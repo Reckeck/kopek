@@ -120,10 +120,12 @@ import { WHATS_NEW_KOPEK } from './whats-new.kopek.ts'
 import { WHATS_NEW_VAULT_TRANSFER } from './whats-new.vault-transfer.ts'
 import { WHATS_NEW_BYBIT_CONNECT } from './whats-new.bybit-connect.ts'
 import { WHATS_NEW_FEWER_DUPS } from './whats-new.fewer-dups.ts'
+import { WHATS_NEW_BILL_MONTH } from './whats-new.bill-month.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_BILL_MONTH,
   ...WHATS_NEW_AGENTS_MCP,
   ...WHATS_NEW_AGENTS,
   ...WHATS_NEW_PURCHASE_ITEMS,

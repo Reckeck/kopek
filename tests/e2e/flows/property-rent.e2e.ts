@@ -151,12 +151,13 @@ test('the first rent payment carries the deposit, then the deposit reads as paid
 
   await app.click('[data-rent-card] [data-rent-pay]')
   await app.waitFor(
-    `return (document.querySelector('input[data-quick-amount]')?.value ?? '').trim() !== ''`,
-    'the drafted payment',
+    `return document.querySelector('[data-overlay="utility-month"] [data-month-pay]') !== null`,
+    'the month sheet',
   )
-  expect((await app.value('input[data-quick-amount]')).replace(/\s/g, '')).toBe('60000')
-  await app.click('[data-quick-add-submit]')
-  await app.waitFor(`return document.querySelector('[data-quick-add-submit]') === null`, 'the form closed')
+  const rentAmount = `[data-overlay="utility-month"] [data-month-row] input[aria-label^="Сумма"]`
+  await app.waitFor(`return document.querySelector('${rentAmount}') !== null`, 'the rent line')
+  expect((await app.value(rentAmount)).replace(/\s/g, '')).toBe('60000')
+  await app.click('[data-overlay="utility-month"] [data-month-pay]')
   await app.waitFor(
     `return document.querySelector('[data-rent-row="deposit"] [data-rent-deposit-paid]') !== null`,
     'the deposit read as paid',

@@ -1,19 +1,24 @@
 import { computed, ref } from 'vue'
 
-import { useItemTrends, useMonthBills } from '@/features/utility-month'
+import { useDefaultBillMonth, useItemTrends, useMonthBills } from '@/features/utility-month'
 import { useStoreTree } from '@/shared/api/queries'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
-import { billDueDate, billPeriodOf } from '@/shared/lib/utility-period'
+import { billDueDate } from '@/shared/lib/utility-period'
 
 import { type MonthItemRow, monthTotals, rowStatusOf } from '../lib/month-rows'
 
 /**
  * A home's month on its page: the last six bills for the strip, the picked month's items each with its status (paid
- * with its operation, to pay, no reading, an automation pays) and the month's totals. The bill month is picked first.
+ * with its operation, to pay, no reading, an automation pays) and the month's totals. The default month is picked
+ * first until a chip is pressed.
  */
 export function usePropertyMonth(propertyId: () => string) {
-  const billMonth = billPeriodOf(new Date())
-  const picked = ref(billMonth)
+  const { last: billMonth, month: defaultMonth } = useDefaultBillMonth(propertyId)
+  const chosen = ref<string | null>(null)
+  const picked = computed({
+    get: () => chosen.value ?? defaultMonth.value,
+    set: (month: string) => (chosen.value = month),
+  })
   const { billOf, statuses } = useMonthBills(propertyId, billMonth)
   const bill = computed(() => billOf(picked.value))
   const itemIds = computed(() => (bill.value?.lines ?? []).map((line) => line.item.id))

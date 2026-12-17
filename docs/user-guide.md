@@ -341,7 +341,12 @@ still go out this month.
   (reading − previous reading) × tariff. The app does not accept a reading lower than the previous one.
 - **Fixed** (internet, phone): the amount as last time.
 - **Rent:** the amount per month, the payment day and a deposit added to the first payment. If an automation pays the
-  rent, link it so it is not counted twice in the plan.
+  rent, link it so it is not counted twice in the plan. The rent is a line of the home's month bill: it is paid in
+  the same month sheet as the utilities («Оплатить аренду» opens that sheet), but it is left out of the bill's
+  average and change, which compare utilities.
+
+The month sheet offers the last six months up to the **current** one and opens on the previous month while it still
+has something to pay, else on the current month, so a bill paid in advance is entered in its own month.
 
 The card shows the monthly amount, the change against the previous bill, the 6-month average, the forecast for next
 month and an "unusually high" mark. **Pay** opens the expense form with the amount, category and bill name filled in;

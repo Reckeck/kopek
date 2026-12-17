@@ -8,8 +8,8 @@ const AUDIT = '[data-overlay="utility-formula-audit"]'
 test('the audit lists the paid months against the formula and applies a fitted formula', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   const { propertyId, itemId } = await app.page.eval<{ propertyId: string; itemId: string }>(`${CALL}
-    const { billPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
-    const bill = billPeriodOf(new Date())
+    const { previousPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
+    const bill = previousPeriodOf(new Date())
     const stores = await call('list_stores')
     const property = stores.find((entry) => entry.kind === 'property' && !entry.parent_id)
     const wallet = stores.find((entry) => entry.kind !== 'property' && !entry.archived)

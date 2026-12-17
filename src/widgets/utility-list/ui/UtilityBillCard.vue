@@ -26,7 +26,7 @@ const link = useUtilityLink(props)
 const { t } = useI18n()
 const view = useUtilityOverview(() => props.propertyId)
 
-const month = computed(() => formatMonthKey(view.period, { month: 'long' }).toLowerCase())
+const month = computed(() => formatMonthKey(view.period.value, { month: 'long' }).toLowerCase())
 const note = computed(() => {
   const head = t('utilitiesScreen.bill.for', { month: month.value })
   if (view.paid.value) return `${head} · ${t('utilitiesScreen.bill.paid')}`

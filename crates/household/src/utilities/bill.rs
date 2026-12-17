@@ -21,7 +21,7 @@ use super::rates::{item_at, rate_start};
 use super::trend::{hundred, meter_trend};
 use super::types::{TREND_MONTHS, UtilityBill, UtilityBillLine, UtilityPaymentDraft, ZoneBillLine};
 
-/// Rent is paid on its own day (its automation, or «Pay rent» in the rent card), not in the month's bill.
+/// Rent is a line of the month's bill like any other, but it is not a utility: the average and the change compare utilities.
 fn is_rent(item: &UtilityItem) -> bool {
     matches!(item.kind, UtilityKind::Housing { .. })
 }
@@ -160,9 +160,7 @@ pub fn utility_bill(
     let items: Vec<UtilityItem> = doc
         .utility_items
         .iter()
-        .filter(|item| {
-            item.property_id == property_id && super::item_is_live(doc, item) && !is_rent(item)
-        })
+        .filter(|item| item.property_id == property_id && super::item_is_live(doc, item))
         .cloned()
         .collect();
     let mut lines = Vec::with_capacity(items.len());
@@ -226,19 +224,24 @@ pub fn utility_bill(
         }
         lines.push(line);
     }
-    let counted: Vec<&UtilityBillLine> = lines.iter().collect();
-    let total = counted
-        .iter()
-        .filter_map(|line| line.amount.or(line.estimate))
-        .fold(Amount::ZERO, |acc, value| acc + value);
+    let counted: Vec<&UtilityBillLine> = lines.iter().filter(|line| !is_rent(&line.item)).collect();
+    let line_sum = |lines: &[&UtilityBillLine]| {
+        lines
+            .iter()
+            .filter_map(|line| line.amount.or(line.estimate))
+            .fold(Amount::ZERO, |acc, value| acc + value)
+    };
+    let all: Vec<&UtilityBillLine> = lines.iter().collect();
+    let total = line_sum(&all);
+    let utilities_total = line_sum(&counted);
     let unread_count = counted
         .iter()
         .filter(|line| is_metered(&line.item) && line.amount.is_none())
         .count();
     let average = bill_average(books, &counted, &period, zone);
     let delta_pct = average
-        .filter(|mean| mean.is_positive() && total.is_positive())
-        .map(|mean| ((total - mean) / mean * hundred()).round(0));
+        .filter(|mean| mean.is_positive() && utilities_total.is_positive())
+        .map(|mean| ((utilities_total - mean) / mean * hundred()).round(0));
     let last_day = calendar::next_month(month) - chrono::Duration::days(1);
     let today = cal.date_of(now);
     let day = match pay_day {

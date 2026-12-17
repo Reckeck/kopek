@@ -26,6 +26,7 @@ export function monthNote(input: NoteInput, t: T): SumPart[] {
 function noteText(input: NoteInput, t: T, money: (value: string | number) => string): string {
   const { line, period, used, calculated } = input
   const { kind } = line.item
+  if ('housing' in kind) return line.includes_deposit ? t('billMonth.note.rentDeposit') : t('billMonth.note.rent')
   if (!('metered' in kind)) return t('utilitiesScreen.billSheet.asLastTime')
   if (calculated === null || used === null)
     return line.estimate

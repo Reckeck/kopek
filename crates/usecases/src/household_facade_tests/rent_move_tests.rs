@@ -269,9 +269,10 @@ fn the_old_room_ends_the_day_before_and_makes_no_bills_after() {
     assert_eq!(contract_to.as_deref(), Some("2026-12-10"));
     assert_eq!(*automation_id, None);
     assert!(!moved.old.active);
-    // Rent is no part of the month's bill: neither room is listed.
+    // Rent is a line of the month's bill: January lists the new room, not the old one.
     let bill = utility_bill(&fix.vault.books(), &fix.flat, "2027-01", "UTC", 0).unwrap();
-    assert!(bill.lines.is_empty());
+    assert_eq!(bill.lines.len(), 1);
+    assert_eq!(bill.lines[0].item.id, moved.new.id);
     let UtilityKind::Housing { contract_from, .. } = &moved.new.kind else {
         panic!("not rent")
     };

@@ -13,7 +13,7 @@ test("the home's page shows a month's status per item and pays it on that month"
     itemId: string
     month: string
   }>(`${CALL}
-    const { billPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
+    const { previousPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
     const stores = await call('list_stores')
     const property = stores.find((entry) => entry.kind === 'property' && !entry.parent_id)
     const wallet = stores.find((entry) => entry.kind !== 'property' && !entry.archived)
@@ -26,7 +26,7 @@ test("the home's page shows a month's status per item and pays it on that month"
       currency: 'usd', property_id: property.id, store_id: wallet.id, category: 'utilities',
     } })
     ${REFRESH}
-    return { propertyId: property.id, itemId: item.id, month: shiftPeriod(billPeriodOf(new Date()), -1) }`)
+    return { propertyId: property.id, itemId: item.id, month: shiftPeriod(previousPeriodOf(new Date()), -1) }`)
 
   await app.at(`/stores/${propertyId}`, { width: 390 })
   await app.waitFor(`return document.querySelector('${BLOCK} [data-utility-row]') !== null`, 'the status rows')

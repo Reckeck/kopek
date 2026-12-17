@@ -54,20 +54,20 @@ test('a rented home takes its company and rent once; a move inside the month is 
 
   // The month sheet: a move turns every meter into «было → при выезде», «при въезде → сейчас».
   const { meterId } = await app.page.eval<{ meterId: string }>(`${CALL}
-    const { billPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
+    const { previousPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
     const { queryClient } = await import('/src/app/providers/query/index.ts')
     const wallet = (await call('list_stores')).find((row) => row.kind !== 'property' && !row.archived && !row.parent_id)
     const meter = await call('create_utility_item', { input: {
       name: 'Move свет', active: true, kind: { metered: { unit: 'кВт·ч', tariff: '6', formula: null, zones: [] } },
       currency: 'thb', property_id: '${storeId}', store_id: wallet.id, category: 'utilities',
     } })
-    await call('add_meter_reading', { input: { item_id: meter.id, value: '100', period: shiftPeriod(billPeriodOf(new Date()), -1) } })
+    await call('add_meter_reading', { input: { item_id: meter.id, value: '100', period: shiftPeriod(previousPeriodOf(new Date()), -1) } })
     await queryClient.invalidateQueries()
     return { meterId: meter.id }`)
 
   await app.at(`/stores/${storeId}?bill=1`, { width: 1280 })
   await app.waitFor(`return document.querySelector('${SHEET} [data-month-row="${meterId}"]') !== null`, 'the meter row')
-  expect(await app.exists(`${SHEET} [data-month-row="${rent.id}"]`)).toBe(false)
+  expect(await app.exists(`${SHEET} [data-month-row="${rent.id}"]`)).toBe(true)
   await app.click(`${SHEET} [data-month-move-on] [role="switch"]`)
   await app.waitFor(
     `return document.querySelector('${SHEET} [data-month-move-readings]') !== null`,
@@ -91,8 +91,8 @@ test('a rented home takes its company and rent once; a move inside the month is 
   )
 
   const line = await app.page.eval<UtilityBillLine>(`${CALL}
-    const { billPeriodOf } = await import('/src/shared/lib/utility-period.ts')
-    const bill = await call('get_utility_bill', { propertyId: '${storeId}', period: billPeriodOf(new Date()) })
+    const { previousPeriodOf } = await import('/src/shared/lib/utility-period.ts')
+    const bill = await call('get_utility_bill', { propertyId: '${storeId}', period: previousPeriodOf(new Date()) })
     return bill.lines.find((entry) => entry.item.id === '${meterId}')`)
   expect(Number(line.paid)).toBe(300)
   expect(line.split).toMatchObject({ out: '30', restart: '20', was: '100' })
