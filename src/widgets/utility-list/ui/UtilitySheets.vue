@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 
 import { RentMoveDialog } from '@/features/rent-move'
+import { UtilityBackfillDialog } from '@/features/utility-backfill'
 import { FormulaAuditDialog } from '@/features/utility-formula-audit'
 import { UtilityMonthDialog, useDefaultBillMonth } from '@/features/utility-month'
 import { BackdateUtilityDialog, RentDialog, UtilityDialog } from '@/features/utility-edit'
@@ -66,6 +67,14 @@ function audit(meter: UtilityItem, from: 'item' | 'month') {
   auditOpen.value = true
   if (from === 'item') itemOpen.value = false
 }
+/** «Посчитать показания по оплатам» of an item's sheet: the preview opens instead of the item's sheet. */
+const backfillId = ref('')
+const backfillOpen = ref(false)
+function backfill(meter: UtilityItem) {
+  backfillId.value = meter.id
+  backfillOpen.value = true
+  itemOpen.value = false
+}
 const historyOpen = flag('history')
 const itemOpen = flag('item')
 
@@ -74,6 +83,7 @@ const auditItem = computed(() => items.data.value?.find((entry) => entry.id === 
 const itemId = computed(() => (typeof route.query.item === 'string' ? route.query.item : ''))
 /** Closing drops `?item=`: the sliding dialog keeps its item instead of turning into a new one. */
 const shownItemId = useHeldWhileClosed(itemOpen, itemId)
+const backfillItem = computed(() => items.data.value?.find((entry) => entry.id === backfillId.value) ?? null)
 const backdateOpen = flag('backdate')
 const backdateId = useHeldWhileClosed(backdateOpen, computed(() => (typeof route.query.backdate === 'string' ? route.query.backdate : '')))
 const backdateItem = computed(() => items.data.value?.find((entry) => entry.id === backdateId.value) ?? null)
@@ -112,9 +122,10 @@ const backdate = (rent: UtilityItem) => void router.replace({ query: { ...route.
     @audit="(meter) => audit(meter, 'month')"
   />
   <FormulaAuditDialog v-model:open="auditOpen" :item="auditItem" />
+  <UtilityBackfillDialog v-model:open="backfillOpen" :item="backfillItem" />
   <RentMoveDialog v-model:open="rentMoveOpen" :item="rentMoveItem" />
   <UtilityHistoryDialog v-model:open="historyOpen" :property-id="props.propertyId" />
-  <UtilityDialog v-model:open="itemSheetOpen" :item="item" :property-id="props.propertyId" :kind="newKind" @audit="(meter) => audit(meter, 'item')" />
+  <UtilityDialog v-model:open="itemSheetOpen" :item="item" :property-id="props.propertyId" :kind="newKind" @audit="(meter) => audit(meter, 'item')" @backfill="backfill" />
   <RentDialog v-if="home" v-model:open="rentOpen" :home="home" :item="item" @backdate="backdate" />
   <BackdateUtilityDialog v-model:open="backdateOpen" :item="backdateItem" />
 </template>

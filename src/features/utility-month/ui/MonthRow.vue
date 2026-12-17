@@ -1,21 +1,25 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { Money, MoneyPhrase } from '@/entities/currency'
-import { formatPct, signClass } from '@/shared/lib/format'
+import { MoneyPhrase } from '@/entities/currency'
 import { Button } from '@/shared/ui/button'
 import { AmountInput } from '@/shared/ui/amount-input'
 import { Checkbox } from '@/shared/ui/checkbox'
 
 import { formulaGap } from '../lib/formula-gap'
+import { fromSumIssueText } from '@/shared/lib/from-sum-issue'
 import { moveReadings } from '../lib/month-move'
 import type { MoveTyped } from '../lib/month-move'
 import { monthNote } from '../lib/month-note'
+import { useMeterRow } from '../model/use-meter-row'
 import type { MonthRowModel } from '../utility-month.types'
 import MonthPaidLine from './MonthPaidLine.vue'
+import MonthMeterBlock from './MonthMeterBlock.vue'
+import MonthMismatch from './MonthMismatch.vue'
 import MonthMoveReadings from './MonthMoveReadings.vue'
 import MonthReadings from './MonthReadings.vue'
+import MonthSumHint from './MonthSumHint.vue'
 
 /**
  * One item of the home in the month sheet (mockup U3): its name, the amount actually paid (prefilled from the
@@ -40,8 +44,9 @@ const emit = defineEmits<{
   amount: [value: string]
   tick: [value: boolean]
   audit: []
+  formula: [value: string]
 }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const item = computed(() => props.row.line.item)
 const id = computed(() => `month-row-${item.value.id}`)
@@ -54,6 +59,34 @@ const moved = computed(() => {
 const movedKey = computed(() => moved.value?.key ?? '')
 /** A meter whose typed amount is not what its formula gives: «Расхождение с формулой». */
 const gap = computed(() => (open.value ? formulaGap(props.row.amount, props.row.calculated) : null))
+const meterRow = useMeterRow({
+  row: () => props.row,
+  period: () => props.period,
+  values: () => props.values,
+  moved: () => Boolean(moved.value),
+})
+const { field: meterField, rate, paid: isPaid, summary } = meterRow
+const meterOpen = ref(false)
+const block = ref<InstanceType<typeof MonthMeterBlock> | null>(null)
+const fixFormula = () => void block.value?.focusFormula()
+const liveMismatch = computed(() =>
+  gap.value && props.row.calculated
+    ? {
+        paid: props.row.amount,
+        formula: props.row.calculated,
+        diff: gap.value.diff,
+        pct: gap.value.pct,
+        currency: item.value.currency,
+      }
+    : null,
+)
+const paidIssue = computed(() => {
+  const issue = meterRow.meter.value?.from_sum_issue
+  return issue ? fromSumIssueText(issue, t, locale.value) : ''
+})
+const multiZone = computed(() => !isPaid.value && props.row.fields.length > 1 && Number(props.row.typedAmount) > 0)
+/** The sum gives the reading: its hint takes the place of «введите показание», never both. */
+const sumHinted = computed(() => Boolean((meterRow.hinted.value && meterField.value) || multiZone.value))
 const note = computed(() =>
   monthNote(
     { line: props.row.line, period: props.period, used: props.row.used, calculated: props.row.calculated },
@@ -93,7 +126,11 @@ const note = computed(() =>
       :amount="props.row.line.paid"
       :currency="item.currency"
     />
-    <template v-else>
+    <template v-if="props.row.state === 'paid'">
+      <MonthMismatch v-if="meterRow.paidMismatch.value" :mismatch="meterRow.paidMismatch.value" @fix="fixFormula" />
+      <p v-if="paidIssue" class="text-sm text-muted-foreground" data-month-sum-issue>{{ paidIssue }}</p>
+    </template>
+    <template v-if="props.row.state !== 'paid'">
       <MonthMoveReadings
         v-if="moved"
         :field="moved"
@@ -112,14 +149,30 @@ const note = computed(() =>
         :focus="props.focusReading"
         @input="(key, value) => emit('reading', key, value)"
       />
-      <p class="min-h-5 text-sm text-muted-foreground tabular-nums" data-month-calc><MoneyPhrase :parts="note" /></p>
-      <p v-if="gap" class="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground tabular-nums" data-month-gap>
-        <span>
-          {{ t('utilityMonth.formulaGap') }}
-          <span :class="signClass(gap.diff)"><Money :amount="gap.diff" :currency="item.currency" signed /> ({{ formatPct(gap.pct, { signed: true, decimals: 0 }) }})</span>
-        </span>
+      <p v-if="!sumHinted" class="min-h-5 text-sm text-muted-foreground tabular-nums" data-month-calc><MoneyPhrase :parts="note" /></p>
+      <MonthSumHint
+        v-else
+        :preview="meterRow.preview.value"
+        :unit="rate?.unit ?? ''"
+        :multi-zone="multiZone"
+      />
+      <MonthMismatch v-if="liveMismatch" :mismatch="liveMismatch" @fix="fixFormula">
         <Button type="button" variant="link" class="h-auto p-0 text-sm" data-month-audit @click="emit('audit')">{{ t('utilityMonth.formulaFit') }}</Button>
-      </p>
+      </MonthMismatch>
     </template>
+    <MonthMeterBlock
+      v-if="meterField && rate"
+      ref="block"
+      v-model:open="meterOpen"
+      :item-id="item.id"
+      :period="props.period"
+      :unit="rate.unit"
+      :tariff="rate.tariff"
+      :paid="isPaid"
+      :summary="summary"
+      :in-force="meterRow.inForce.value"
+      :own="meterRow.own.value"
+      @formula="(value) => emit('formula', value)"
+    />
   </li>
 </template>

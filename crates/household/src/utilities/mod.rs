@@ -12,8 +12,14 @@ mod backdate;
 mod bill;
 mod formula;
 mod formula_audit;
+mod from_sum;
+mod from_sum_backfill;
+mod from_sum_readings;
+#[cfg(test)]
+mod from_sum_tests;
 mod items;
 mod month;
+mod month_meter;
 mod pay;
 mod payments;
 mod property_cascade;
@@ -34,11 +40,20 @@ pub use formula::{
     FormulaZoneReading, UtilityFormulaInput, UtilityFormulaPreview, preview_utility_formula,
 };
 pub use formula_audit::{AuditMonth, FitKind, FormulaAudit, FormulaFit, formula_audit};
+pub use from_sum::{FromSumIssue, consumption_for_sum};
+pub use from_sum_backfill::{
+    BackfillOutcome, BackfillPlan, BackfillRow, BackfillStart, plan_utility_backfill,
+};
+pub use from_sum_readings::plan_rederive_from;
 pub use items::{
     payee_of, plan_create_utility, plan_delete_utility, plan_update_utility,
     plan_update_utility_from, utility_item, utility_items,
 };
-pub use month::{MonthReadings, monthly_readings, out_of_order_ids, readings_of};
+pub use month::{MonthReadings, monthly_readings, out_of_order_ids, readings_of, zones_of};
+pub use month_meter::{
+    FormulaMismatch, UtilityFromSumPreview, UtilityMonthMeter, month_payment_ids,
+    preview_utility_from_sum, utility_month_meter, utility_tx_meter,
+};
 pub use pay::{BillPlan, plan_pay_utility_bill};
 pub use payments::{month_period, payment_month};
 pub use property_cascade::{

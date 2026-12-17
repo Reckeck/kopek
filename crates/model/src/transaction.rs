@@ -235,6 +235,11 @@ pub struct TxMeta {
         ts(as = "Option<Vec<crate::purchase_item::PurchaseItem>>", optional)
     )]
     pub items: Vec<crate::purchase_item::PurchaseItem>,
+    /// A utility payment of a meter: the bill formula of this one operation, used instead of the item's
+    /// when its meter reading is derived from the paid sum.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub utility_formula: Option<String>,
 }
 
 impl TxMeta {
@@ -256,6 +261,7 @@ impl TxMeta {
             receipt: None,
             cashback_for: None,
             items: Vec::new(),
+            utility_formula: None,
         }
     }
 }

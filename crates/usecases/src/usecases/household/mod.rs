@@ -19,5 +19,6 @@ pub mod search;
 pub mod shared_events;
 pub mod store_months;
 pub mod utilities;
+pub mod utility_meter;
 pub mod validate;
 pub mod vehicle;

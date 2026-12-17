@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { AttachmentsList } from '@/features/attachment-edit'
+import { TxMeterBlock } from '@/features/utility-month'
 import { exchangeLegs, txLegFlow, useTxTitle } from '@/entities/transaction'
 import { txIsMove, txKind, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
 import { useTxContext } from '@/shared/lib/tx-context'
@@ -56,6 +57,7 @@ const line = computed(() => {
   const when = txWhen(txMeta(props.tx).timestamp, { today: t('ui.today'), yesterday: t('ui.yesterday') })
   return [titleOf(props.tx).text, when].filter(Boolean).join(' · ')
 })
+const utilityItem = computed(() => ('payment' in props.tx ? (props.tx.payment.meta.utility_item_id ?? null) : null))
 const facts = computed(() => txFacts(props.tx, context))
 
 function openSimilar() {
@@ -115,6 +117,7 @@ function openSimilar() {
     <TxCardWithheld :tx="props.tx" />
     <TxCardCashback v-if="!priced" :tx="props.tx" />
     <TxCardPeriod :tx="props.tx" />
+    <TxMeterBlock v-if="utilityItem" :tx-id="txMeta(props.tx).id" :currency="leg?.asset.symbol ?? ''" />
     <TxCardOrigin :tx="props.tx" />
     <TxCardRate :tx="props.tx" />
     <TxCardParts :tx="props.tx" />

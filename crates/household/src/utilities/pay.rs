@@ -6,12 +6,15 @@ use chrono::NaiveDate;
 use kopek_base::Amount;
 use kopek_base::calendar;
 use kopek_base::error::{Error, Result};
+use kopek_base::utilities_formula;
 use kopek_model::AssetRef;
 use kopek_model::MeterReading;
 use kopek_model::VaultDoc;
 use kopek_model::{KindDetails, PaymentTx, PriceStamp, Transaction, TxMeta};
 
+use super::from_sum_readings::{DerivedMonth, derive_reading, has_typed_in};
 use super::items::{payee_of, utility_item};
+use super::month::zones_of;
 use super::payments::month_period;
 use super::readings::{ReadingInput, ReadingNamer, plan_reading};
 use super::types::{MoveSplitInput, PayUtilityBillInput, PayUtilityLine, UtilityBill};
@@ -108,6 +111,7 @@ pub fn plan_pay_utility_bill(
                 false,
             )
         }));
+        let typed_given = !readings.is_empty();
         for (value, zone, day, restart) in readings {
             let reading = plan_reading(
                 &doc.utility_items,
@@ -123,6 +127,37 @@ pub fn plan_pay_utility_bill(
                 name,
                 now,
             )?;
+            stored.retain(|known| known.id != reading.id);
+            stored.push(reading.clone());
+            plan.readings.push(reading);
+        }
+        let formula = line
+            .formula
+            .as_deref()
+            .map(str::trim)
+            .filter(|text| !text.is_empty());
+        if let Some(text) = formula {
+            utilities_formula::check(text, &zones_of(item))
+                .map_err(|issue| Error::InvalidInput(issue.text_en))?;
+        }
+        if !typed_given
+            && line.zone_readings.is_empty()
+            && !has_typed_in(&stored, &item.id, &bill.period)
+            && let Ok(reading) = derive_reading(
+                &doc.utility_items,
+                &stored,
+                item,
+                DerivedMonth {
+                    period: &bill.period,
+                    amount: line.amount,
+                    formula,
+                    day: line.reading_day,
+                },
+                name,
+                now,
+            )
+        {
+            let reading = reading.reading;
             stored.retain(|known| known.id != reading.id);
             stored.push(reading.clone());
             plan.readings.push(reading);
@@ -145,6 +180,7 @@ pub fn plan_pay_utility_bill(
         meta.contact_id = payee_of(doc, &item.property_id);
         meta.timestamp = timestamp.clone();
         meta.period = Some(month_period(month));
+        meta.utility_formula = formula.map(str::to_string);
         let mut tx = Transaction::Payment(PaymentTx {
             meta,
             store_id,

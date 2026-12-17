@@ -2,6 +2,7 @@
 
 import { planningContext } from './planning-context'
 import { mockPlanning } from './planning'
+import { planFromSum } from './planning/utility-from-sum'
 import { conversionCommands } from './conversion'
 import { cashbackCommands } from './planning/cashback'
 import { mockWorkflows } from './workflows'
@@ -157,6 +158,8 @@ export function mock(cmd: string, rawArgs?: Record<string, unknown>): Promise<un
   } catch (err) {
     return Promise.reject(err)
   }
+  // The meter of a payment that is not a meter's is a real `null`; the planning chain below would turn it into `{}`.
+  if (cmd === 'utility_tx_meter') return resolve(planFromSum(cmd, args))
   const planned = mockPlanning(cmd, args, planningContext(), mockSettings)
   return resolve(planned ?? {})
 }

@@ -35,7 +35,7 @@
   "formulaAudit.applied": "The formula is written from the next unpaid month",
   "formulaAudit.applyFailed": "Could not write the formula",
   "formulaAudit.fewMonths": "One month is paid — with several months the fit is more certain",
-  "formulaAudit.empty": "Nothing to check yet: a paid month with readings at both ends is needed.",
+  "formulaAudit.empty": "Nothing to check yet: a paid month needs two typed readings around it, one before and one after. Readings counted from the sum do not count. A single month's formula can be fixed in that month: «Fix the formula».",
   "utilityMonth.formulaGap": "Differs from the formula:",
   "utilityMonth.formulaFit": "Find a formula",
   "tour.formulaAudit.title": "Check against the formula",

@@ -153,6 +153,7 @@ fn an_edit_never_rewrites_booked_payments() {
                 reading_day: None,
                 zone_readings: Vec::new(),
                 move_split: None,
+                formula: None,
             }],
         },
         "UTC",

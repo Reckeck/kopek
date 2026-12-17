@@ -25,7 +25,10 @@ export function useMonthRows(
   const typed = ref<Record<string, string>>({})
   const amounts = ref<Record<string, string>>({})
   const ticks = ref<Record<string, boolean>>({})
+  /** The month's own formula typed in the sheet, by item; sent with the payment. */
+  const formulas = ref<Record<string, string>>({})
   const reset = () => {
+    formulas.value = {}
     typed.value = {}
     amounts.value = {}
     ticks.value = {}
@@ -48,7 +51,7 @@ export function useMonthRows(
         const readings = meter ? readingsOf(fields, values.value, move.value) : null
         const input: UtilityFormulaInput = {
           tariff: meter?.tariff ?? '0',
-          formula: meter?.formula ?? null,
+          formula: formulas.value[line.item.id]?.trim() || (meter?.formula ?? null),
           zones: meter?.zones ?? [],
           readings: readings ?? [],
           days: null,
@@ -88,6 +91,8 @@ export function useMonthRows(
         used: ready,
         calculated,
         amount,
+        typedAmount: amounts.value[id] ?? null,
+        formula: formulas.value[id] ?? '',
         ticked: state === 'open' && (ticks.value[id] ?? Number(amount) > 0),
         paidTx,
       }
@@ -105,5 +110,6 @@ export function useMonthRows(
     setReading: (key: string, value: string) => (typed.value = { ...typed.value, [key]: value }),
     setAmount: (id: string, value: string) => (amounts.value = { ...amounts.value, [id]: value }),
     setTick: (id: string, value: boolean) => (ticks.value = { ...ticks.value, [id]: value }),
+    setFormula: (id: string, value: string) => (formulas.value = { ...formulas.value, [id]: value }),
   }
 }

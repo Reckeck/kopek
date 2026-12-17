@@ -101,9 +101,9 @@ pub mod planning {
         AutomationPreset, AutomationRun, AutomationSpec, Budget, BudgetPeriod, BudgetTarget,
         CalcScenario, CategorizationRule, EmergencyFund, Envelope, EnvelopeMove, Goal, GoalPart,
         HealthColor, HealthReasonCode, HealthSnapshot, MeterReading, PotShare, PriceAlert,
-        PutAsideRule, RejectReason, Reminder, ReminderPay, ReminderRepeat, ReminderSource,
-        ReminderSourceKind, RepeatUnit, ScenarioSource, Schedule, TransactionDraft, UtilityItem,
-        UtilityKind, UtilityRate, WorkdayShift, describe_reject, draft_to_transaction,
+        PutAsideRule, ReadingSource, RejectReason, Reminder, ReminderPay, ReminderRepeat,
+        ReminderSource, ReminderSourceKind, RepeatUnit, ScenarioSource, Schedule, TransactionDraft,
+        UtilityItem, UtilityKind, UtilityRate, WorkdayShift, describe_reject, draft_to_transaction,
     };
 }
 

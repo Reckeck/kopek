@@ -17,8 +17,8 @@ use crate::model::enrichment::{
 };
 use crate::model::planning::{
     AlertCondition, AmountMode, AutomationPreset, AutomationSpec, Budget, BudgetPeriod,
-    BudgetTarget, CategorizationRule, Goal, MeterReading, PriceAlert, RejectReason, Reminder,
-    Schedule, TransactionDraft, UtilityItem, UtilityKind, WorkdayShift,
+    BudgetTarget, CategorizationRule, Goal, MeterReading, PriceAlert, ReadingSource, RejectReason,
+    Reminder, Schedule, TransactionDraft, UtilityItem, UtilityKind, WorkdayShift,
 };
 use crate::model::store::{AssetRef, LiabilityKind, LiabilityTerms, Store, StoreKind, StoreScope};
 use crate::model::transaction::*;
@@ -521,6 +521,7 @@ pub fn full_doc() -> VaultDoc {
         day: Some(15),
         zone: Some("день".into()),
         restart: false,
+        source: ReadingSource::Typed,
     }];
     doc.notification_log = vec![crate::model::notify::NoticeRecord {
         key: "reminder:rem:2026-03-01T09:00:00Z".into(),

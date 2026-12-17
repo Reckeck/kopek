@@ -14,7 +14,7 @@ use crate::household::utilities::{
 };
 use crate::kernel::tx::Tx;
 use crate::model::VaultDoc;
-use crate::model::planning::{MeterReading, UtilityItem};
+use crate::model::planning::{MeterReading, ReadingSource, UtilityItem};
 use crate::model::planning::{TransactionDraft, UtilityKind};
 use crate::model::transaction::Transaction;
 use crate::model::vault::now_iso;
@@ -326,10 +326,25 @@ fn write_bill(tx: &mut Tx<'_>, plan: BillPlan) -> Result<()> {
 
 /// Keep `reading`; one already stored under its id (same meter, zone and
 /// day) is replaced.
-fn store_reading(tx: &mut Tx<'_>, reading: MeterReading) -> Result<()> {
+pub(super) fn store_reading(tx: &mut Tx<'_>, reading: MeterReading) -> Result<()> {
     let mut readings = tx.collection::<MeterReading>();
     if readings.get(&reading.id).is_some() {
         readings.remove(&reading.id)?;
+    }
+    if reading.source == ReadingSource::Typed {
+        let derived: Vec<String> = readings
+            .iter()
+            .filter(|known| {
+                known.source == ReadingSource::FromSum
+                    && known.item_id == reading.item_id
+                    && known.zone == reading.zone
+                    && known.period == reading.period
+            })
+            .map(|known| known.id.clone())
+            .collect();
+        for id in derived {
+            readings.remove(&id)?;
+        }
     }
     readings.insert(reading)
 }

@@ -1,3 +1,6 @@
+/** The amounts agree while they are within a cent of each other (spec M9). */
+const TOLERANCE = 0.01
+
 export interface FormulaGap {
   /** Typed minus calculated, to the cent. */
   diff: number
@@ -12,6 +15,6 @@ export function formulaGap(typed: string, calculated: string | null): FormulaGap
   if (calculated === null || typed.trim() === '' || !Number.isFinite(paid) || !Number.isFinite(formula) || formula <= 0)
     return null
   const diff = Math.round((paid - formula) * 100) / 100
-  if (diff === 0) return null
+  if (Math.abs(diff) <= TOLERANCE) return null
   return { diff, pct: Math.round((diff / formula) * 1000) / 10 }
 }

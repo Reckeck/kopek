@@ -11,6 +11,8 @@ import { billTotals, monthPeriod, payeeOf, paymentsOf, utilityTrend } from './ut
 import { utilityFormulaAudit } from './utility-formula-audit'
 import { meterBill, previewFormula } from './utility-formula'
 import { firstPaymentOf, planRentMove } from './utility-move'
+import { planBackfill } from './utility-backfill'
+import { afterTypedReading, deriveOnPay, planFromSum } from './utility-from-sum'
 import { monthReadings, writeLineReadings } from './utility-split'
 import { itemAt, nextRates } from '@/shared/lib/utility-rates'
 
@@ -41,6 +43,11 @@ export function planUtilities(
   const body = args?.input as Record<string, unknown> | undefined
   const moved = planRentMove(cmd, args)
   if (moved !== undefined) return moved
+  // `null` is a real answer («not a meter payment»), only `undefined` means «not my command».
+  const derived = planFromSum(cmd, args)
+  if (derived !== undefined) return derived
+  const backfill = planBackfill(cmd, args)
+  if (backfill !== undefined) return backfill
   switch (cmd) {
     case 'list_utility_items':
       return utilities.map(withPaidDeposit)
@@ -88,6 +95,7 @@ export function planUtilities(
       )
       if (index >= 0) readings.splice(index, 1)
       readings.push(reading)
+      afterTypedReading(reading)
       return reading
     }
     case 'delete_meter_reading':
@@ -97,6 +105,7 @@ export function planUtilities(
       const input = body as UpdateMeterReadingInput
       const reading = readings.find((entry) => entry.id === input.id) ?? fail('not found', 'MISSING')
       Object.assign(reading, { value: input.value, period: input.period, day: input.day ?? null })
+      afterTypedReading(reading)
       return reading
     }
     case 'get_utility_bill': {
@@ -173,6 +182,7 @@ export function planUtilities(
       for (const line of input.lines) {
         const item = utilities.find((entry) => entry.id === line.item_id) ?? fail('not found', 'MISSING')
         writeLineReadings(line, item.id, input.period)
+        deriveOnPay(line, item, input.period)
         const code = item.currency.toUpperCase()
         const ts = input.timestamp || `${input.period}-10T12:00:00Z`
         const tx = ctx.transactionFrom(
@@ -200,6 +210,7 @@ export function planUtilities(
         )
         if ('payment' in tx) {
           tx.payment.meta.utility_item_id = item.id
+          if (line.formula?.trim()) tx.payment.meta.utility_formula = line.formula.trim()
           tx.payment.meta.period = monthPeriod(input.period)
         }
         ctx.transactions.push(tx)
