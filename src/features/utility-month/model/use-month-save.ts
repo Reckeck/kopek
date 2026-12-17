@@ -68,6 +68,10 @@ export function useMonthSave(context: SaveContext) {
   }
 
   function lineOf(row: MonthRowModel): PayUtilityLine {
+    return { ...lineReadings(row), ...(row.formula.trim() ? { formula: row.formula.trim() } : {}) }
+  }
+
+  function lineReadings(row: MonthRowModel): PayUtilityLine {
     const split = row.fields.length === 1 ? moveSplitOf(row.fields[0], move.value) : null
     if (split)
       return {

@@ -130,6 +130,8 @@ export function deriveOnPay(line: PayUtilityLine, item: UtilityItem, period: str
 
 /** The month's derived reading and the later chain on it, counted again; stops at a typed reading. */
 export function rederiveFrom(item: UtilityItem, period: string, formulaNow?: string | null) {
+  // As the core: a month read by hand is not counted from its sum, and nothing after it moves.
+  if (visible(item.id).some((entry) => entry.period === period && (entry.source ?? 'typed') === 'typed')) return
   const stop = visible(item.id).find((entry) => entry.period > period && (entry.source ?? 'typed') === 'typed')?.period
   const chain = [
     ...new Set([

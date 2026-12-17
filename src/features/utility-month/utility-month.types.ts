@@ -21,6 +21,10 @@ export interface MonthRowModel {
   /** The meter's sum from the typed readings. */
   calculated: string | null
   amount: string
+  /** The amount typed by hand; `null` while the row shows the prefilled one. */
+  typedAmount: string | null
+  /** The month's own formula typed in the sheet; empty = the rate's. */
+  formula: string
   ticked: boolean
   /** The payment that settled the item for the month. */
   paidTx: Transaction | null

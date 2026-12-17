@@ -90,11 +90,13 @@ export function useUtilityMonth(props: UtilityMonthDialogProps, open: Ref<boolea
       store: goal.value === 'pay' && state.chosen.value.length ? required(storeId.value, 'pick') : null,
       lines: goal.value === 'pay' && !state.chosen.value.length ? t('validation.billLines') : null,
     }),
-    { resetOn: open },
+    { resetOn: [open, period] },
   )
   const submit = (kind: 'pay' | 'readings', event: Event) => {
     goal.value = kind
-    form.submit(kind === 'pay' ? save.pay.mutate : save.saveOnly.mutate, event)
+    // A done payment or save leaves nothing to tick: the form starts clean, not with «Отметьте хотя бы одну строку».
+    const action = kind === 'pay' ? save.pay : save.saveOnly
+    form.submit(() => action.mutate(undefined, { onSuccess: form.reset }), event)
   }
 
   return {

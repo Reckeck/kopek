@@ -64,6 +64,7 @@ const accountOf = (row: { paidTx: Transaction | null }) =>
           @amount="(value) => state.setAmount(row.line.item.id, value)"
           @tick="(value) => state.setTick(row.line.item.id, value)"
           @audit="emit('audit', row.line.item)"
+          @formula="(value) => state.setFormula(row.line.item.id, value)"
         />
       </ul>
       <p v-if="form.error('lines')" class="text-xs text-destructive" role="alert">{{ form.error('lines') }}</p>

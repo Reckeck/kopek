@@ -10,6 +10,8 @@ describe('formulaGap', () => {
 
   it('is nothing when the amounts agree or one of them is missing', () => {
     expect(formulaGap('1380.00', '1380')).toBeNull()
+    expect(formulaGap('1380.01', '1380')).toBeNull()
+    expect(formulaGap('1380.02', '1380')).toEqual({ diff: 0.02, pct: 0 })
     expect(formulaGap('', '1380')).toBeNull()
     expect(formulaGap('1500', null)).toBeNull()
     expect(formulaGap('1500', '0')).toBeNull()
