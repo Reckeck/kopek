@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { fromSumIssueText, mismatchParts, summaryOfMonth, summaryOfOpen } from './meter-sum'
+import { fromSumIssueText } from '@/shared/lib/from-sum-issue'
+import { mismatchParts, summaryOfMonth, summaryOfOpen } from './meter-sum'
 import type { MeterField } from './meter-fields'
 
 const t = (key: string) => key

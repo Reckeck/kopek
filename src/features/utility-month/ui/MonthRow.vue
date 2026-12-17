@@ -8,7 +8,7 @@ import { AmountInput } from '@/shared/ui/amount-input'
 import { Checkbox } from '@/shared/ui/checkbox'
 
 import { formulaGap } from '../lib/formula-gap'
-import { fromSumIssueText } from '../lib/meter-sum'
+import { fromSumIssueText } from '@/shared/lib/from-sum-issue'
 import { moveReadings } from '../lib/month-move'
 import type { MoveTyped } from '../lib/month-move'
 import { monthNote } from '../lib/month-note'

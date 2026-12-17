@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { fromSumIssueText } from '../lib/meter-sum'
+import { fromSumIssueText } from '@/shared/lib/from-sum-issue'
 import { useTxMeter } from '../model/use-tx-meter'
 import MonthMeterBlock from './MonthMeterBlock.vue'
 import MonthMismatch from './MonthMismatch.vue'

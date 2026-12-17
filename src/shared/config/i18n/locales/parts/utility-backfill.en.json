@@ -1,0 +1,19 @@
+{
+  "utilityBackfill.action": "Count readings from payments",
+  "utilityBackfill.hint": "For old payments without readings: counts them from the paid sums. Nothing is written until you confirm.",
+  "utilityBackfill.title": "Readings from payments · {name}",
+  "utilityBackfill.description": "Paid past months without a reading and what they would get: was → now, the used.",
+  "utilityBackfill.used": "used",
+  "utilityBackfill.needsStart": "The meter has no reading yet. Give one: the other months are counted from it.",
+  "utilityBackfill.startValue": "Reading, {unit}",
+  "utilityBackfill.startPeriod": "Reading of the month",
+  "utilityBackfill.empty": "All paid months already have readings",
+  "utilityBackfill.emptyHint": "Nothing to count.",
+  "utilityBackfill.nothing": "Nothing to write",
+  "utilityBackfill.save": "Save readings",
+  "utilityBackfill.done": "Readings written: {count}",
+  "utilityBackfill.failed": "Could not write the readings",
+  "tour.utilityBackfill.title": "Readings from payments",
+  "tour.utilityBackfill.body": "Old payments without readings can be counted from their sums: we show the readings that would result and write them after you confirm.",
+  "whatsNew.utility-meter-sum.backfill": "A meter's sheet has «Count readings from payments»: it counts the readings of old payments from the paid sums, showing the result first."
+}

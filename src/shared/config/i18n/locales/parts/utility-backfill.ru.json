@@ -1,0 +1,19 @@
+{
+  "utilityBackfill.action": "Посчитать показания по оплатам",
+  "utilityBackfill.hint": "Для старых оплат без показаний: посчитает их по уплаченным суммам. Ничего не запишется, пока вы не подтвердите.",
+  "utilityBackfill.title": "Показания по оплатам · {name}",
+  "utilityBackfill.description": "Оплаченные прошлые месяцы без показаний и то, что получится: было → стало, расход.",
+  "utilityBackfill.used": "расход",
+  "utilityBackfill.needsStart": "У счётчика ещё нет ни одного показания. Укажите одно — от него посчитаем остальные месяцы.",
+  "utilityBackfill.startValue": "Показание, {unit}",
+  "utilityBackfill.startPeriod": "Показание за месяц",
+  "utilityBackfill.empty": "Все оплаченные месяцы уже с показаниями",
+  "utilityBackfill.emptyHint": "Считать нечего.",
+  "utilityBackfill.nothing": "Нечего записывать",
+  "utilityBackfill.save": "Записать",
+  "utilityBackfill.done": "Записано показаний: {count}",
+  "utilityBackfill.failed": "Не удалось записать показания",
+  "tour.utilityBackfill.title": "Показания по оплатам",
+  "tour.utilityBackfill.body": "Старые оплаты без показаний можно досчитать по суммам: покажем, какие показания получатся, и запишем после подтверждения.",
+  "whatsNew.utility-meter-sum.backfill": "В статье счётчика кнопка «Посчитать показания по оплатам» досчитывает показания для старых оплат по уплаченным суммам; сначала показывает, что получится."
+}

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { CalendarClock, Scale, Trash2 } from 'lucide-vue-next'
+import { CalendarClock, Calculator, Scale, Trash2 } from 'lucide-vue-next'
 
 import { Money } from '@/entities/currency'
 import { ComboStoreNodeSelect } from '@/entities/store'
@@ -38,8 +38,8 @@ import type { UtilityDialogProps } from './utility-edit.types'
  */
 const props = withDefaults(defineProps<UtilityDialogProps>(), { item: null, propertyId: '' })
 const open = defineModel<boolean>('open', { required: true })
-/** «Сверка с формулой»: the sheet that owns the audit dialog opens it for this meter. */
-const emit = defineEmits<{ audit: [item: UtilityItem] }>()
+/** «Сверка с формулой» and «Посчитать показания по оплатам»: the sheet that owns the dialog opens it for this meter. */
+const emit = defineEmits<{ audit: [item: UtilityItem]; backfill: [item: UtilityItem] }>()
 const { t } = useI18n()
 
 const state = provideUtilityForm(props, open)
@@ -60,6 +60,8 @@ const nextMonth = computed(() => {
   const [year, month] = last.split('-').map(Number)
   return formatMonthKey(`${month === 12 ? year + 1 : year}-${String((month % 12) + 1).padStart(2, '0')}`, { month: 'long' }).toLowerCase()
 })
+/** A one-rate meter can have its readings counted from the payments. */
+const backfillable = computed(() => Boolean(props.item && 'metered' in props.item.kind && !props.item.kind.metered.zones.length))
 const route = useRoute()
 const router = useRouter()
 /** «За прошлые месяцы…» (Q93b): this sheet gives way to the item's past months. */
@@ -109,6 +111,12 @@ function toggleActive() {
       >
         <Scale class="size-4" />{{ t('formulaAudit.action') }}
       </Button>
+      <div v-if="editing && props.item && backfillable" class="grid justify-items-start">
+        <Button type="button" variant="ghost" class="px-0 text-body" data-utility-backfill-open data-tour="utility-backfill" @click="props.item && emit('backfill', props.item)">
+          <Calculator class="size-4" />{{ t('utilityBackfill.action') }}
+        </Button>
+        <p class="text-xs text-muted-foreground" data-utility-backfill-hint>{{ t('utilityBackfill.hint') }}</p>
+      </div>
       <ItemRow v-if="editing && props.item" :label="t('utilities.delete')">
         <ConfirmButton
           :label="t('utilities.delete')"

@@ -20,6 +20,8 @@ export const AUTOMATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'utility-backdate', key: 'utilityBackdate.tour', side: 'top' },
     // Bill-move C: «Сверка с формулой»; shown only while a meter's sheet is open.
     { target: 'utility-formula-audit', key: 'formulaAudit', side: 'top' },
+    // Meter-from-sum M5: «Посчитать показания по оплатам»; shown only while a one-rate meter's sheet is open.
+    { target: 'utility-backfill', key: 'utilityBackfill', side: 'top' },
   ],
   'money-payments-calendar': [
     { target: 'payments-month', key: 'paymentsCalendar.tour.month', side: 'bottom' },

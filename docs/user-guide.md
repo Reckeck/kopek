@@ -355,6 +355,17 @@ earlier bills stay as they were. **Past months…** in a bill's menu moves your 
 payments are dated in their months at the price of that time (readings only, if you wish), months already paid are
 skipped, and the run can be undone.
 
+**Readings from the paid sum.** For a one-rate meter you can type only the amount you paid in the month sheet: the app
+counts the reading from it, the previous reading and the formula, and writes it when you pay. Such a reading is marked
+«по сумме» (from the sum); typing the real reading replaces it. The sheet's «Readings and formula» block and the
+**Meter** block in the operation's card show was → now, the used, how the reading came and the formula in force; the
+month's formula and the operation's own formula can be edited there (a paid month keeps it and counts the readings
+again). When the paid sum differs from the formula's, the row says **Does not add up** (the sum, the formula's amount,
+the difference) and **Fix the formula** opens the month's formula. Old payments that have no reading can be counted at
+once: in the meter's sheet press **Count readings from payments** (a one-rate meter only). It lists the paid past months
+without a reading and the reading each would get (was → now, the used); a meter without any reading asks for one
+starting reading first. Nothing is written until you press **Save readings**.
+
 ### Tools
 
 **Tools** (profile menu, Budget, Ctrl+K) are small pop-ups, not pages (a sheet from the bottom on a phone): the

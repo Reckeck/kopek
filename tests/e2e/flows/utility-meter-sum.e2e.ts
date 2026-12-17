@@ -213,3 +213,70 @@ test('an old payment without any typed reading of its month still shows the mete
   expect(await app.exists(`${CARD} [data-meter-source="from_sum"]`)).toBe(true)
   expect(await app.text(`${CARD} [data-meter-formula]`)).toContain('тариф')
 })
+
+const BACKFILL = '[data-overlay="utility-backfill"]'
+
+/** An old payment: paid for its month with nothing but the sum, and the reading the payment derived is gone. */
+async function payWithoutReading(app: App, setup: Setup, amount: string): Promise<string> {
+  const txId = await payMonth(app, setup, amount, null)
+  await app.page.eval(`
+    const { readings } = await import('/src/shared/api/mock/planning/state.ts')
+    for (let index = readings.length - 1; index >= 0; index--)
+      if (readings[index].item_id === '${setup.itemId}' && readings[index].period === '${setup.month}') readings.splice(index, 1)
+    ${REFRESH}`)
+  return txId
+}
+
+async function backfillOverflow(app: App) {
+  return app.page.eval<string[]>(`
+    const sheet = document.querySelector('${BACKFILL}')
+    const box = sheet.getBoundingClientRect()
+    return [...sheet.querySelectorAll('button, input, label, span, b, p, li')]
+      .filter((node) => node.getBoundingClientRect().width > 0)
+      .filter((node) => node.getBoundingClientRect().left < box.left - 1 || node.getBoundingClientRect().right > box.right + 1)
+      .map((node) => 'outside: ' + node.outerHTML.slice(0, 80))
+      .concat(document.documentElement.scrollWidth > document.documentElement.clientWidth ? ['the page scrolls sideways'] : [])`)
+}
+
+// Owner 2026-12-17 (M5): an old payment has no reading; the item's sheet counts it from the sum, only after «Записать».
+for (const width of [390, 1280] as const) {
+  test(`the backfill counts the reading of an old payment from its sum at ${width}`, async ({ app }) => {
+    const setup = await setupMeter(app, 'Q9 вода', '15', '1100')
+    const txId = await payWithoutReading(app, setup, '200')
+    await openCard(app, txId, width)
+    expect(await app.exists(CARD)).toBe(true)
+
+    await app.at(`/stores/${setup.propertyId}?item=${setup.itemId}`, { width })
+    await app.waitFor(`return document.querySelector('[data-utility-backfill-open]') !== null`, 'the backfill button')
+    await app.click('[data-utility-backfill-open]')
+    await app.waitFor(
+      `return document.querySelector('${BACKFILL} [data-backfill-month="${setup.month}"] [data-backfill-reading]') !== null`,
+      'the month in the preview',
+    )
+    expect(
+      await app.page.eval<string>(
+        `return (document.querySelector('${BACKFILL} [data-backfill-month="${setup.month}"] [data-backfill-reading]')?.textContent ?? '')${PLAIN}`,
+      ),
+    ).toContain('1113,33')
+    if (width === 390) expect(await backfillOverflow(app)).toEqual([])
+    await app.screenshot(`meter-backfill-${width}`)
+
+    await app.click(`${BACKFILL} [data-backfill-save]`)
+    await app.waitFor(`return document.querySelector('${BACKFILL}') === null`, 'the dialog closes')
+    await openCard(app, txId, width)
+    await app.waitFor(
+      `return document.querySelector('${CARD} [data-meter-source="from_sum"]') !== null`,
+      'the card with the written reading',
+    )
+    expect(
+      await app.page.eval<string>(
+        `return (document.querySelector('${CARD} [data-meter-reading]')?.textContent ?? '')${PLAIN}`,
+      ),
+    ).toBe('1113,33')
+
+    await app.at(`/stores/${setup.propertyId}?item=${setup.itemId}`, { width })
+    await app.waitFor(`return document.querySelector('[data-utility-backfill-open]') !== null`, 'the backfill button')
+    await app.click('[data-utility-backfill-open]')
+    await app.waitFor(`return document.querySelector('${BACKFILL} [data-backfill-empty]') !== null`, 'the empty state')
+  })
+}

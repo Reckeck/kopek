@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { fromSumHintText, fromSumIssueText } from '../lib/meter-sum'
+import { fromSumIssueText } from '@/shared/lib/from-sum-issue'
+import { fromSumHintText } from '../lib/meter-sum'
 
 /**
  * Under a meter row whose amount is typed and reading is not: «≈ 13,33 м³ · показание 1 113,33», or why it cannot be
