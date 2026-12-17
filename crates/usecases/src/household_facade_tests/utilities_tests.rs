@@ -7,7 +7,7 @@ use crate::calendar::now_secs;
 use crate::error::Result;
 use crate::household::utilities::*;
 use crate::model::VaultDoc;
-use crate::model::planning::{MeterReading, UtilityItem, UtilityKind};
+use crate::model::planning::{MeterReading, ReadingSource, UtilityItem, UtilityKind};
 use crate::model::store::{AssetRef, StoreKind};
 use crate::model::transaction::Transaction;
 use crate::service::Session;
@@ -436,6 +436,7 @@ fn the_bill_estimates_an_unread_meter_and_compares_with_its_average() {
                     reading_day: None,
                     zone_readings: Vec::new(),
                     move_split: None,
+                    formula: None,
                 }],
             },
             "UTC",
@@ -587,6 +588,7 @@ fn a_whole_bill_is_paid_at_once_and_linked_to_its_items() {
                     reading_day: None,
                     zone_readings: Vec::new(),
                     move_split: None,
+                    formula: None,
                 },
                 PayUtilityLine {
                     item_id: internet.id.clone(),
@@ -595,6 +597,7 @@ fn a_whole_bill_is_paid_at_once_and_linked_to_its_items() {
                     reading_day: None,
                     zone_readings: Vec::new(),
                     move_split: None,
+                    formula: None,
                 },
             ],
         },
@@ -648,6 +651,7 @@ fn a_failing_line_leaves_the_vault_untouched() {
                     reading_day: None,
                     zone_readings: Vec::new(),
                     move_split: None,
+                    formula: None,
                 },
                 // Below last month's reading: refused.
                 PayUtilityLine {
@@ -657,6 +661,7 @@ fn a_failing_line_leaves_the_vault_untouched() {
                     reading_day: None,
                     zone_readings: Vec::new(),
                     move_split: None,
+                    formula: None,
                 },
             ],
         },
@@ -867,6 +872,7 @@ fn a_reading_without_a_day_does_not_block_a_later_one() {
         day: None,
         zone: None,
         restart: false,
+        source: ReadingSource::Typed,
     });
     crate::usecases::household::utilities::add_meter_reading(
         &mut vault,
@@ -1127,6 +1133,7 @@ fn a_two_rate_meter_reads_and_bills_per_zone() {
                 reading: None,
                 reading_day: None,
                 move_split: None,
+                formula: None,
                 zone_readings: vec![
                     ZoneReadingInput {
                         zone: "день".into(),
@@ -1269,6 +1276,7 @@ fn a_reading_below_the_previous_one_is_flagged_not_rewritten() {
         day: Some(20),
         zone: None,
         restart: false,
+        source: ReadingSource::Typed,
     });
     let trend = crate::household::utilities::meter_trend(&vault.books(), &item.id, "UTC").unwrap();
     let october = trend
@@ -1304,6 +1312,7 @@ fn zones_are_compared_apart() {
         day: Some(day),
         zone: Some(zone.into()),
         restart: false,
+        source: ReadingSource::Typed,
     };
     let readings = vec![
         reading("day-1", "day", "500", 1),
@@ -1544,6 +1553,7 @@ fn paying_a_bill_is_one_commit() {
                 reading_day: None,
                 zone_readings: Vec::new(),
                 move_split: None,
+                formula: None,
             }],
         },
         "UTC",

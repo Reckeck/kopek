@@ -3,7 +3,7 @@
 
 use crate::household::contacts::ContactDraft;
 use crate::household::utilities::*;
-use crate::model::planning::{MeterReading, UtilityItem, UtilityKind};
+use crate::model::planning::{MeterReading, ReadingSource, UtilityItem, UtilityKind};
 use crate::model::store::StoreKind;
 use crate::model::transaction::Transaction;
 use crate::service::test_support::*;
@@ -81,6 +81,7 @@ fn line(
         reading_day: None,
         zone_readings: Vec::new(),
         move_split: split,
+        formula: None,
     }
 }
 
@@ -135,6 +136,7 @@ fn stored_restart(vault: &mut Session, flat: &Flat) {
         day: Some(15),
         zone: None,
         restart: true,
+        source: ReadingSource::Typed,
     });
     read(vault, flat, "60", "2026-10", None);
 }

@@ -85,6 +85,9 @@ pub fn formula_audit(books: &Books<'_>, item_id: &str, zone: &str) -> Result<For
     let months: Vec<AuditMonth> = monthly_readings(doc, &item.id)
         .into_iter()
         .filter_map(|(period, readings)| {
+            if readings.from_sum {
+                return None;
+            }
             let consumption = readings.consumption()?;
             let formula_amount = metered_amount(&item_at(item, &period), &readings)
                 .ok()

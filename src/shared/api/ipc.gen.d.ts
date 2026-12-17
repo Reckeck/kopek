@@ -7056,7 +7056,11 @@ zone: string | null,
  * A new meter starts here (a move): the readings before it are not its
  * base, and it may be below them.
  */
-restart?: boolean, };
+restart?: boolean, 
+/**
+ * How the value got here: typed from the meter, or derived from a paid sum.
+ */
+source?: ReadingSource, };
 
 type MeterReadingInput = { item_id: string, value: Amount, 
 /**
@@ -8152,7 +8156,12 @@ zone_readings: Array<ZoneReadingInput>,
  * A one-rate meter after a move inside the month: the old room's last
  * reading and the new room's first one.
  */
-move_split?: MoveSplitInput, };
+move_split?: MoveSplitInput, 
+/**
+ * Metered: this payment's own bill formula, used instead of the item's when the reading is
+ * derived from the sum; kept on the operation.
+ */
+formula?: string, };
 
 type PaymentCost = { 
 /**
@@ -9452,6 +9461,11 @@ from: string,
  * Annual rate, percent.
  */
 rate: Amount, };
+
+/**
+ * Where a meter reading came from. A typed one always wins over a derived one.
+ */
+type ReadingSource = "typed" | "from_sum";
 
 /**
  * Why a goal is marked "Revise".
@@ -12774,7 +12788,12 @@ cashback_for?: string,
  * What was bought (purchase-items W1.1): the price tags of a payment in the price currency (the receipt's, else
  * the paid asset). An annotation: never money; their sum is at most the price (`kopek-money::purchase_items`).
  */
-items?: Array<PurchaseItem>, };
+items?: Array<PurchaseItem>, 
+/**
+ * A utility payment of a meter: the bill formula of this one operation, used instead of the item's
+ * when its meter reading is derived from the paid sum.
+ */
+utility_formula?: string, };
 
 /**
  * How a transaction came to exist.

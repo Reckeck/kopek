@@ -205,6 +205,7 @@ fn relinking_points_the_rent_payments_at_the_company() {
                     reading_day: None,
                     zone_readings: Vec::new(),
                     move_split: None,
+                    formula: None,
                 }],
             },
             "UTC",

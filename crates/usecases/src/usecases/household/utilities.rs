@@ -8,13 +8,13 @@ use crate::household::utilities::{
     BackdateContext, BackdateUtilityInput, BackdateUtilityResult, BillPlan, FormulaAudit,
     PayUtilityBillInput, PropertySummary, ReadingInput, UtilityBill, UtilityDraft,
     UtilityPaymentDraft, link_payments, plan_add_reading, plan_backdate_utility,
-    plan_create_utility, plan_delete_utility, plan_pay_utility_bill, plan_update_reading,
-    plan_update_utility_from, require_reading, unlinked_payment_ids, utility_bill as bill_of,
-    utility_payment_draft as draft_of,
+    plan_create_utility, plan_delete_utility, plan_pay_utility_bill, plan_rederive_from,
+    plan_update_reading, plan_update_utility_from, require_reading, unlinked_payment_ids,
+    utility_bill as bill_of, utility_payment_draft as draft_of,
 };
 use crate::kernel::tx::Tx;
 use crate::model::VaultDoc;
-use crate::model::planning::{MeterReading, UtilityItem};
+use crate::model::planning::{MeterReading, ReadingSource, UtilityItem};
 use crate::model::planning::{TransactionDraft, UtilityKind};
 use crate::model::transaction::Transaction;
 use crate::model::vault::now_iso;
@@ -207,6 +207,30 @@ pub fn update_meter_reading(
     })
 }
 
+/// Recompute `period`'s reading derived from its paid sum, and every later derived reading chained
+/// on it, after the month's operation formula changed. Typed readings stay as they are.
+pub fn rederive_utility_readings(
+    vault: &mut Session,
+    item_id: &str,
+    period: &str,
+    zone: &str,
+) -> Result<Vec<MeterReading>> {
+    let readings = plan_rederive_from(
+        &vault.books(),
+        item_id,
+        period,
+        zone,
+        &reading_id,
+        &now_iso(),
+    )?;
+    vault.transact(|tx| {
+        for reading in &readings {
+            store_reading(tx, reading.clone())?;
+        }
+        Ok(readings)
+    })
+}
+
 pub fn delete_meter_reading(vault: &mut Session, id: &str) -> Result<()> {
     require_reading(&vault.doc, id)?;
     vault.transact(|tx| tx.collection::<MeterReading>().remove(id).map(|_| ()))
@@ -330,6 +354,21 @@ fn store_reading(tx: &mut Tx<'_>, reading: MeterReading) -> Result<()> {
     let mut readings = tx.collection::<MeterReading>();
     if readings.get(&reading.id).is_some() {
         readings.remove(&reading.id)?;
+    }
+    if reading.source == ReadingSource::Typed {
+        let derived: Vec<String> = readings
+            .iter()
+            .filter(|known| {
+                known.source == ReadingSource::FromSum
+                    && known.item_id == reading.item_id
+                    && known.zone == reading.zone
+                    && known.period == reading.period
+            })
+            .map(|known| known.id.clone())
+            .collect();
+        for id in derived {
+            readings.remove(&id)?;
+        }
     }
     readings.insert(reading)
 }

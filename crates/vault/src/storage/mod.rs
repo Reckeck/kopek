@@ -709,6 +709,75 @@ mod tests {
         }
     }
 
+    /// A derived reading and an operation's own formula survive both formats; the files
+    /// of before them read with the defaults (a typed reading, no formula).
+    #[test]
+    fn a_derived_reading_and_an_operation_formula_round_trip() {
+        let mut doc = sample_doc();
+        doc.meter_readings.push(kopek_model::MeterReading {
+            id: "reading".into(),
+            item_id: "water".into(),
+            value: Amount::parse("1113.33").unwrap(),
+            period: "2026-10".into(),
+            recorded_at: "2026-10-31T00:00:00Z".into(),
+            day: Some(31),
+            zone: None,
+            restart: false,
+            source: kopek_model::ReadingSource::FromSum,
+        });
+        doc.transactions[0].meta_mut().utility_formula = Some("used * tariff + 50".into());
+        for fmt in [SnapshotFormat::Json, SnapshotFormat::Pack] {
+            let back = decode(&encode(&doc, fmt).unwrap(), fmt).unwrap();
+            assert_eq!(back.meter_readings, doc.meter_readings, "{fmt:?}");
+            assert_eq!(
+                back.transactions[0].meta().utility_formula.as_deref(),
+                Some("used * tariff + 50"),
+                "{fmt:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn files_without_the_derived_fields_read_with_their_defaults() {
+        let mut doc = sample_doc();
+        doc.meter_readings.push(kopek_model::MeterReading {
+            id: "reading".into(),
+            item_id: "water".into(),
+            value: Amount::parse("10").unwrap(),
+            period: "2026-10".into(),
+            recorded_at: "2026-10-31T00:00:00Z".into(),
+            day: None,
+            zone: None,
+            restart: false,
+            source: kopek_model::ReadingSource::Typed,
+        });
+        let mut json: Json = serde_json::to_value(&doc).unwrap();
+        assert!(json["meter_readings"][0].get("source").is_none());
+        assert!(
+            json["transactions"][0]["data"]["meta"]
+                .get("utility_formula")
+                .is_none()
+        );
+        for fmt in [SnapshotFormat::Json, SnapshotFormat::Pack] {
+            let bytes = match fmt {
+                SnapshotFormat::Json => serde_json::to_vec(&json).unwrap(),
+                SnapshotFormat::Pack => rmp_serde::to_vec_named(&json).unwrap(),
+            };
+            let back = decode(&bytes, fmt).unwrap();
+            assert_eq!(
+                back.meter_readings[0].source,
+                kopek_model::ReadingSource::Typed
+            );
+            assert_eq!(back.transactions[0].meta().utility_formula, None);
+        }
+        json["meter_readings"][0]["source"] = Json::from("from_sum");
+        let back = decode(&serde_json::to_vec(&json).unwrap(), SnapshotFormat::Json).unwrap();
+        assert_eq!(
+            back.meter_readings[0].source,
+            kopek_model::ReadingSource::FromSum
+        );
+    }
+
     /// The payload of the committed v4 fixture of that format, as it is inside
     /// its container 1.
     fn v4_payload(fmt: SnapshotFormat) -> Vec<u8> {

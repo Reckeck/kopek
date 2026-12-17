@@ -227,6 +227,11 @@ pub struct PayUtilityLine {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub move_split: Option<MoveSplitInput>,
+    /// Metered: this payment's own bill formula, used instead of the item's when the reading is
+    /// derived from the sum; kept on the operation.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub formula: Option<String>,
 }
 
 /// A move inside a month: the old meter's reading on `day - 1`, the new

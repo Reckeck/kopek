@@ -80,6 +80,7 @@ fn pay(fix: &mut Fixture, item: &UtilityItem, period: &str, value: &str) {
                 reading_day: None,
                 zone_readings: Vec::new(),
                 move_split: None,
+                formula: None,
             }],
         },
         "UTC",

@@ -945,6 +945,29 @@ pub struct MeterReading {
     /// base, and it may be below them.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub restart: bool,
+    /// How the value got here: typed from the meter, or derived from a paid sum.
+    #[serde(default, skip_serializing_if = "ReadingSource::is_typed")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<ReadingSource>", optional))]
+    pub source: ReadingSource,
+}
+
+/// Where a meter reading came from. A typed one always wins over a derived one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum ReadingSource {
+    /// Read from the meter and typed in.
+    #[default]
+    Typed,
+    /// Computed from what was paid and the previous reading.
+    FromSum,
+}
+
+impl ReadingSource {
+    pub fn is_typed(&self) -> bool {
+        matches!(self, Self::Typed)
+    }
 }
 
 impl MeterReading {

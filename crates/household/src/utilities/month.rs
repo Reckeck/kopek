@@ -7,7 +7,7 @@ use kopek_base::Amount;
 use kopek_base::calendar::{self, first_of_month};
 use kopek_base::utilities_formula::{self, FormulaInput, FormulaIssue, ZoneValues};
 use kopek_model::VaultDoc;
-use kopek_model::{MeterReading, UtilityItem, UtilityKind};
+use kopek_model::{MeterReading, ReadingSource, UtilityItem, UtilityKind};
 
 use super::types::MeterSplit;
 
@@ -26,6 +26,8 @@ pub struct MonthReadings {
     /// A one-rate meter with a restart in the month: what each meter used.
     /// `start` is then `end − consumption`.
     pub split: Option<MeterSplit>,
+    /// The start or the end reading was derived from a paid sum, not read from the meter.
+    pub from_sum: bool,
 }
 
 impl MonthReadings {
@@ -135,7 +137,8 @@ pub fn readings_of(stored: &[MeterReading], item_id: &str) -> Vec<MeterReading> 
     out
 }
 
-/// Readings of one zone of an item (`None` = a one-rate meter), oldest first.
+/// Readings of one zone of an item (`None` = a one-rate meter), oldest first. A typed reading hides
+/// a derived one of the same month.
 pub(super) fn readings_in(
     stored: &[MeterReading],
     item_id: &str,
@@ -143,6 +146,14 @@ pub(super) fn readings_in(
 ) -> Vec<MeterReading> {
     let mut out = readings_of(stored, item_id);
     out.retain(|reading| reading.zone.as_deref() == zone);
+    let typed: Vec<String> = out
+        .iter()
+        .filter(|reading| reading.source == ReadingSource::Typed)
+        .map(|reading| reading.period.clone())
+        .collect();
+    out.retain(|reading| {
+        reading.source == ReadingSource::Typed || !typed.contains(&reading.period)
+    });
     out
 }
 
@@ -190,6 +201,7 @@ pub fn monthly_readings(doc: &VaultDoc, item_id: &str) -> BTreeMap<String, Month
                 end_id: lead.end_id.clone(),
                 start_at: lead.start_at.clone(),
                 end_at: lead.end_at.clone(),
+                from_sum: parts.iter().any(|(_, month)| month.from_sum),
                 zones: parts,
                 split: None,
             },
@@ -228,6 +240,8 @@ pub(super) fn zone_months(
                 end_at: last.sort_key(),
                 zones: Vec::new(),
                 split,
+                from_sum: last.source == ReadingSource::FromSum
+                    || base.is_some_and(|base| base.source == ReadingSource::FromSum),
             },
         );
         previous = Some(last);

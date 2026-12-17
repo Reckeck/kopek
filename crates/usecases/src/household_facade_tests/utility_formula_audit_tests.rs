@@ -65,6 +65,7 @@ fn pay(
                 reading_day: None,
                 zone_readings: Vec::new(),
                 move_split: split,
+                formula: None,
             }],
         },
         "UTC",

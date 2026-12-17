@@ -473,6 +473,7 @@ fn delete_takes_the_items_along_and_keeps_the_payments_as_plain_operations() {
                 reading_day: None,
                 zone_readings: Vec::new(),
                 move_split: None,
+                formula: None,
             }],
         },
         "UTC",

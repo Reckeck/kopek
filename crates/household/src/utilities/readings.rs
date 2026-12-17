@@ -6,7 +6,7 @@ use kopek_base::calendar;
 use kopek_base::error::{Error, Result};
 use kopek_base::utilities_formula;
 use kopek_model::VaultDoc;
-use kopek_model::{MeterReading, UtilityItem, UtilityKind};
+use kopek_model::{MeterReading, ReadingSource, UtilityItem, UtilityKind};
 
 use super::month::{readings_in, zones_of};
 
@@ -101,12 +101,15 @@ pub(super) fn plan_reading(
         day,
         zone: zone.clone(),
         restart,
+        source: ReadingSource::Typed,
     };
     // Named by meter, zone and day: the same reading made on two devices
     // is one record.
     reading.id = name(item_id, zone.as_deref(), &reading.sort_key());
     let key = reading.sort_key();
-    let readings = readings_in(stored, item_id, zone.as_deref());
+    let mut readings = readings_in(stored, item_id, zone.as_deref());
+    // A derived reading of this very month is replaced by what is typed, so it checks nothing.
+    readings.retain(|known| known.source == ReadingSource::Typed || known.period != reading.period);
     if !restart
         && let Some(before) = readings
             .iter()
