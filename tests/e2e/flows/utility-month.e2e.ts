@@ -69,3 +69,39 @@ test('the month sheet takes a reading and a hand-typed amount for the previous m
   expect(Number(booked.amount)).toBe(550)
   expect(booked.reading).toBe('1100')
 })
+
+// Owner 2026-12-17 (screenshot): on a phone the sheet was wider than the screen and slid sideways.
+test('the month sheet fits a phone screen', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  const propertyId = await app.page.eval<string>(`${CALL}
+    const stores = await call('list_stores')
+    const property = stores.find((entry) => entry.kind === 'property' && !entry.parent_id)
+    const wallet = stores.find((entry) => entry.kind !== 'property' && !entry.archived)
+    await call('create_utility_item', { input: {
+      name: 'Вода', active: true, kind: { static: { amount: '200' } },
+      currency: 'thb', property_id: property.id, store_id: wallet.id, category: 'utilities',
+    } })
+    ${REFRESH}
+    return property.id`)
+
+  await app.at(`/stores/${propertyId}?bill=1`, { width: 390 })
+  await app.waitFor(`return document.querySelector('${SHEET} [data-month-pay]') !== null`, 'the month sheet')
+  const overflow = await app.page.eval<string[]>(`
+    const sheet = document.querySelector('${SHEET}')
+    const box = sheet.getBoundingClientRect()
+    const outside = [...sheet.querySelectorAll('button, input, label, span, b, p')]
+      .filter((node) => node.getBoundingClientRect().width > 0 && !node.closest('[data-month-chips]'))
+      .filter((node) => {
+        const rect = node.getBoundingClientRect()
+        return rect.left < box.left - 1 || rect.right > box.right + 1
+      })
+      .map((node) => 'outside: ' + node.outerHTML.slice(0, 80))
+    const scrolled = [sheet, ...sheet.querySelectorAll('*')]
+      .filter((node) => !node.closest('[data-month-chips]') && !node.classList.contains('sr-only'))
+      .filter((node) => node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).overflowX !== 'visible')
+      .map((node) => 'scrolls sideways: ' + node.outerHTML.slice(0, 80))
+    return outside.concat(scrolled)
+      .concat(document.documentElement.scrollWidth > document.documentElement.clientWidth ? ['the page scrolls sideways'] : [])`)
+  expect(overflow).toEqual([])
+  await app.screenshot('utility-month-390')
+})
