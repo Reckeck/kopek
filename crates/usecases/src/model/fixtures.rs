@@ -766,49 +766,6 @@ pub fn full_doc() -> VaultDoc {
         at: "2026-10-01T00:00:00Z".into(),
         device_id: "devaaaaa".into(),
     }];
-    // A bank notification waiting for review, its card and the switch (bank-push).
-    doc.bank_inbox = vec![kopek_model::BankInboxItem {
-        id: "bank-item-1".into(),
-        bank: "demo".into(),
-        posted_at: "2026-12-01T00:00:00Z".into(),
-        state: kopek_model::BankItemState::Pending,
-        operation: Some(kopek_model::BankOperation {
-            rule: "card".into(),
-            rules_version: 1,
-            kind: kopek_model::BankMove::Expense,
-            amount: amount("12.5"),
-            currency: "RUB".into(),
-            merchant: Some("Test Cafe".into()),
-            mask: Some("1111".into()),
-            balance: Some(amount("100")),
-        }),
-        text: Some(kopek_model::BankText {
-            title: "Demo".into(),
-            text: "Purchase 12.5 RUB".into(),
-            big_text: String::new(),
-        }),
-        tx_id: None,
-    }];
-    doc.bank_push = kopek_model::BankPushSettings {
-        banks: vec!["demo".into()],
-        review_notice: false,
-    };
-    doc.bank_cards = vec![kopek_model::BankCard {
-        bank: "demo".into(),
-        mask: "1111".into(),
-        store_id: doc.stores[0].id.clone(),
-    }];
-    doc.bank_sources = vec![kopek_model::BankSource {
-        id: "com.example.bank".into(),
-        name: "Demo".into(),
-        rules: vec![kopek_model::BankRule {
-            id: "rule-1".into(),
-            kind: kopek_model::BankRuleKind::Expense,
-            title: Some("Demo".into()),
-            text: "Purchase {amount}. {merchant}".into(),
-            currency: Some("RUB".into()),
-        }],
-    }];
     // An agent's change kept for undo: values are JSON text in every format.
     doc.agent_changes = vec![kopek_model::AgentChange {
         id: "achange-1".into(),

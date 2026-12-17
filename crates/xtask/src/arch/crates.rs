@@ -64,7 +64,6 @@ const SYNC: &str = "kopek-sync";
 const MONEY: &str = "kopek-money";
 const HOUSEHOLD: &str = "kopek-household";
 const WORKFLOW: &str = "kopek-workflow";
-const BANKPUSH: &str = "kopek-bankpush";
 const PLANNING: &str = "kopek-planning";
 const REPORTS: &str = "kopek-reports";
 const CRYPTOTRACK: &str = "kopek-cryptotrack";
@@ -123,10 +122,6 @@ pub const TABLE: &[Row] = &[
         uses: &[MODEL, BASE],
     },
     Row {
-        name: BANKPUSH,
-        uses: &[MODEL, BASE],
-    },
-    Row {
         name: PLANNING,
         uses: &[HOUSEHOLD, MONEY, MODEL, BASE],
     },
@@ -172,7 +167,6 @@ pub const TABLE: &[Row] = &[
             PLANNING,
             REPORTS,
             CRYPTOTRACK,
-            BANKPUSH,
             CONTRACT,
             MACROS,
         ],
@@ -180,7 +174,6 @@ pub const TABLE: &[Row] = &[
     Row {
         name: APP,
         uses: &[
-            BANKPUSH,
             BASE,
             CRYPTO,
             CRYPTOTRACK,
@@ -197,7 +190,6 @@ pub const TABLE: &[Row] = &[
             // The agent's client, a dev-dependency: the app's tests run it in process (`cli_use_tests`).
             "kopek-cli",
             "kopek-app-macros",
-            "tauri-plugin-bankpush",
             "tauri-plugin-biometric",
             "tauri-plugin-insets",
             "tauri-plugin-net",
@@ -215,10 +207,6 @@ pub const TABLE: &[Row] = &[
     // The agent's client (spec vault-cli, E10): thin, no Kopek crates.
     Row {
         name: "kopek-cli",
-        uses: &[],
-    },
-    Row {
-        name: "tauri-plugin-bankpush",
         uses: &[],
     },
     Row {

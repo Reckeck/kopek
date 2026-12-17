@@ -41,6 +41,8 @@ pub mod peer_sync;
 #[cfg(test)]
 mod peer_sync_tests;
 pub mod repair;
+#[cfg(test)]
+mod retired_tests;
 pub mod sync_ids;
 #[cfg(test)]
 mod sync_ids_tests;

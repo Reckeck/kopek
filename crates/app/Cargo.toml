@@ -34,7 +34,6 @@ kopek-model = { path = "../model" }
 kopek-crypto = { path = "../crypto" }
 kopek-cryptotrack = { path = "../cryptotrack" }
 kopek-household = { path = "../household" }
-kopek-bankpush = { path = "../bankpush" }
 kopek-money = { path = "../money" }
 kopek-planning = { path = "../planning" }
 kopek-reports = { path = "../reports" }
@@ -80,8 +79,6 @@ tauri-plugin-net = { path = "../plugin-net" }
 tauri-plugin-insets = { path = "../plugin-insets" }
 # Quick unlock: Keystore key + BiometricPrompt (src/biometric/android.rs).
 tauri-plugin-biometric = { path = "../plugin-biometric" }
-# Bank notifications: the listener and its sealed queue (src/commands/bank_push.rs).
-tauri-plugin-bankpush = { path = "../plugin-bankpush" }
 # QR scanning for device pairing (ML Kit, needs Google Play services); pinned, the JS package has the same version.
 tauri-plugin-barcode-scanner = "=2.5.3"
 sha2.workspace = true

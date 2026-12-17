@@ -17,8 +17,6 @@ import { todoShown } from '../lib/home-level'
 import { useHomeAreas } from '../model/use-home-areas'
 import { TODO_ICON, TODO_ROUTE, todoEntity } from '../lib/todo'
 import type { HomeData } from '../model/use-home'
-import { useBankInbox } from '@/entities/bank-op'
-import HomeBankTodo from './HomeBankTodo.vue'
 import HomeCardHeader from './HomeCardHeader.vue'
 import { useTaxDue } from '../model/use-tax-due'
 import HomeExpectedTodo from './HomeExpectedTodo.vue'
@@ -43,9 +41,7 @@ const uncategorized = computed(() => props.home.uncategorized.data.value?.total 
 const expected = computed(() => props.home.expectedTodo.value)
 /** A tax deadline within a week (T135): one more card, first. */
 const tax = useTaxDue().todo
-/** Bank notifications that wait to be booked: one row for all of them. */
-const bank = useBankInbox().pending
-const extra = computed(() => expected.value.length + (bank.value.length > 0 ? 1 : 0) + (uncategorized.value > 0 ? 1 : 0) + (tax.value ? 1 : 0))
+const extra = computed(() => expected.value.length + (uncategorized.value > 0 ? 1 : 0) + (tax.value ? 1 : 0))
 const total = computed(() => (query.value.data.value?.todos_total ?? 0) - (fetched.value.length - allTodos.value.length) + extra.value)
 const shown = computed(() => todos.value.length + extra.value)
 /** «разобрать за минуту»: the sheet of board 373155 over Home, one operation at a time. */
@@ -66,7 +62,6 @@ const checkOpen = computed({
     <SectionState :loading="query.isPending.value" :error="query.error.value" :rows="2" @retry="query.refetch()">
       <div class="divide-y divide-border">
         <HomeTaxTodo />
-        <HomeBankTodo :count="bank.length" />
         <HomeExpectedTodo v-for="item in expected" :key="item.id" :item="item" :title="props.home.expectedTitle(item)" />
         <template v-for="todo in todos" :key="`${todo.kind}:${todo.source_id}:${todo.date}`">
           <IncomeAskCard v-if="todo.kind === 'distribution' && todo.ask" :todo="todo" data-home-todo />

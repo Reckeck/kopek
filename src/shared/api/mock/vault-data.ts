@@ -204,9 +204,5 @@ export function mockVaultDoc(): VaultDoc {
     crypto_cursors: [],
     crypto_prices: [],
     crypto_wiped_at: [],
-    bank_inbox: [],
-    bank_push: { banks: [], review_notice: true },
-    bank_cards: [],
-    bank_sources: [],
   }
 }

@@ -41,12 +41,9 @@ export function useQuickAddSeries(handlers: {
 
   const undo = useMutation({
     // A purchase saved with its cashback line goes with it, as one action.
-    // One made from a bank notification puts the notification back, with the text the save deleted.
-    mutationFn: async (saved: { id: string; booked?: CashbackBooked; bank?: BankInboxEntry }) => {
+    mutationFn: async (saved: { id: string; booked?: CashbackBooked }) => {
       if (saved.booked) await call('undo_cashback_booking', { booked: saved.booked })
       else await call('delete_transaction', { id: saved.id })
-      if (saved.bank)
-        await call('reopen_bank_item', { input: { id: saved.bank.item.id, text: saved.bank.item.text, detach: false } })
     },
     onSuccess: invalidate,
     meta: { success: 'toast.undone', error: 'tx.deleteFailed' },
@@ -62,11 +59,11 @@ export function useQuickAddSeries(handlers: {
     mode = how
   }
 
-  function saved(tx: Transaction, booked?: CashbackBooked, bank?: BankInboxEntry) {
+  function saved(tx: Transaction, booked?: CashbackBooked) {
     if (linkTo.value) link.mutate([linkTo.value, txId(tx)])
     linkTo.value = mode === 'link' ? txId(tx) : ''
     const text = savedText(tx, categories.data.value, t)
-    const cancel = { label: t('actions.undo'), onClick: () => undo.mutate({ id: txId(tx), booked, bank }) }
+    const cancel = { label: t('actions.undo'), onClick: () => undo.mutate({ id: txId(tx), booked }) }
     if (mode === 'close') {
       notify.success(text, { action: cancel })
       handlers.close()

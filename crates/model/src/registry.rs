@@ -218,9 +218,6 @@ pub const LOCAL: &[&str] = &[
     // Agents paired on this device and the owner's switch (vault-cli E4): bound to this device.
     "agents",
     "agent_access",
-    // Notifications this phone saw and the banks switched on here (bank-push A4).
-    "bank_inbox",
-    "bank_push",
 ];
 
 /// Collections that synced credentials before they became local: entries of
@@ -519,9 +516,6 @@ pub static COLLECTIONS: &[Collection] = &[
     },
     records("asset_price_sources", &["asset_key"]),
     records("deposit_rate_sources", &["store_id"]),
-    // A card maps to one account: a new choice replaces the old one.
-    records("bank_cards", &["bank", "mask"]),
-    records("bank_sources", &["id"]),
     // The records and their keys; the sealed bytes stay on each device.
     records("attachments", ID),
     Collection {
@@ -582,6 +576,16 @@ pub static COLLECTIONS: &[Collection] = &[
 ];
 
 /// Whether the collection holds credentials (see [`Collection::secret`]).
+/// Collections that no longer exist. A peer on an older version may still send
+/// their records: they are dropped, never refused (`sync: unknown record`).
+const RETIRED: &[&str] = &["bank_inbox", "bank_push", "bank_cards", "bank_sources"];
+
+/// Whether a record key (`collection:key`) belongs to a retired collection.
+pub fn is_retired_key(key: &str) -> bool {
+    key.split_once(':')
+        .is_some_and(|(name, _)| RETIRED.contains(&name))
+}
+
 pub fn is_secret(name: &str) -> bool {
     LEGACY_SECRET.contains(&name) || find(name).is_some_and(|coll| coll.secret)
 }

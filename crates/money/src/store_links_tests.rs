@@ -155,7 +155,6 @@ const NEVER_BLOCKS: &[&str] = &[
     "emergency_fund",
     "valuations",
     "deposit_rate_sources",
-    "bank_cards",
     "attachments",
     "settings",
 ];
@@ -347,11 +346,6 @@ fn the_wallets_own_records_go_with_it_and_a_preference_is_cleared() {
         store_id: ID.into(),
         source_id: "src".into(),
     }];
-    doc.bank_cards = vec![kopek_model::BankCard {
-        bank: "demo".into(),
-        mask: "1111".into(),
-        store_id: ID.into(),
-    }];
     doc.settings.dashboard_widgets = vec![DashboardWidgetCfg {
         id: "w".into(),
         store_id: Some(ID.into()),
@@ -364,7 +358,6 @@ fn the_wallets_own_records_go_with_it_and_a_preference_is_cleared() {
     assert_eq!(doc.attachments[0].id, "theirs");
     assert_eq!(doc.attachment_keys.len(), 1);
     assert!(doc.deposit_rate_sources.is_empty());
-    assert!(doc.bank_cards.is_empty());
     assert_eq!(doc.settings.dashboard_widgets[0].store_id, None);
 }
 

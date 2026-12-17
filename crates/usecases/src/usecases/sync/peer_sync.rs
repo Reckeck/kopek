@@ -242,6 +242,7 @@ pub(crate) fn apply_batch_from(
     carry: bool,
     external: bool,
 ) -> Result<Option<AppliedBatch>> {
+    let incoming = &*crate::sync::manifest_view::without_retired(incoming);
     crate::sync::manifest_view::check_incoming(incoming)?;
     vault.sync_check_level(incoming)?;
     track_changes(vault)?;

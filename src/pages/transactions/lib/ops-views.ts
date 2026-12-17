@@ -1,16 +1,15 @@
 /**
- * The views of «Операции» (owner, 27.11, Q33/Q49: fewer nested pages): the list, what the bank's notifications brought,
- * the spending calendar, the bonuses, the taxes paid, the conversion report and the crypto module's operations — some
+ * The views of «Операции» (owner, 27.11, Q33/Q49: fewer nested pages): the list, the spending calendar, the bonuses, the taxes paid,
+ * the conversion report and the crypto module's operations — some
  * once pages of their own (`/money/operations/calendar`, `/money/operations/bonuses`, `/money/operations/crypto`), now
  * `?view=` of the one page. A view of a hidden area (the advanced level, the crypto module) is not offered.
  */
-export const OPS_VIEWS = ['list', 'bank', 'calendar', 'bonuses', 'taxes', 'conversion', 'crypto'] as const
+export const OPS_VIEWS = ['list', 'calendar', 'bonuses', 'taxes', 'conversion', 'crypto'] as const
 
 export type OpsView = (typeof OPS_VIEWS)[number]
 
 /**
- * Whether a view shows: the bonuses and the taxes are the advanced level's, the bank one a phone's that reads bank
- * notifications, the conversion one the vault's with a price in another currency, the crypto one the module's.
+ * Whether a view shows: the bonuses and the taxes are the advanced level's, the conversion one the vault's with a price in another currency, the crypto one the module's.
  */
 export type OpsViewShown = (view: OpsView) => boolean
 

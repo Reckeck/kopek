@@ -129,7 +129,7 @@ pub fn diff_wanted(
     keeps_fx: &impl Fn(&str) -> bool,
 ) -> (Vec<String>, Vec<String>) {
     let (mut request, send) = super::manifest::diff(mine, theirs);
-    request.retain(|key| wants_cache_key(key, keeps_fx));
+    request.retain(|key| !kopek_model::is_retired_key(key) && wants_cache_key(key, keeps_fx));
     (request, send)
 }
 
@@ -149,6 +149,24 @@ pub fn records_for(
         .filter(|key| !(withhold && is_crypto_key(key)))
         .map(|key| (key.clone(), record_state(doc, records, key)))
         .collect()
+}
+
+/// `incoming` without the records of retired collections, which an older peer
+/// may still send: they are dropped before the check and the merge.
+pub fn without_retired(
+    incoming: &BTreeMap<String, RecordState>,
+) -> std::borrow::Cow<'_, BTreeMap<String, RecordState>> {
+    if incoming.keys().any(|key| kopek_model::is_retired_key(key)) {
+        std::borrow::Cow::Owned(
+            incoming
+                .iter()
+                .filter(|(key, _)| !kopek_model::is_retired_key(key))
+                .map(|(key, state)| (key.clone(), state.clone()))
+                .collect(),
+        )
+    } else {
+        std::borrow::Cow::Borrowed(incoming)
+    }
 }
 
 /// Refuse records filed under a key they do not carry, or under a

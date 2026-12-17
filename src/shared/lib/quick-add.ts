@@ -67,8 +67,6 @@ export interface QuickAddRequest {
   receipt?: ReceiptAmount | null
   /** «Что купили» of a payment being edited or repeated (purchase-items W1.6). */
   items?: PurchaseItem[]
-  /** The bank notification this operation is made from: the save closes it in «Из банка». */
-  bank?: BankInboxEntry
 }
 
 /** The request of the current opening; the dialog clears it on close. */
