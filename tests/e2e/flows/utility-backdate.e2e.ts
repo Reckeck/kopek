@@ -18,8 +18,8 @@ test('past months of a meter are booked in their months at their tariff, skipped
     itemId: string
     months: string[]
   }>(`${CALL}
-    const { billPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
-    const bill = billPeriodOf(new Date())
+    const { currentPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
+    const bill = currentPeriodOf(new Date())
     const stores = await call('list_stores')
     const property = stores.find((entry) => entry.kind === 'property' && !entry.parent_id)
     const wallet = stores.find((entry) => entry.kind !== 'property' && !entry.archived)
@@ -91,8 +91,8 @@ test('paying last month on screen today marks last month paid in the past-months
     itemId: string
     month: string
   }>(`${CALL}
-    const { billPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
-    const month = shiftPeriod(billPeriodOf(new Date()), -1)
+    const { previousPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
+    const month = shiftPeriod(previousPeriodOf(new Date()), -1)
     const stores = await call('list_stores')
     const property = stores.find((entry) => entry.kind === 'property' && !entry.parent_id)
     const wallet = stores.find((entry) => entry.kind !== 'property' && !entry.archived)

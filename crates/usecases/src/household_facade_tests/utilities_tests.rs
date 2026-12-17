@@ -460,6 +460,95 @@ fn the_bill_estimates_an_unread_meter_and_compares_with_its_average() {
 }
 
 #[test]
+fn the_rent_is_a_line_of_the_bill_but_not_of_its_average() {
+    let (_dir, mut vault) = empty_vault();
+    let (flat, meter, _internet, card) = flat_with_bills(&mut vault);
+    crate::usecases::household::utilities::add_meter_reading(
+        &mut vault,
+        &meter.id,
+        amount("1000"),
+        "2026-01",
+        None,
+        None,
+    )
+    .unwrap();
+    let rent = crate::usecases::household::utilities::create_utility_item(
+        &mut vault,
+        UtilityDraft {
+            name: "Rent".into(),
+            active: true,
+            kind: UtilityKind::Housing {
+                amount: amount("40000"),
+                deposit: None,
+                due_day: 5,
+                automation_id: None,
+                contract_from: None,
+                contract_to: None,
+                remind_days: 30,
+                contact_id: None,
+                deposit_settled: false,
+            },
+            currency: "rub".into(),
+            property_id: flat.clone(),
+            store_id: Some(card.clone()),
+            category: "rent_mortgage".into(),
+        },
+    )
+    .unwrap();
+    let pay = |vault: &mut Session, period: &str, lines: Vec<PayUtilityLine>| {
+        crate::usecases::household::utilities::pay_utility_bill(
+            vault,
+            PayUtilityBillInput {
+                property_id: flat.clone(),
+                period: period.into(),
+                store_id: card.clone(),
+                timestamp: Some(format!("{period}-10T12:00:00Z")),
+                lines,
+            },
+            "UTC",
+        )
+        .unwrap()
+    };
+    let line = |item: &UtilityItem, value: &str, reading: Option<&str>| PayUtilityLine {
+        item_id: item.id.clone(),
+        amount: amount(value),
+        reading: reading.map(amount),
+        reading_day: None,
+        zone_readings: Vec::new(),
+        move_split: None,
+    };
+    for (reading, period) in [("1100", "2026-02"), ("1200", "2026-03")] {
+        pay(&mut vault, period, vec![line(&meter, "500", Some(reading))]);
+    }
+    let bill = utility_bill(&vault.books(), &flat, "2026-04", "UTC", now_secs()).unwrap();
+    let rent_line = bill
+        .lines
+        .iter()
+        .find(|row| row.item.id == rent.id)
+        .expect("the rent is a line of the bill");
+    assert_eq!(rent_line.amount, Some(amount("40000")));
+    assert_eq!(bill.total, amount("41200"));
+    // Rent paid in February and March must not move the average of the utilities.
+    pay(&mut vault, "2026-02", vec![line(&rent, "40000", None)]);
+    let bill = utility_bill(&vault.books(), &flat, "2026-04", "UTC", now_secs()).unwrap();
+    assert_eq!(bill.average, Some(amount("500")));
+    assert_eq!(bill.delta_pct, Some(amount("140")));
+    let paid = pay(&mut vault, "2026-04", vec![line(&rent, "40000", None)]);
+    assert_eq!(paid.len(), 1);
+    assert_eq!(
+        paid[0].meta().utility_item_id.as_deref(),
+        Some(rent.id.as_str())
+    );
+    let after = utility_bill(&vault.books(), &flat, "2026-04", "UTC", now_secs()).unwrap();
+    let rent_line = after
+        .lines
+        .iter()
+        .find(|row| row.item.id == rent.id)
+        .unwrap();
+    assert_eq!(rent_line.paid, amount("40000"));
+}
+
+#[test]
 fn a_whole_bill_is_paid_at_once_and_linked_to_its_items() {
     let (_dir, mut vault) = empty_vault();
     let (flat, meter, internet, card) = flat_with_bills(&mut vault);

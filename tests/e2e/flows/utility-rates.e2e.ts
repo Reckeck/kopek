@@ -11,8 +11,8 @@ test('a tariff changed from the next bill keeps the booked months at the old tar
     itemId: string
     bill: string
   }>(`${CALL}
-    const { billPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
-    const bill = billPeriodOf(new Date())
+    const { previousPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
+    const bill = previousPeriodOf(new Date())
     const property = (await call('list_stores')).find((entry) => entry.kind === 'property' && !entry.parent_id)
     const item = await call('create_utility_item', { input: {
       name: 'Q93 свет', active: true, kind: { metered: { unit: 'кВт·ч', tariff: '6', formula: null, zones: [] } },

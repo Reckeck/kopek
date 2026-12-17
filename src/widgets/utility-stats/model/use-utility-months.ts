@@ -3,7 +3,7 @@ import { useQueries, useQuery } from '@tanstack/vue-query'
 
 import { useConversions } from '@/entities/currency'
 import { call } from '@/shared/api/ipc'
-import { billPeriodOf } from '@/shared/lib/utility-period'
+import { currentPeriodOf } from '@/shared/lib/utility-period'
 
 import { type ItemSeries, averageOf, monthBars, monthsUpTo } from '../lib/utility-months'
 
@@ -43,7 +43,7 @@ export function useUtilityMonths(propertyId: MaybeRefOrGetter<string | undefined
       ]
     }),
   )
-  const periods = monthsUpTo(billPeriodOf(new Date()), count)
+  const periods = monthsUpTo(currentPeriodOf(new Date()), count)
   const bars = computed(() => monthBars(series.value, periods))
   const average = computed(() => averageOf(bars.value))
   const pending = computed(() => items.isPending.value || trends.value.some((trend) => trend.isPending))

@@ -188,11 +188,14 @@ export function seedUtilityDemo(propertyId: string) {
   }
 }
 
-/** `UtilityBill`'s totals, like `utility_bill` in Rust: the amounts and the unread
- * meters' estimates, without the rent, which is paid on its own day; the six months' average. */
+/** `UtilityBill`'s totals, like `utility_bill` in Rust: the amounts and the unread meters' estimates of every line,
+ * the rent included; the six months' average and the change compare the utilities only. */
 export function billTotals(lines: UtilityBillLine[], period: string) {
   const counted = lines.filter((line) => !('housing' in line.item.kind))
-  const total = counted.reduce((sum, line) => sum + Number(line.amount ?? line.estimate ?? 0), 0)
+  const amountOf = (rows: UtilityBillLine[]) =>
+    rows.reduce((sum, line) => sum + Number(line.amount ?? line.estimate ?? 0), 0)
+  const total = amountOf(lines)
+  const utilitiesTotal = amountOf(counted)
   const unread = counted.filter((line) => 'metered' in line.item.kind && line.amount === null).length
   const byMonth = new Map<string, number>()
   for (const line of counted)
@@ -209,7 +212,7 @@ export function billTotals(lines: UtilityBillLine[], period: string) {
     estimated: unread > 0,
     unread,
     average: average === null ? null : money(average),
-    delta_pct: average && total ? String(Math.round(((total - average) / average) * 100)) : null,
+    delta_pct: average && utilitiesTotal ? String(Math.round(((utilitiesTotal - average) / average) * 100)) : null,
   }
 }
 

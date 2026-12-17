@@ -10,7 +10,7 @@ test('a utility bill paid from a wallet shows in the property operations and in 
 }) => {
   await app.unlock({ locale: 'ru' })
   const { propertyId, walletId } = await app.page.eval<{ propertyId: string; walletId: string }>(`${CALL}
-    const { billPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
+    const { previousPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
     const stores = await call('list_stores')
     const property = stores.find((entry) => entry.kind === 'property' && !entry.parent_id)
     const wallet = stores.find((entry) => entry.kind !== 'property' && !entry.archived && !entry.parent_id)
@@ -18,7 +18,7 @@ test('a utility bill paid from a wallet shows in the property operations and in 
       name: 'U1 вода', active: true, kind: { static: { amount: '42' } },
       currency: 'usd', property_id: property.id, store_id: null, category: 'utilities',
     } })
-    await call('pay_utility_bill', { input: { property_id: property.id, period: shiftPeriod(billPeriodOf(new Date()), -1),
+    await call('pay_utility_bill', { input: { property_id: property.id, period: shiftPeriod(previousPeriodOf(new Date()), -1),
       store_id: wallet.id, timestamp: null,
       lines: [{ item_id: item.id, amount: '42', reading: null, reading_day: null, zone_readings: [] }] } })
     ${REFRESH}

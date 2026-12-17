@@ -105,7 +105,7 @@ export function planUtilities(
       const property = ctx.stores.find((store) => store.id === propertyId)
       const payDay = property?.property?.utilities_pay_day ?? null
       const lines: UtilityBillLine[] = utilities
-        .filter((item) => item.active && item.property_id === propertyId && !('housing' in item.kind))
+        .filter((item) => item.active && item.property_id === propertyId)
         .map((item) => {
           const zones = 'metered' in item.kind ? item.kind.metered.zones : []
           const parts = (zones.length ? zones : [null]).map((zone) => monthReadings(item.id, period, zone))

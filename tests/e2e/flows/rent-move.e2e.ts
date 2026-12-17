@@ -110,9 +110,9 @@ test('a move can be typed by hand and is taken back by the undo', async ({ app }
   expect(await app.page.eval<number>(`${CALL} return (await call('list_utility_items')).length`)).toBe(before)
 })
 
-test("the month's bill leaves the rent out; the card shows where the room moved from", async ({ app }) => {
+test("the month's bill lists the moved rent; the card shows where the room moved from", async ({ app }) => {
   await app.unlock({ locale: 'ru' })
-  const BILL_MONTH = `(await import('/src/shared/lib/utility-period.ts')).billPeriodOf(new Date())`
+  const BILL_MONTH = `(await import('/src/shared/lib/utility-period.ts')).previousPeriodOf(new Date())`
   const { propertyId, month } = await app.page.eval<{ propertyId: string; month: string }>(`${prepare(BILL_MONTH)}
     await call('move_rent', { input: { item_id: item.id, move_date: period + '-11', new_name: 'Номер 404', amount: '25000', due_day: 1,
       deposit: '18000', contract_to: null, credit: null, credit_formula: null } })
@@ -121,10 +121,10 @@ test("the month's bill leaves the rent out; the card shows where the room moved 
   await app.at(`/stores/${propertyId}`, { width: 1280, theme: 'dark' })
   await app.waitFor(`return document.querySelector('[data-rent-moved-from]') !== null`, 'the moved-from line')
   expect(await app.text('[data-rent-moved-from]')).toContain('Переезд из «Номер 101»')
-  const rentRows = await app.page.eval<number>(`${CALL}
+  const rentRows = await app.page.eval<string[]>(`${CALL}
     const bill = await call('get_utility_bill', { propertyId: ${JSON.stringify(propertyId)}, period: ${JSON.stringify(month)} })
-    return bill.lines.filter((line) => 'housing' in line.item.kind).length`)
-  expect(rentRows).toBe(0)
+    return bill.lines.filter((line) => 'housing' in line.item.kind).map((line) => line.item.name)`)
+  expect(rentRows).toContain('Номер 404')
 })
 
 test("the new room's contract runs to the old one's end by default", async ({ app }) => {

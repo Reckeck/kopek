@@ -385,7 +385,7 @@ fn a_bill_payment_gets_the_property_company() {
 }
 
 #[test]
-fn the_month_bill_leaves_the_rent_out() {
+fn the_month_bill_lists_the_rent_with_the_other_items() {
     let (_dir, mut vault) = empty_vault();
     let flat = flat(&mut vault);
     let rent = utility(&mut vault, &flat.id, "Rent", rent_kind(None));
@@ -398,7 +398,7 @@ fn the_month_bill_leaves_the_rent_out() {
         },
     );
     let bill = utility_bill(&vault.books(), &flat.id, "2026-10", "UTC", 0).unwrap();
-    assert!(bill.lines.iter().all(|line| line.item.id != rent.id));
-    assert_eq!(bill.lines.len(), 2);
-    assert!(bill.total < amount("18000"));
+    assert!(bill.lines.iter().any(|line| line.item.id == rent.id));
+    assert_eq!(bill.lines.len(), 3);
+    assert!(bill.total >= amount("18000"));
 }
