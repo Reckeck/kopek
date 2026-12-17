@@ -10,7 +10,7 @@
   "newAccount.kinds.deposit.title": "Deposit or savings",
   "newAccount.kinds.deposit.form": "Deposit or savings",
   "newAccount.kinds.exchange.title": "Exchange",
-  "newAccount.kinds.exchange.hint": "Bybit · Binance and OKX soon",
+  "newAccount.kinds.exchange.hint": "Bybit, a read-only key",
   "newAccount.kinds.exchange.form": "Exchange",
   "newAccount.kinds.address.title": "Address on a network",
   "newAccount.kinds.address.hint": "read only, no keys",

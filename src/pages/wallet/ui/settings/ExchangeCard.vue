@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { RefreshCw } from 'lucide-vue-next'
 
 import { ExchangeKeyDialog, useExchangeActions, useExchangeConnection } from '@/features/exchange-key'
@@ -24,12 +24,25 @@ import SettingsRow from './SettingsRow.vue'
 const props = defineProps<{ storeId: string }>()
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const crypto = useCryptoModule()
 const storeId = computed(() => props.storeId)
 const connection = useExchangeConnection(storeId)
 const { syncNow, disconnect } = useExchangeActions(storeId)
 const keyOpen = ref(false)
 const disconnectOpen = ref(false)
+
+// «Новый счёт › Биржа» lands here on `connect=1`: the key dialog opens once, the address is left clean.
+watch(
+  [() => route.query.connect, () => crypto.reachable.value, () => connection.loading.value],
+  ([connect, reachable, loading]) => {
+    if (connect !== '1' || !reachable || loading) return
+    if (!connection.connected.value) keyOpen.value = true
+    const { connect: _dropped, ...rest } = route.query
+    void router.replace({ query: rest })
+  },
+  { immediate: true },
+)
 
 const raise = () => void router.push({ name: 'settings', query: { section: 'modules', raise: '1' } })
 const confirmDisconnect = () => disconnect.mutate(undefined, { onSuccess: () => (disconnectOpen.value = false) })

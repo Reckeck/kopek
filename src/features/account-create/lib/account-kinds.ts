@@ -1,4 +1,5 @@
 import type { Component } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 import { Banknote, CreditCard, Gift, House, KeyRound, Landmark, Link2, Vault } from 'lucide-vue-next'
 
 import type { AreaId } from '@/shared/lib/areas'
@@ -12,20 +13,25 @@ export interface NewAccountKindInfo {
   /** The board's section: Деньги, Крипто, Имущество и долги. */
   group: 'money' | 'crypto' | 'assets'
   icon: Component
-  /** The store kind it creates; none — the kind has a flow of its own, not built yet. */
+  /** The store kind it creates; none — the kind creates no store here, it opens `to`. */
   kind: StoreKind | null
+  /** Where a kind with a flow of its own goes: the page that hosts its dialog. */
+  to?: RouteLocationRaw
   /** What the money is for at first («Группа»); none — the kind decides the group itself. */
   purpose: Purpose | null
   /** Whether the shared form asks «Сколько там сейчас»: not for property; a programme and a loan have forms of their own. */
   opening: boolean
 }
 
+/** An address is connected in Settings › «Источники данных», where its dialog opens on `connect=address`. */
+const ADDRESS_FLOW: RouteLocationRaw = { name: 'settings', query: { section: 'sources', connect: 'address' } }
+
 export const NEW_ACCOUNT_KINDS: readonly NewAccountKindInfo[] = [
   { id: 'card', group: 'money', icon: CreditCard, kind: 'bank', purpose: 'everyday', opening: true },
   { id: 'cash', group: 'money', icon: Banknote, kind: 'cash', purpose: 'everyday', opening: true },
   { id: 'deposit', group: 'money', icon: Vault, kind: 'bank', purpose: 'savings', opening: true },
-  { id: 'exchange', group: 'crypto', icon: KeyRound, kind: null, purpose: null, opening: false },
-  { id: 'address', group: 'crypto', icon: Link2, kind: null, purpose: null, opening: false },
+  { id: 'exchange', group: 'crypto', icon: KeyRound, kind: 'exchange', purpose: 'investment', opening: false },
+  { id: 'address', group: 'crypto', icon: Link2, kind: null, to: ADDRESS_FLOW, purpose: null, opening: false },
   { id: 'property', group: 'assets', icon: House, kind: 'property', purpose: null, opening: false },
   { id: 'loyalty', group: 'assets', icon: Gift, kind: 'loyalty', purpose: null, opening: false },
   { id: 'loan', group: 'assets', icon: Landmark, kind: 'liability', purpose: null, opening: false },
