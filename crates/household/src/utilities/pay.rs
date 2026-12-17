@@ -157,6 +157,7 @@ pub fn plan_pay_utility_bill(
                 now,
             )
         {
+            let reading = reading.reading;
             stored.retain(|known| known.id != reading.id);
             stored.push(reading.clone());
             plan.readings.push(reading);

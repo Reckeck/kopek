@@ -27,6 +27,14 @@ pub(super) struct DerivedMonth<'month> {
     pub day: Option<u8>,
 }
 
+/// A derived reading with what it rests on.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct Derived {
+    pub reading: MeterReading,
+    pub previous: Amount,
+    pub used: Amount,
+}
+
 /// The reading of `month` for a one-zone meter, counted from the last reading before the month in
 /// `stored`. Writes nothing.
 pub(super) fn derive_reading(
@@ -36,7 +44,7 @@ pub(super) fn derive_reading(
     month: DerivedMonth<'_>,
     name: ReadingNamer<'_>,
     now: &str,
-) -> std::result::Result<MeterReading, FromSumIssue> {
+) -> std::result::Result<Derived, FromSumIssue> {
     let first = calendar::parse_month(month.period).ok_or_else(|| {
         FromSumIssue::Reading(format!("month {}: expected YYYY-MM", month.period))
     })?;
@@ -68,7 +76,11 @@ pub(super) fn derive_reading(
     )
     .map_err(|error| FromSumIssue::Reading(error.to_string()))?;
     reading.source = ReadingSource::FromSum;
-    Ok(reading)
+    Ok(Derived {
+        reading,
+        previous: previous.value,
+        used,
+    })
 }
 
 /// Whether `stored` holds a typed reading of the one-zone meter in `period`.
@@ -80,13 +92,15 @@ pub(super) fn has_typed_in(stored: &[MeterReading], item_id: &str, period: &str)
 
 /// The derived readings of one-zone meter `item_id` that follow from `period`'s paid sum: that
 /// month's and each later derived one chained on it, up to the next typed reading. Each month uses
-/// what was paid in it and its operation's `utility_formula`, else the item's formula. The result
+/// what was paid in it and its operation's `utility_formula`, else the item's formula. `formula_now`
+/// stands in for `period`'s operation formula (`Some(None)` = none) before it is stored. The result
 /// replaces the stored ones (same ids); nothing is written.
 pub fn plan_rederive_from(
     books: &Books<'_>,
     item_id: &str,
     period: &str,
     zone: &str,
+    formula_now: Option<Option<&str>>,
     name: ReadingNamer<'_>,
     now: &str,
 ) -> Result<Vec<MeterReading>> {
@@ -132,7 +146,10 @@ pub fn plan_rederive_from(
             }
             break;
         };
-        let formula = operation_formula(payments.get(month));
+        let formula = match formula_now {
+            Some(set) if month == period => set.map(str::to_string),
+            _ => operation_formula(payments.get(month)),
+        };
         let day = readings
             .iter()
             .find(|reading| reading.period == *month && reading.source == ReadingSource::FromSum)
@@ -150,7 +167,8 @@ pub fn plan_rederive_from(
             name,
             now,
         )
-        .map_err(|issue| Error::InvalidInput(format!("{month}: {}", issue.text())))?;
+        .map_err(|issue| Error::InvalidInput(format!("{month}: {}", issue.text())))?
+        .reading;
         working.push(reading.clone());
         out.push(reading);
     }
@@ -158,7 +176,9 @@ pub fn plan_rederive_from(
 }
 
 /// The formula of the month's payments: the first one that carries its own.
-fn operation_formula(payments: Option<&Vec<kopek_model::Transaction>>) -> Option<String> {
+pub(super) fn operation_formula(
+    payments: Option<&Vec<kopek_model::Transaction>>,
+) -> Option<String> {
     payments?
         .iter()
         .filter_map(|payment| payment.meta().utility_formula.as_deref())

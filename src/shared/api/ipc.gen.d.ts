@@ -1007,6 +1007,26 @@ type BackdateUtilityRow = {
  */
 period: string, reading: Amount | null, zone_readings: Array<ZoneReadingInput>, amount: Amount | null, };
 
+type BackfillPlan = { rows: Array<BackfillRow>, 
+/**
+ * The meter has no reading and none was given: ask for one starting reading.
+ */
+needs_start: boolean, };
+
+/**
+ * One past month: what was paid and the reading that would be derived, or why not.
+ */
+type BackfillRow = { period: string, paid: Amount, consumption: Amount | null, reading: Amount | null, issue: FromSumIssue | null, };
+
+/**
+ * The one reading a meter with none starts from.
+ */
+type BackfillStart = { 
+/**
+ * `YYYY-MM`.
+ */
+period: string, value: Amount, };
+
 /**
  * The bank details of «Мои реквизиты».
  */
@@ -5660,6 +5680,19 @@ max_miss_pct: Amount, matches: boolean, };
 type FormulaIssue = { position: number, text_ru: string, text_en: string, };
 
 /**
+ * A paid month's sum against what the formula gives for its consumption.
+ */
+type FormulaMismatch = { 
+/**
+ * `paid − formula_amount`.
+ */
+amount: Amount, 
+/**
+ * `amount` to the formula's amount, %, one decimal.
+ */
+pct: Amount, };
+
+/**
  * One zone's readings for a formula preview.
  */
 type FormulaZoneReading = { 
@@ -5672,6 +5705,11 @@ zone: string | null, previous: Amount, current: Amount, };
  * How often a contribution or a withdrawal repeats, counted from its start month.
  */
 type Freq = "monthly" | "quarterly" | "yearly";
+
+/**
+ * Why a reading cannot be derived from a sum.
+ */
+type FromSumIssue = { "kind": "not_metered" } | { "kind": "zones" } | { "kind": "no_previous" } | { "kind": "not_increasing" } | { "kind": "above_at_zero" } | { "kind": "unreachable" } | { "kind": "formula", "issue": FormulaIssue } | { "kind": "reading", "issue": string };
 
 /**
  * `amount > 0` earmarks from the free balance, `< 0` releases.
@@ -13552,6 +13590,11 @@ move_split?: MoveSplitInput, };
 
 type UtilityFormulaPreview = { amount: Amount | null, consumption: Amount | null, issue: FormulaIssue | null, };
 
+/**
+ * What a typed reading would give for `amount` in `period`, for the live hint.
+ */
+type UtilityFromSumPreview = { previous: Amount | null, consumption: Amount | null, reading: Amount | null, issue: FromSumIssue | null, };
+
 type UtilityInput = { name: string, active: boolean, kind: UtilityKind, currency: string, 
 /**
  * The property the bill belongs to.
@@ -13666,6 +13709,43 @@ zones: Array<ZoneMonth>,
  * same zone by date (after a sync). Computed, never stored.
  */
 out_of_order: Array<string>, };
+
+/**
+ * The meter of an item in a month.
+ */
+type UtilityMonthMeter = { item_id: string, 
+/**
+ * `YYYY-MM`.
+ */
+period: string, unit: string, tariff: Amount, 
+/**
+ * A multi-rate meter: its readings are per zone and none is derived.
+ */
+multi_zone: boolean, previous: Amount | null, reading: Amount | null, consumption: Amount | null, 
+/**
+ * `None` = no reading in the month.
+ */
+source?: ReadingSource, 
+/**
+ * The formula in force; `None` = tariff × used.
+ */
+formula_text: string | null, 
+/**
+ * The operation's own formula, when one of the month's payments has it.
+ */
+operation_formula: string | null, 
+/**
+ * What the month's payments of the item sum to, in the item's currency.
+ */
+paid: Amount, tx_ids: Array<string>, 
+/**
+ * What the formula gives for the consumption; only when it rests on typed readings.
+ */
+formula_amount: Amount | null, mismatch: FormulaMismatch | null, 
+/**
+ * The month is paid, has no reading and none could be derived: why.
+ */
+from_sum_issue: FromSumIssue | null, };
 
 /**
  * A payment the form opens with, for one month of one item.

@@ -28,6 +28,7 @@ mod utilities_tests;
 mod utility_backdate_tests;
 mod utility_formula_audit_tests;
 mod utility_from_sum_tests;
+mod utility_meter_tests;
 mod utility_move_tests;
 mod utility_paid_period_tests;
 mod utility_rates_tests;

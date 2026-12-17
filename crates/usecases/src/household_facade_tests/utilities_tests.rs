@@ -517,6 +517,7 @@ fn the_rent_is_a_line_of_the_bill_but_not_of_its_average() {
         reading_day: None,
         zone_readings: Vec::new(),
         move_split: None,
+        formula: None,
     };
     for (reading, period) in [("1100", "2026-02"), ("1200", "2026-03")] {
         pay(&mut vault, period, vec![line(&meter, "500", Some(reading))]);

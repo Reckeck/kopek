@@ -10,8 +10,9 @@ use kopek_base::calendar::now_secs;
 use kopek_household::loyalty::{CashbackReport, cashback_since_period_start};
 use kopek_household::utilities as utility_reads;
 use kopek_household::utilities::{
-    BackdateUtilityInput, BackdateUtilityResult, FormulaAudit, PayUtilityBillInput,
-    PropertySummary, UtilityBill, UtilityPaymentDraft, UtilityTrend,
+    BackdateUtilityInput, BackdateUtilityResult, BackfillPlan, BackfillStart, FormulaAudit,
+    PayUtilityBillInput, PropertySummary, UtilityBill, UtilityFromSumPreview, UtilityMonthMeter,
+    UtilityPaymentDraft, UtilityTrend,
 };
 use kopek_model::StoreId;
 use kopek_model::Transaction;
@@ -44,7 +45,7 @@ use kopek_usecases::ipc_contract::{
     UtilityInput,
 };
 use kopek_usecases::service::Session;
-use kopek_usecases::usecases::household::{loyalty, utilities};
+use kopek_usecases::usecases::household::{loyalty, utilities, utility_meter};
 use kopek_usecases::usecases::money::interest;
 use kopek_usecases::usecases::money::rebase;
 use kopek_usecases::usecases::planning::{
@@ -932,14 +933,16 @@ pub async fn add_meter_reading(
     state: State<'_, AppState>,
 ) -> Result<MeterReading, IpcError> {
     with_vault_mut(&state, |vault| {
-        utilities::add_meter_reading(
+        let reading = utilities::add_meter_reading(
             vault,
             &input.item_id,
             input.value,
             &input.period,
             input.day,
             input.zone.as_deref(),
-        )
+        )?;
+        utility_meter::rederive_after_reading(vault, &input.item_id, &reading.period, CHAIN_ZONE);
+        Ok(reading)
     })
 }
 
@@ -949,7 +952,15 @@ pub async fn update_meter_reading(
     state: State<'_, AppState>,
 ) -> Result<MeterReading, IpcError> {
     with_vault_mut(&state, |vault| {
-        utilities::update_meter_reading(vault, &input.id, input.value, &input.period, input.day)
+        let reading = utilities::update_meter_reading(
+            vault,
+            &input.id,
+            input.value,
+            &input.period,
+            input.day,
+        )?;
+        utility_meter::rederive_after_reading(vault, &reading.item_id, &reading.period, CHAIN_ZONE);
+        Ok(reading)
     })
 }
 
@@ -1043,6 +1054,100 @@ pub async fn utility_formula_audit(
     let zone = zone.unwrap_or_else(|| current_zone(&app));
     with_vault(&state, |vault| {
         utilities::utility_formula_audit(vault, &item_id, &zone)
+    })
+}
+
+/// The zone the derived chain is counted in after a typed reading: payments carry their month
+/// (`meta.period`), so the zone only matters for payments from before periods.
+const CHAIN_ZONE: &str = "UTC";
+
+/// One meter in one month: readings, how they were obtained, the formula in force, what was paid.
+#[tauri::command]
+pub async fn utility_month_meter(
+    item_id: String,
+    period: String,
+    zone: Option<String>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<UtilityMonthMeter, IpcError> {
+    let zone = zone.unwrap_or_else(|| current_zone(&app));
+    with_vault(&state, |vault| {
+        utility_meter::month_meter(vault, &item_id, &period, &zone)
+    })
+}
+
+/// The meter behind a utility payment; none when it is not a payment of a meter.
+#[tauri::command]
+pub async fn utility_tx_meter(
+    tx_id: String,
+    zone: Option<String>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Option<UtilityMonthMeter>, IpcError> {
+    let zone = zone.unwrap_or_else(|| current_zone(&app));
+    with_vault(&state, |vault| {
+        utility_meter::tx_meter(vault, &tx_id, &zone)
+    })
+}
+
+/// The consumption and reading a paid sum would give in a month; nothing is written.
+#[tauri::command]
+pub async fn preview_utility_from_sum(
+    item_id: String,
+    period: String,
+    amount: Amount,
+    formula: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<UtilityFromSumPreview, IpcError> {
+    with_vault(&state, |vault| {
+        utility_meter::preview_from_sum_hint(vault, &item_id, &period, amount, formula.as_deref())
+    })
+}
+
+/// Set (or reset, with none) the formula of the month's payments of a meter and count its
+/// derived readings again; an unpaid month is refused.
+#[tauri::command]
+pub async fn set_utility_month_formula(
+    item_id: String,
+    period: String,
+    formula: Option<String>,
+    zone: Option<String>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<UtilityMonthMeter, IpcError> {
+    let zone = zone.unwrap_or_else(|| current_zone(&app));
+    with_vault_mut(&state, |vault| {
+        utility_meter::set_month_formula(vault, &item_id, &period, formula.as_deref(), &zone)
+    })
+}
+
+/// The readings the paid months without one would get; nothing is written.
+#[tauri::command]
+pub async fn plan_utility_backfill(
+    item_id: String,
+    start: Option<BackfillStart>,
+    zone: Option<String>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<BackfillPlan, IpcError> {
+    let zone = zone.unwrap_or_else(|| current_zone(&app));
+    with_vault(&state, |vault| {
+        utility_meter::plan_utility_backfill(vault, &item_id, start.as_ref(), &zone)
+    })
+}
+
+/// Write the readings of the backfill plan as derived ones, in one commit.
+#[tauri::command]
+pub async fn apply_utility_backfill(
+    item_id: String,
+    start: Option<BackfillStart>,
+    zone: Option<String>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<BackfillPlan, IpcError> {
+    let zone = zone.unwrap_or_else(|| current_zone(&app));
+    with_vault_mut(&state, |vault| {
+        utility_meter::apply_utility_backfill(vault, &item_id, start.as_ref(), &zone)
     })
 }
 
@@ -1144,4 +1249,4 @@ pub async fn get_utility_payment_draft(
     })
 }
 
-ipc_commands!(planning_commands, PLANNING_NAMES, commands::planning: [list_automations, create_automation, update_automation, delete_automation, run_automation, simulate_automations, list_automation_runs, retry_automation_run, skip_automation_run, confirm_estimated_amount, detach_automation, list_budgets, create_budget, update_budget, delete_budget, get_budget_status, get_daily_budget, preview_month_plan, apply_month_plan, get_month_summary, resolve_period_rule, preview_spread, preview_period_change, preview_distribution_rule, confirm_distribution, list_operation_templates, create_operation_template, update_operation_template, archive_operation_template, delete_operation_template, create_transaction_from_template, list_goals, create_goal, update_goal, delete_goal, restore_goal, get_goal_progress, get_goal_calendar, goal_from_scenario, list_savings, emergency_fund_get, emergency_fund_set, emergency_fund_toggle, list_reminders, create_reminder, update_reminder, delete_reminder, set_reminder_done, finish_reminder_series, snooze_reminder, list_price_alerts, create_price_alert, update_price_alert, delete_price_alert, get_upcoming, list_my_automations, set_my_automation_active, get_automation_card, preview_automation_dates, list_automation_journal, set_loyalty_info, create_loyalty_program, adjust_points, get_cashback_report, set_deposit_terms, check_interest, get_deposit_report, get_interest_tax, list_utility_items, create_utility_item, update_utility_item, delete_utility_item, add_meter_reading, delete_meter_reading, update_meter_reading, get_utility_bill, pay_utility_bill, backdate_utility, undo_utility_backdate, preview_utility_formula, get_meter_trend, utility_formula_audit, get_property_summary, get_utility_payment_draft, get_rent_unlinked_payments, relink_rent_payments, preview_rent_move, move_rent, undo_rent_move]);
+ipc_commands!(planning_commands, PLANNING_NAMES, commands::planning: [list_automations, create_automation, update_automation, delete_automation, run_automation, simulate_automations, list_automation_runs, retry_automation_run, skip_automation_run, confirm_estimated_amount, detach_automation, list_budgets, create_budget, update_budget, delete_budget, get_budget_status, get_daily_budget, preview_month_plan, apply_month_plan, get_month_summary, resolve_period_rule, preview_spread, preview_period_change, preview_distribution_rule, confirm_distribution, list_operation_templates, create_operation_template, update_operation_template, archive_operation_template, delete_operation_template, create_transaction_from_template, list_goals, create_goal, update_goal, delete_goal, restore_goal, get_goal_progress, get_goal_calendar, goal_from_scenario, list_savings, emergency_fund_get, emergency_fund_set, emergency_fund_toggle, list_reminders, create_reminder, update_reminder, delete_reminder, set_reminder_done, finish_reminder_series, snooze_reminder, list_price_alerts, create_price_alert, update_price_alert, delete_price_alert, get_upcoming, list_my_automations, set_my_automation_active, get_automation_card, preview_automation_dates, list_automation_journal, set_loyalty_info, create_loyalty_program, adjust_points, get_cashback_report, set_deposit_terms, check_interest, get_deposit_report, get_interest_tax, list_utility_items, create_utility_item, update_utility_item, delete_utility_item, add_meter_reading, delete_meter_reading, update_meter_reading, get_utility_bill, pay_utility_bill, backdate_utility, undo_utility_backdate, preview_utility_formula, get_meter_trend, utility_formula_audit, utility_month_meter, utility_tx_meter, preview_utility_from_sum, set_utility_month_formula, plan_utility_backfill, apply_utility_backfill, get_property_summary, get_utility_payment_draft, get_rent_unlinked_payments, relink_rent_payments, preview_rent_move, move_rent, undo_rent_move]);

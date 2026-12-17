@@ -7,6 +7,7 @@ use crate::model::store::StoreKind;
 use crate::service::Session;
 use crate::service::test_support::*;
 use crate::usecases::household::utilities as scenario;
+use crate::usecases::household::utility_meter;
 use pretty_assertions::assert_eq;
 
 struct Flat {
@@ -238,7 +239,8 @@ fn a_new_formula_for_a_month_moves_the_chain_after_it() {
         }
     }
     let moved =
-        scenario::rederive_utility_readings(&mut vault, &flat.meter.id, "2026-10", "UTC").unwrap();
+        utility_meter::rederive_utility_readings(&mut vault, &flat.meter.id, "2026-10", "UTC")
+            .unwrap();
     assert_eq!(moved.len(), 2);
     assert_eq!(
         reading_of(&vault, &flat, "2026-10").unwrap().value,
@@ -270,7 +272,8 @@ fn the_chain_stops_at_a_typed_reading_and_leaves_it_alone() {
         }
     }
     let moved =
-        scenario::rederive_utility_readings(&mut vault, &flat.meter.id, "2026-07", "UTC").unwrap();
+        utility_meter::rederive_utility_readings(&mut vault, &flat.meter.id, "2026-07", "UTC")
+            .unwrap();
     assert_eq!(moved.len(), 1);
     assert_eq!(
         reading_of(&vault, &flat, "2026-08").unwrap().value,

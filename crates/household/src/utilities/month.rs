@@ -95,7 +95,7 @@ pub(super) fn metered_amount(
 }
 
 /// The zone names of an item: trimmed, without blanks.
-pub(super) fn zones_of(item: &UtilityItem) -> Vec<String> {
+pub fn zones_of(item: &UtilityItem) -> Vec<String> {
     match &item.kind {
         UtilityKind::Metered { zones, .. } => zones
             .iter()
