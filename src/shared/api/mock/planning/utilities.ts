@@ -43,8 +43,11 @@ export function planUtilities(
   const body = args?.input as Record<string, unknown> | undefined
   const moved = planRentMove(cmd, args)
   if (moved !== undefined) return moved
-  const derived = planFromSum(cmd, args) ?? planBackfill(cmd, args)
+  // `null` is a real answer («not a meter payment»), only `undefined` means «not my command».
+  const derived = planFromSum(cmd, args)
   if (derived !== undefined) return derived
+  const backfill = planBackfill(cmd, args)
+  if (backfill !== undefined) return backfill
   switch (cmd) {
     case 'list_utility_items':
       return utilities.map(withPaidDeposit)
