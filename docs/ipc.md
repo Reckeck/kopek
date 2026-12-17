@@ -970,34 +970,6 @@ left it.
 - The API secret is never returned: `ExchangeKeyStatus` contains only
   a mask like `abcd…wxyz`.
 
-### Bank notifications (Android)
-
-What the phone captured waits in a sealed queue outside the vault; `collect_bank_push` moves it in. Nothing is booked
-before the user confirms it. Off Android the state says `supported: false` and the rest has nothing to do.
-
-| Command | Input | Output |
-|---|---|---|
-| `bank_push_state` | — | `BankPushState { supported, granted, connected, waiting, dropped, last_capture?, banks[{ id, name, on, reads, own, rules }], review_notice }` — the system's access, the queue and the switches |
-| `set_bank_push` | `SetBankPushInput { banks, review_notice }` | — ; the phone learns the list before the vault, and with `review_notice` the words of its own silent notice: a count, no sums |
-| `open_bank_push_settings` | — | — ; the system page where the user gives the access |
-| `collect_bank_push` | — | `CollectBankPushOutput { added }` — a queue record is deleted only after the vault is on disk; a vault with no bank on takes nothing |
-| `list_bank_inbox` | — | `BankInboxOutput { entries[{ item, bank_name, store_id?, categories, recorded? }], cards }`, newest on top; `categories` — those of the latest payments to the same shop when they agree; `recorded` — the one operation of the same account, sum and direction at most a day apart |
-| `confirm_bank_item` | `ConfirmBankItemInput { id, transaction }` | `Transaction` — books it as `add_transaction` does and deletes the notification's text; the first confirmed item of a card teaches its account |
-| `attach_bank_item` | `AttachBankItemInput { id, tx_id }` | — ; the operation is already in the vault (typed by hand, saved with its cashback or distribution); one operation closes one item |
-| `ignore_bank_item` | `BankItemInput { id }` | — ; deletes the text |
-| `reopen_bank_item` | `ReopenBankItemInput { id, text?, detach }` | — ; undo of all three: a confirmed one only once its operation is deleted, `detach` for a linked one, whose operation stays |
-| `set_bank_card` | `SetBankCardInput { bank, mask, store_id? }` | — ; the account a card pays from, `null` forgets it |
-| `wipe_bank_push` | — | — ; the queue, the inbox and the cards; booked operations, the user's apps and rules stay |
-| `list_bank_apps` | — | `BankApp[] { package, name, notifies }` — the apps of the phone's launcher; `notifies` — one has a notification on the screen now |
-| `add_bank_app` | `AddBankAppInput { package, name }` | the app's id; it is read at once. The package of a built-in bank switches that bank on |
-| `remove_bank_app` | `RemoveBankAppInput { bank }` | — ; an app the user added goes with its rules, cards and waiting notifications |
-| `suggest_bank_rule` | `SuggestBankRuleInput { bank, text }` | `BankRuleDraft { kind, title[], text[], currency? }` — the notification cut into pieces `{ text, field? }` with a first guess at the marks |
-| `preview_bank_rule` | `PreviewBankRuleInput { bank, text, draft }` | `BankRulePreview { problem?, rule?, operation?, fits }` — what the marks read now, or what is missing; saves nothing |
-| `save_bank_rule` | `SaveBankRuleInput { bank, rule }` | — ; the rule of the preview, tried before the older ones; the waiting notifications of the app are read again |
-| `delete_bank_rule` | `DeleteBankRuleInput { bank, rule_id }` | — ; what it read and nobody reviewed becomes a text again |
-
-A text no rule reads that names no sum is not kept: any app can be added, a chat too.
-
 ## Domain types in IPC (important for the UI)
 
 - `Chain` is a union of strings; `Chain`/`ChainInfo` metadata (CoinGecko id, explorer

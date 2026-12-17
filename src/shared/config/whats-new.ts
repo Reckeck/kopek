@@ -80,7 +80,6 @@ import { WHATS_NEW_CHAIN_ATTACH } from './whats-new.chain-attach.ts'
 import { WHATS_NEW_EXCHANGE_VIA } from './whats-new.exchange-via.ts'
 import { WHATS_NEW_CARD_PURCHASES } from './whats-new.card-purchases.ts'
 import { WHATS_NEW_FOREIGN_PAYMENT } from './whats-new.foreign-payment.ts'
-import { WHATS_NEW_BANK_PUSH } from './whats-new.bank-push.ts'
 import { WHATS_NEW_PURCHASE_ITEMS } from './whats-new.purchase-items.ts'
 import { WHATS_NEW_RECEIPT_AMOUNT } from './whats-new.receipt-amount.ts'
 import { WHATS_NEW_CASHBACK_RULE } from './whats-new.cashback-rule.ts'
@@ -126,7 +125,6 @@ export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
   ...WHATS_NEW_AGENTS_MCP,
-  ...WHATS_NEW_BANK_PUSH,
   ...WHATS_NEW_AGENTS,
   ...WHATS_NEW_PURCHASE_ITEMS,
   ...WHATS_NEW_CARD_PURCHASES,

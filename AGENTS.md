@@ -61,7 +61,6 @@ crates/sync/          # kopek-sync: device-to-device merge, Noise channel, pairi
 crates/money/         # kopek-money: Books, ledger, valuation, cost basis, validation (pure rules)
 crates/household/     # kopek-household: contacts, debts, losses, loyalty, property, relations, utilities, vehicles
 crates/workflow/      # kopek-workflow: node catalog, graph, validation, executor, run rules
-crates/bankpush/      # kopek-bankpush: bank notifications: template language, rules of a bank, parser
 crates/planning/      # kopek-planning: budgets, envelopes, goals, agenda, automations, health, notifications, scenarios
 crates/reports/       # kopek-reports: overview, dashboard, insights, comparison, where-went
 crates/cryptotrack/   # kopek-cryptotrack: the crypto module (chains, protocols, engine, sources, tokens)
@@ -73,7 +72,6 @@ crates/testkit/       # kopek-testkit: property strategies, in-memory persistenc
 crates/plugin-saf/    # Android: document picker with a persistent grant (Kotlin), android target only
 crates/plugin-net/    # Android: LAN sync multicast lock + Keystore-wrapped device key
 crates/plugin-biometric/ # Android: biometric quick unlock (Keystore key behind BiometricPrompt)
-crates/plugin-bankpush/ # Android: bank notification listener + sealed queue
 crates/plugin-insets/ # Android: system bars for the webview (inset CSS variables, bar icons)
 crates/app-macros/    # kopek-app-macros: the #[ipc] attribute for crates/app commands
 crates/app/           # Tauri shell: builder, commands/*, tauri.conf.json, capabilities/

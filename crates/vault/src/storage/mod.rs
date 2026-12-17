@@ -690,6 +690,25 @@ mod tests {
         }
     }
 
+    /// Vaults written before the bank notifications were cut still carry their
+    /// four fields; reading ignores them in both formats.
+    #[test]
+    fn retired_bank_fields_are_ignored_on_read() {
+        let mut json: Json = serde_json::to_value(sample_doc()).unwrap();
+        json["bank_inbox"] = serde_json::json!([]);
+        json["bank_push"] = serde_json::json!({ "banks": ["demo"], "review_notice": true });
+        json["bank_cards"] =
+            serde_json::json!([{ "bank": "demo", "mask": "1111", "store_id": "s" }]);
+        json["bank_sources"] = serde_json::json!([{ "id": "app", "name": "App", "rules": [] }]);
+        for fmt in [SnapshotFormat::Json, SnapshotFormat::Pack] {
+            let bytes = match fmt {
+                SnapshotFormat::Json => serde_json::to_vec(&json).unwrap(),
+                SnapshotFormat::Pack => rmp_serde::to_vec_named(&json).unwrap(),
+            };
+            assert!(decode(&bytes, fmt).is_ok());
+        }
+    }
+
     /// The payload of the committed v4 fixture of that format, as it is inside
     /// its container 1.
     fn v4_payload(fmt: SnapshotFormat) -> Vec<u8> {
@@ -1066,12 +1085,6 @@ mod tests {
             "agents",
             "agent_access",
             "products",
-            // bank-push: the inbox of bank notifications, the banks switched on, the cards.
-            "bank_inbox",
-            "bank_push",
-            "bank_cards",
-            // push-rules: the user's apps and rules.
-            "bank_sources",
         ];
         for (field, value) in fields {
             if added_later.contains(&field.as_str()) {

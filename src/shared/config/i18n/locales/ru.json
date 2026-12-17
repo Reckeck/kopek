@@ -4268,8 +4268,6 @@
   "sync.coll.data_sources": "Источники данных",
   "sync.coll.asset_price_sources": "Источники цен",
   "sync.coll.deposit_rate_sources": "Источники ставок вкладов",
-  "sync.coll.bank_cards": "Карты банков",
-  "sync.coll.bank_sources": "Правила уведомлений",
   "sync.coll.attachments": "Вложения",
   "sync.coll.attachment_keys": "Ключи вложений",
   "sync.coll.import_runs": "Запуски импорта",

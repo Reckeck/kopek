@@ -9,7 +9,6 @@ import { useIsPhone } from '@/shared/lib/phone'
 
 import { listSectionOf, namesSection, SECTION_TITLE, sectionOf } from '../lib/sections'
 import AgentsPage from './AgentsPage.vue'
-import BankPushPage from './BankPushPage.vue'
 import BackupsPage from './BackupsPage.vue'
 import NotificationsPage from './NotificationsPage.vue'
 import SecurityPage from './SecurityPage.vue'
@@ -57,7 +56,6 @@ const PANELS = {
   'sync-history': SyncHistoryPage,
   notifications: NotificationsPage,
   sources: SourcesPage,
-  'bank-push': BankPushPage,
 }
 </script>
 

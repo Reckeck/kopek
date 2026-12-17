@@ -1,8 +1,6 @@
 //! The `usecases` module group (spec core-strangler, D1).
 
 pub mod agent;
-pub mod bank_push;
-pub mod bank_rules;
 pub mod cryptotrack;
 pub mod documents;
 pub mod household;

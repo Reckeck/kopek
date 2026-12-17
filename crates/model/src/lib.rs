@@ -9,8 +9,6 @@ mod agent_change;
 mod app_level;
 mod attachment;
 mod automation_facts;
-pub mod bank_inbox;
-pub mod bank_rules;
 mod bybit;
 mod bybit_card;
 mod bybit_staging;
@@ -70,14 +68,6 @@ pub use attachment::{Attachment, AttachmentKey, AttachmentKind, MAX_ATTACHMENT_B
 pub use automation_facts::{
     ESTIMATE_OF, TRIGGER_NODE, When, fire_time, made_by, main_leg, parse_time, read_trigger_params,
     recent_average, schedule_key, schedule_params, start_mark, when_params, workflow_mark,
-};
-pub use bank_inbox::{
-    BANK_INBOX_DAYS, BankCard, BankInboxItem, BankItemState, BankMove, BankOperation,
-    BankPushSettings, BankText, MAX_BANK_INBOX,
-};
-pub use bank_rules::{
-    BankField, BankPiece, BankRule, BankRuleDraft, BankRuleKind, BankRulePreview, BankRuleProblem,
-    BankSource, MAX_BANK_RULES,
 };
 pub use bybit::{BybitCategory, EarnYield, Execution, InterTransfer, TradePrefill};
 pub use bybit_card::{
@@ -152,7 +142,7 @@ pub use receipt::ReceiptAmount;
 pub use record::{Record, RecordKind, level3_collections, record_kinds};
 pub use registry::{
     COLLECTIONS, Collection, DEVICE_SETTINGS, InnerEntry, LOCAL, Rule, SETTINGS_SCOPE, Scope,
-    UNION_DAYS, find, is_secret, is_secret_field,
+    UNION_DAYS, find, is_retired_key, is_secret, is_secret_field,
 };
 pub use run_key::RunKey;
 pub use schedule_moments::schedule_moments_limited;

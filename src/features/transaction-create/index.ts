@@ -19,7 +19,6 @@ export { QUICK_KEPT_WALLETS, quickWalletNodes } from './lib/quick-wallets'
 export { useWalletCurrencies } from './model/use-wallet-currencies'
 export { useQuickAsset } from './model/use-quick-asset'
 export {
-  type BankSave,
   type CashbackSave,
   type DistributeSave,
   type QuickSaveInput,

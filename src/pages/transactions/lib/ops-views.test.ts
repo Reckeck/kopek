@@ -10,11 +10,11 @@ describe('ops views', () => {
       !hidden.includes(view)
 
   it('offers a view only while its area shows', () => {
-    expect(opsViews(all)).toEqual(['list', 'bank', 'calendar', 'bonuses', 'taxes', 'conversion', 'crypto'])
-    expect(opsViews(without('crypto'))).toEqual(['list', 'bank', 'calendar', 'bonuses', 'taxes', 'conversion'])
-    expect(opsViews(without('bonuses', 'taxes'))).toEqual(['list', 'bank', 'calendar', 'conversion', 'crypto'])
-    expect(opsViews(without('bank', 'bonuses', 'taxes', 'crypto', 'conversion'))).toEqual(['list', 'calendar'])
-    expect(opsViews(without('bank', 'bonuses', 'taxes', 'crypto'))).toEqual(['list', 'calendar', 'conversion'])
+    expect(opsViews(all)).toEqual(['list', 'calendar', 'bonuses', 'taxes', 'conversion', 'crypto'])
+    expect(opsViews(without('crypto'))).toEqual(['list', 'calendar', 'bonuses', 'taxes', 'conversion'])
+    expect(opsViews(without('bonuses', 'taxes'))).toEqual(['list', 'calendar', 'conversion', 'crypto'])
+    expect(opsViews(without('bonuses', 'taxes', 'crypto', 'conversion'))).toEqual(['list', 'calendar'])
+    expect(opsViews(without('bonuses', 'taxes', 'crypto'))).toEqual(['list', 'calendar', 'conversion'])
   })
 
   it('reads the view, falling back to the list', () => {

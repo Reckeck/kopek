@@ -58,7 +58,6 @@ const openPurchase = (id: string) => void purchaseCard.open(id)
 const viewShown = useOpsViewShown()
 const elsewhere = computed(() =>
   [
-    { view: 'bank', label: t('bankPush.title') },
     { view: 'bonuses', label: t('transactions.tab.bonuses') },
     { view: 'taxes', label: t('transactions.tab.taxes') },
     { view: 'conversion', label: t('transactions.tab.conversion') },

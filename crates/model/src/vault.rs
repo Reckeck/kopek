@@ -809,20 +809,6 @@ pub struct VaultDoc {
     /// ordinary sync instead of sending the data back.
     #[serde(default)]
     pub crypto_wiped_at: Vec<crate::cryptotrack::CryptoWipe>,
-    /// Operations bank notifications proposed: this device's own, never
-    /// synced (`registry::LOCAL`, spec `bank-push`).
-    #[serde(default)]
-    pub bank_inbox: Vec<crate::bank_inbox::BankInboxItem>,
-    /// Banks read on this device; local like the inbox.
-    #[serde(default)]
-    pub bank_push: crate::bank_inbox::BankPushSettings,
-    /// Which account a card of a bank pays from; synced.
-    #[serde(default)]
-    pub bank_cards: Vec<crate::bank_inbox::BankCard>,
-    /// Apps the user added to the notifications that are read, and the user's
-    /// rules of every app; synced (spec `push-rules`).
-    #[serde(default)]
-    pub bank_sources: Vec<crate::bank_rules::BankSource>,
     /// Changes agents made, with what undo puts back: this device's own,
     /// never synced (`registry::LOCAL`, spec `vault-cli` E6).
     #[serde(default)]
@@ -945,10 +931,6 @@ impl Default for VaultDoc {
             crypto_cursors: Vec::new(),
             crypto_prices: Vec::new(),
             crypto_wiped_at: Vec::new(),
-            bank_inbox: Vec::new(),
-            bank_push: crate::bank_inbox::BankPushSettings::default(),
-            bank_cards: Vec::new(),
-            bank_sources: Vec::new(),
             agent_changes: Vec::new(),
             agent_calls: Vec::new(),
             agents: Vec::new(),

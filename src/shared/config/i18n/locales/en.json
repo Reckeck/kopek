@@ -4268,8 +4268,6 @@
   "sync.coll.data_sources": "Data sources",
   "sync.coll.asset_price_sources": "Price sources",
   "sync.coll.deposit_rate_sources": "Deposit rate sources",
-  "sync.coll.bank_cards": "Bank cards",
-  "sync.coll.bank_sources": "Notification rules",
   "sync.coll.attachments": "Attachments",
   "sync.coll.attachment_keys": "Attachment keys",
   "sync.coll.import_runs": "Import runs",

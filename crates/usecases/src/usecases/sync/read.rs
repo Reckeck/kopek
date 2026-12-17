@@ -12,7 +12,7 @@ use crate::service::{PeerRef, Session};
 use crate::sync::history::{StoreValues, store_changes};
 use crate::sync::manifest::Manifest;
 use crate::sync::manifest_view::{
-    check_incoming, diff_wanted, manifest_for, preview_summary, records_for,
+    check_incoming, diff_wanted, manifest_for, preview_summary, records_for, without_retired,
 };
 use crate::sync::{RecordState, SyncSummary, view};
 
@@ -91,6 +91,7 @@ pub fn sync_preview_from(
     incoming: &BTreeMap<String, RecordState>,
     device_id: &str,
 ) -> Result<SyncSummary> {
+    let incoming = &*without_retired(incoming);
     check_incoming(incoming)?;
     vault.sync_check_level(incoming)?;
     peer_sync::track_changes(vault)?;
@@ -106,6 +107,7 @@ pub fn sync_preview_after(
     vault: &mut Session,
     incoming: &BTreeMap<String, RecordState>,
 ) -> Result<Option<AfterApply>> {
+    let incoming = &*without_retired(incoming);
     check_incoming(incoming)?;
     vault.sync_check_level(incoming)?;
     peer_sync::track_changes(vault)?;

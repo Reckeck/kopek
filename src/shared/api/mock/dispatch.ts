@@ -7,7 +7,6 @@ import { cashbackCommands } from './planning/cashback'
 import { mockWorkflows } from './workflows'
 import { appSettingsOutsideCommands, notificationsCommands, vaultCommands } from './commands-app'
 import { categoryCommands } from './commands-categories'
-import { bankPushCommands } from './commands-bank-push'
 import { budgetActionCommands } from './commands-budget-actions'
 import { devReportCommands } from './commands-dev'
 import { bybitImportStagingCommands, exchangeAccountsCommands, exchangeReadOnlyCommands } from './commands-exchange'
@@ -83,7 +82,6 @@ const MOCK_COMMANDS: MockCommands = {
   ...cashbackCommands,
   ...conversionCommands,
   ...bulkCommands,
-  ...bankPushCommands,
   ...attachmentCommands,
   ...exchangeReadOnlyCommands,
   ...bybitImportStagingCommands,
