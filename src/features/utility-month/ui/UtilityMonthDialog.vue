@@ -36,7 +36,7 @@ const accountOf = (row: { paidTx: Transaction | null }) =>
 
 <template>
   <Dialog v-model:open="open" plain size="sheet" overlay="utility-month" :title="title">
-    <form id="utility-month-form" class="grid gap-1" data-utility-month @submit.prevent="month.submit('pay', $event)">
+    <form id="utility-month-form" class="grid min-w-0 gap-1" data-utility-month @submit.prevent="month.submit('pay', $event)">
       <MonthChips v-model="month.period.value" :statuses="month.statuses.value" />
       <MonthMoveBlock
         v-if="month.movableMeters.value"

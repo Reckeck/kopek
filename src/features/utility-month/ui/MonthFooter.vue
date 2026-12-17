@@ -46,7 +46,7 @@ const today = localDate(new Date())
 </script>
 
 <template>
-  <div class="grid gap-1">
+  <div class="grid min-w-0 gap-1">
     <DateTimePicker v-model="date" mode="date" required :max="today" :row-label="t('utilityBill.date')" data-month-date />
     <div class="flex min-h-12 items-baseline justify-between gap-2 pt-1">
       <span class="text-sm text-muted-foreground">{{ t('utilityMonth.toPay', { count: props.count }) }}</span>
@@ -60,7 +60,8 @@ const today = localDate(new Date())
         {{ t('utilityMonth.charged') }} <Money :amount="converted.data.value" :currency="walletCurrency" :decimals="0" />
       </template>
     </p>
-    <div class="grid grid-cols-[1fr_1.5fr] gap-2 pt-1">
+    <!-- On a phone the two large buttons do not fit side by side: they stack, the payment on top. -->
+    <div class="grid min-w-0 gap-2 pt-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]" data-month-actions>
       <Button
         size="lg"
         type="button"
@@ -72,7 +73,7 @@ const today = localDate(new Date())
       >
         {{ t('utilityMonth.readingsOnly') }}
       </Button>
-      <Button size="lg" type="submit" :loading="props.paying" data-month-pay>
+      <Button size="lg" type="submit" class="max-sm:order-first" :loading="props.paying" data-month-pay>
         <span>{{ t('utilitiesScreen.bill.pay') }} <Money :amount="props.total" :currency="props.currency" :decimals="0" /></span>
       </Button>
     </div>
