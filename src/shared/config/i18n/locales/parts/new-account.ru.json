@@ -10,7 +10,7 @@
   "newAccount.kinds.deposit.title": "Вклад или накопительный",
   "newAccount.kinds.deposit.form": "Вклад или накопительный",
   "newAccount.kinds.exchange.title": "Биржа",
-  "newAccount.kinds.exchange.hint": "Bybit · Binance и OKX скоро",
+  "newAccount.kinds.exchange.hint": "Bybit, ключ только для чтения",
   "newAccount.kinds.exchange.form": "Биржа",
   "newAccount.kinds.address.title": "Адрес в сети",
   "newAccount.kinds.address.hint": "только чтение, без ключей",

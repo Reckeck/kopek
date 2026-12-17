@@ -13,7 +13,7 @@ import { kindShown, NEW_ACCOUNT_GROUPS, NEW_ACCOUNT_KINDS, type NewAccountKind, 
 
 /**
  * «Что это?» of «Новый счёт» (boards 388581, 1024267): the kinds under Деньги, Крипто, Имущество и долги, each a row
- * with a chevron. A kind whose flow is not built yet (the exchange key, a public address) stays in its place, muted.
+ * with a chevron. The crypto kinds open their connect flow: an exchange is made as an account and asks for its key, an address goes to its dialog.
  * `cashName` — the vault already has its one cash account: the row says so and opens it. `kinds` — only these are offered.
  */
 const props = defineProps<{ cashName: string | null; kinds?: readonly NewAccountKind[] }>()
@@ -46,7 +46,6 @@ function hint(info: NewAccountKindInfo) {
         variant="row"
         size="block"
         :class="[PICKER_ROW, 'flex min-h-0 justify-start rounded-none border-b border-border py-0 last:border-b-0']"
-        :disabled="!info.kind"
         :data-new-account-kind="info.id"
         @click="emit('pick', info)"
       >

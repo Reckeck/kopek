@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { Link2, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 
 import { CryptoAddressCard, useCryptoAccounts, useCryptoSyncStatus } from '@/entities/crypto-account'
@@ -23,6 +24,19 @@ const sync = useCryptoSyncStatus()
 const { syncNow, forget } = useCryptoAddressActions()
 
 const connectOpen = ref(false)
+const route = useRoute()
+const router = useRouter()
+// «Новый счёт › Адрес в сети» lands here on `connect=address`: the connect dialog opens once.
+watch(
+  () => route.query.connect,
+  (connect) => {
+    if (connect !== 'address') return
+    connectOpen.value = true
+    const { connect: _dropped, ...rest } = route.query
+    void router.replace({ query: rest })
+  },
+  { immediate: true },
+)
 const removing = ref<CryptoAccountView | null>(null)
 const removeOpen = computed({
   get: () => removing.value !== null,

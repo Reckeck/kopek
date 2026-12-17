@@ -39,12 +39,18 @@ const title = computed(() => (picked.value ? t(`newAccount.kinds.${picked.value.
 
 function openPage(store: Store) {
   open.value = false
-  void router.push({ name: 'wallet', params: { id: store.id } })
+  // A new exchange asks for its read-only key at once: its page opens the key dialog on `connect=1`.
+  void router.push({ name: 'wallet', params: { id: store.id }, query: store.kind === 'exchange' ? { connect: '1' } : {} })
 }
 // Every account opens its page at once (owner 07.12: no «что дальше» step — a new home's page starts with the
 // utilities' empty state; a rented home is created together with its rent).
 const create = useAccountCreate((store) => openPage(store))
 function pick(info: NewAccountKindInfo) {
+  if (info.to) {
+    open.value = false
+    void router.push(info.to)
+    return
+  }
   if (info.id === 'cash' && cash.value) {
     open.value = false
     void router.push({ name: 'wallet', params: { id: cash.value.id } })
