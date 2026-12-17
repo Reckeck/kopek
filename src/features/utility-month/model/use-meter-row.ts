@@ -2,7 +2,7 @@ import { computed } from 'vue'
 
 import { itemAt } from '@/shared/lib/utility-rates'
 
-import { type Mismatch, summaryOfMonth, summaryOfOpen } from '../lib/meter-sum'
+import { mismatchOf, summaryOfMonth, summaryOfOpen } from '../lib/meter-sum'
 import type { MeterField } from '../lib/meter-fields'
 import type { MonthRowModel } from '../utility-month.types'
 import { useMonthMeter } from './use-month-meter'
@@ -59,16 +59,6 @@ export function useMeterRow(input: MeterRowInput) {
   const inForce = computed(() =>
     paid.value ? (meter.value?.formula_text ?? '') : input.row().formula.trim() || (rate.value?.formula ?? ''),
   )
-  const paidMismatch = computed<Mismatch | null>(() => {
-    const data = meter.value
-    if (!data?.mismatch || data.formula_amount === null) return null
-    return {
-      paid: data.paid,
-      formula: data.formula_amount,
-      diff: data.mismatch.amount,
-      pct: data.mismatch.pct,
-      currency: item.value.currency,
-    }
-  })
+  const paidMismatch = computed(() => mismatchOf(meter.value, item.value.currency))
   return { field, rate, paid, hinted, preview, meter, summary, own, inForce, paidMismatch }
 }

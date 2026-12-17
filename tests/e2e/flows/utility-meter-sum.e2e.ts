@@ -143,3 +143,73 @@ for (const width of [390, 1280] as const) {
     await app.screenshot(`meter-formula-${width}`)
   })
 }
+
+const CARD = '[data-tx-card-meter]'
+
+/** Pays the setup's item for its month through the command (`reading` null = only the sum) and gives the payment's id. */
+async function payMonth(app: App, setup: Setup, amount: string, reading: string | null): Promise<string> {
+  return app.page.eval<string>(`${CALL}
+    const stores = await call('list_stores')
+    const wallet = stores.find((entry) => entry.kind !== 'property' && !entry.archived)
+    await call('pay_utility_bill', { input: {
+      property_id: '${setup.propertyId}', period: '${setup.month}', store_id: wallet.id, timestamp: new Date().toISOString(),
+      lines: [{ item_id: '${setup.itemId}', amount: '${amount}', reading: ${reading === null ? 'null' : `'${reading}'`}, reading_day: null, zone_readings: [], move_split: null }],
+    } })
+    ${REFRESH}
+    const meter = await call('utility_month_meter', { itemId: '${setup.itemId}', period: '${setup.month}' })
+    return meter.tx_ids[0]`)
+}
+
+async function openCard(app: App, txId: string, width: 390 | 1280) {
+  await app.at(`/money/operations?open=tx:${txId}`, { width })
+  await app.waitFor(
+    `return document.querySelector('${CARD} [data-meter-line]') !== null`,
+    'the meter block of the card',
+  )
+}
+
+async function cardOverflow(app: App) {
+  return app.page.eval<string[]>(`
+    const card = document.querySelector('${CARD}')
+    const box = card.getBoundingClientRect()
+    return [...card.querySelectorAll('button, input, label, span, b, p')]
+      .filter((node) => node.getBoundingClientRect().width > 0)
+      .filter((node) => node.getBoundingClientRect().left < box.left - 1 || node.getBoundingClientRect().right > box.right + 1)
+      .map((node) => 'outside: ' + node.outerHTML.slice(0, 80))
+      .concat(document.documentElement.scrollWidth > document.documentElement.clientWidth ? ['the page scrolls sideways'] : [])`)
+}
+
+// Owner 2026-12-17 (M4): the card of a meter payment shows the same meter data as the month sheet.
+for (const width of [390, 1280] as const) {
+  test(`the card of a sum-only payment shows the reading «по сумме», and its formula changes the reading at ${width}`, async ({
+    app,
+  }) => {
+    const setup = await setupMeter(app, 'Q7 вода', '15', '1100')
+    const txId = await payMonth(app, setup, '200', null)
+    await openCard(app, txId, width)
+    expect(await app.text(`${CARD} [data-meter-source]`)).toBe('по сумме')
+    expect(
+      await app.page.eval<string>(
+        `return (document.querySelector('${CARD} [data-meter-reading]')?.textContent ?? '')${PLAIN}`,
+      ),
+    ).toBe('1113,33')
+    if (width === 390) expect(await cardOverflow(app)).toEqual([])
+    await app.screenshot(`meter-card-${width}`)
+
+    await app.type(`${CARD} [data-meter-formula-input]`, 'расход * 20')
+    await app.click(`${CARD} [data-meter-formula-save]`)
+    await app.waitFor(
+      `return (document.querySelector('${CARD} [data-meter-reading]')?.textContent ?? '')${PLAIN} === '1110'`,
+      'the reading counted by the operation formula',
+    )
+  })
+}
+
+// An operation written before any reading was typed shows the block too (computed on read).
+test('an old payment without any typed reading of its month still shows the meter block', async ({ app }) => {
+  const setup = await setupMeter(app, 'Q8 газ', '6', '1000')
+  const txId = await payMonth(app, setup, '60', null)
+  await openCard(app, txId, 1280)
+  expect(await app.exists(`${CARD} [data-meter-source="from_sum"]`)).toBe(true)
+  expect(await app.text(`${CARD} [data-meter-formula]`)).toContain('тариф')
+})

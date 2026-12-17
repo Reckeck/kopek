@@ -1,4 +1,5 @@
 export { default as UtilityMonthDialog } from './ui/UtilityMonthDialog.vue'
+export { default as TxMeterBlock } from './ui/TxMeterBlock.vue'
 export { default as MonthChips } from './ui/MonthChips.vue'
 export { default as MonthPaidLine } from './ui/MonthPaidLine.vue'
 export { isPaid, lastMonths, monthStatus, type MonthStatus } from './lib/month-calc'

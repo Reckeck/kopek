@@ -25,5 +25,8 @@
   "whatsNew.utility-meter-sum.title": "Reading from the paid sum and the meter of the month",
   "whatsNew.utility-meter-sum.sum": "Type only the amount you paid: the sheet counts the reading from it, the previous reading and the formula («≈ 13.33 m³ · reading 1,113.33») and writes it when you pay.",
   "whatsNew.utility-meter-sum.block": "«Readings and formula» under a meter shows was → now, the consumption, whether the reading is typed or counted from the sum, and the formula of the month; both can be edited, also for a paid month.",
-  "whatsNew.utility-meter-sum.mismatch": "When the paid sum differs from the formula's, the row says «Does not add up» and «Fix the formula» opens the formula of that month."
+  "whatsNew.utility-meter-sum.mismatch": "When the paid sum differs from the formula's, the row says «Does not add up» and «Fix the formula» opens the formula of that month.",
+  "txMeter.title": "Meter",
+  "txMeter.formula": "Formula for this operation",
+  "whatsNew.utility-meter-sum.card": "The card of a meter payment has a «Meter» block: was → now, the used, whether the reading is typed or counted from the sum, the formula and «Does not add up»; edit this operation's formula and the reading right there."
 }

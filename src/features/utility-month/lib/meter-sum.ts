@@ -79,6 +79,18 @@ export interface Mismatch {
   currency: string
 }
 
+/** What a paid month's meter says of the money not adding up; `null` when it does (or nothing could be checked). */
+export function mismatchOf(meter: UtilityMonthMeter | undefined, currency: string): Mismatch | null {
+  if (!meter?.mismatch || meter.formula_amount === null) return null
+  return {
+    paid: meter.paid,
+    formula: meter.formula_amount,
+    diff: meter.mismatch.amount,
+    pct: meter.mismatch.pct,
+    currency,
+  }
+}
+
 /** «Не сходится: оплачено 1 250 ฿, по формуле 1 206,50 ฿ (+43,50 ฿, +3,6 %)» as parts, so each sum is a `<Money>`. */
 export function mismatchParts(mismatch: Mismatch, t: T): SumPart[] {
   const { mark, parts } = composeSums()

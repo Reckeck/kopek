@@ -9,6 +9,7 @@ export const WHATS_NEW_UTILITY_METER_SUM: WhatsNewEntry[] = [
       { key: 'sum', route: 'money-utilities' },
       { key: 'block', route: 'money-utilities' },
       { key: 'mismatch', route: 'money-utilities' },
+      { key: 'card', route: 'money-utilities' },
     ],
   },
 ]

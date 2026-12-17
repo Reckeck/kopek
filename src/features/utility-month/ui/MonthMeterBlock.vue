@@ -32,6 +32,10 @@ const props = defineProps<{
   inForce: string
   /** What stands in the field: the month's own formula typed, or the operation's. */
   own: string
+  /** The block's title; the month sheet's «Показания и формула» when not given. */
+  title?: string
+  /** The formula field's name; «Формула этого месяца» when not given (the operation card says «для этой операции»). */
+  formulaLabel?: string
 }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ formula: [value: string] }>()
@@ -44,6 +48,7 @@ const readingDraft = ref<string | null>(null)
 const field = computed(() => (props.paid ? (draft.value ?? props.own) : props.own))
 const issue = useFormulaIssue(() => field.value, () => props.tariff)
 const formulaId = computed(() => `month-formula-${props.itemId}`)
+const formulaName = computed(() => props.formulaLabel ?? t('utilityMonth.meter.formula'))
 const readingValue = computed(() => readingDraft.value ?? props.summary.reading ?? '')
 const shown = computed(() => (props.inForce.trim() ? prettyFormula(props.inForce) : t('utilityMonth.meter.byTariff')))
 const quantity = (value: string | null) => (value === null ? '—' : formatQuantity(value, 3))
@@ -74,7 +79,7 @@ defineExpose({ focusFormula })
   <Collapsible v-model:open="open" data-month-meter>
     <CollapsibleTrigger class="touch-hit flex min-h-8 items-center gap-1 text-sm text-muted-foreground" data-month-meter-toggle>
       <ChevronRight class="size-4 transition-transform" :class="open && 'rotate-90'" aria-hidden="true" />
-      {{ t('utilityMonth.meter.title') }}
+      {{ props.title ?? t('utilityMonth.meter.title') }}
     </CollapsibleTrigger>
     <CollapsibleContent class="grid gap-2 pb-1 pt-1">
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm tabular-nums" data-meter-line>
@@ -103,13 +108,13 @@ defineExpose({ focusFormula })
         </Button>
       </div>
       <p class="text-sm text-muted-foreground" data-meter-formula>
-        <TapHint :label="t('utilityMonth.meter.formula')" :hint="t('utilityMonth.meter.formulaHint')" />: {{ shown }}
+        <TapHint :label="formulaName" :hint="t('utilityMonth.meter.formulaHint')" />: {{ shown }}
       </p>
       <Input
         :id="formulaId"
         :model-value="field"
         :placeholder="shown"
-        :aria-label="t('utilityMonth.meter.formula')"
+        :aria-label="formulaName"
         :aria-invalid="issue ? true : undefined"
         autocomplete="off"
         spellcheck="false"
