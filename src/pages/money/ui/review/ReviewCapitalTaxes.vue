@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
 import { formatDayMonthShort } from '@/shared/lib/format'
+import { Button } from '@/shared/ui/button'
 import { MetricTile } from '@/shared/ui/metric-tile'
 
 import { taxDue } from '../../lib/review-capital'
@@ -11,7 +13,8 @@ import type { ReviewScreen } from '../../model/use-review'
 
 /**
  * The taxes of R8, only for an entrepreneur: «Уплачено» over the period (`get_taxes_paid`), «К уплате» — the unpaid
- * rest of the nearest deadline from the period's first day on, with its date (the tax board's deadlines).
+ * rest of the nearest deadline from the period's first day on, with its date (the tax board's deadlines). The link
+ * under them is the Budget's way to «Налоги» (it was the taxes entry on the old Budget page).
  */
 const props = defineProps<{ screen: ReviewScreen }>()
 const { t } = useI18n()
@@ -38,5 +41,8 @@ const due = computed(() =>
     <p v-if="paid?.missing_rates.length" class="col-span-full text-xs text-muted-foreground" data-review-taxes-no-rate>
       {{ t('budgetReview.bottom.taxes.noRate', { currencies: paid.missing_rates.join(', ') }) }}
     </p>
+    <Button variant="link" size="sm" class="col-span-full h-auto justify-self-start p-0" as-child>
+      <RouterLink :to="{ name: 'money-taxes' }" data-review-taxes-board>{{ t('budgetReview.bottom.taxes.board') }}</RouterLink>
+    </Button>
   </template>
 </template>

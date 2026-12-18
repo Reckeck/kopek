@@ -1,6 +1,7 @@
 import { afterEach } from 'vitest'
 
 import { type App, connect, expect, test } from '../harness/app'
+import { reveal } from '../harness/review'
 import { URL_OF } from '../harness/in-page'
 
 /**
@@ -159,9 +160,11 @@ test('1: a simple vault with no module ticked has none of the advanced entry poi
   expect(await present(app, '[data-home-card="taxes"]')).toBe(false)
   expect(await present(app, '[data-home-tile="low"]')).toBe(false)
 
+  await app.at('/money/review', { width: 1280 })
+  await reveal(app, '[data-review-capital] [data-review-capital-figures]', 'the review capital')
+  expect(await present(app, '[data-review-taxes-board]')).toBe(false)
   await app.at('/money', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-bar="plan"]') !== null`, 'the budget head')
-  expect(await present(app, '[data-taxes-entry]')).toBe(false)
   await openPlan(app)
   expect(await present(app, '[data-savings-share]')).toBe(true)
   expect(await present(app, '[data-plan-carry]')).toBe(false)

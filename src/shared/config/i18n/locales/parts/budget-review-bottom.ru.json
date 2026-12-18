@@ -5,5 +5,6 @@
   "budgetReview.bottom.taxes.paid": "Налоги уплачено",
   "budgetReview.bottom.taxes.due": "Налоги к уплате",
   "budgetReview.bottom.taxes.until": "до {date}",
-  "budgetReview.bottom.taxes.noRate": "Без курса: {currencies}"
+  "budgetReview.bottom.taxes.noRate": "Без курса: {currencies}",
+  "budgetReview.bottom.taxes.board": "Налоги и сроки"
 }
