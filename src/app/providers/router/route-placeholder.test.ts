@@ -27,6 +27,7 @@ const REBUILT = new Set([
   'money-category',
   'money-goal',
   'money-reports',
+  'money-review',
   'money-taxes',
   'money-tax-calendar',
   'money-tax-reserve',

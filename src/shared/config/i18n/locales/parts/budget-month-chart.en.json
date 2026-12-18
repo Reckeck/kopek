@@ -1,0 +1,13 @@
+{
+  "monthBudget.chartBlock.title": "Non-mandatory by day",
+  "monthBudget.chartBlock.aria": "Non-mandatory spending by day of the month, cumulative",
+  "monthBudget.chartBlock.legend.spent": "spent",
+  "monthBudget.chartBlock.legend.forecast": "forecast",
+  "monthBudget.chartBlock.legend.usual": "usual month",
+  "monthBudget.chartBlock.legend.pool": "available",
+  "monthBudget.chartBlock.figure.spent": "spent",
+  "monthBudget.chartBlock.figure.vsUsual": "vs usual",
+  "monthBudget.chartBlock.figure.toEnd": "by month end",
+  "monthBudget.chartBlock.figure.left": "left",
+  "monthBudget.chartBlock.open": "Open non-mandatory"
+}

@@ -30,6 +30,16 @@ function rangeOf(from: string, to: string): ReviewRange {
   return { from, to, firstDay: days.first, lastDay: days.last }
 }
 
+/** The query part that addresses `kind`: nothing for the month, so the default address stays bare. */
+export function periodQuery(kind: ReviewPeriod): { period?: ReviewPeriod } {
+  return kind === 'month' ? {} : { period: kind }
+}
+
+/** The last month a period has data for: its own last month, or the running one (`now`) while the period is open. */
+export function readUntil(range: ReviewRange, now: string): string {
+  return range.to < now ? range.to : now
+}
+
 /** The period of `kind` that holds `anchor` (`YYYY-MM`). */
 export function periodRange(anchor: string, kind: ReviewPeriod): ReviewRange {
   const [year, month] = anchor.split('-').map(Number)

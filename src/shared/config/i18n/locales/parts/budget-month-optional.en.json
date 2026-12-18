@@ -1,0 +1,11 @@
+{
+  "monthBudget.optional.title": "Non-mandatory",
+  "monthBudget.optional.limit": "limit {amount}",
+  "monthBudget.optional.usual": "usually {amount}",
+  "monthBudget.optional.noBaseline": "no limit",
+  "monthBudget.optional.all": "All non-mandatory categories · {count}",
+  "monthBudget.optional.less": "Show less",
+  "monthBudget.optional.none": "No spending",
+  "monthBudget.optional.menu": "Category actions",
+  "monthBudget.optional.setLimit": "Limit"
+}

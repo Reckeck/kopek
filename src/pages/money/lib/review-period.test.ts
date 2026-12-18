@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { monthsOfReview, parsePeriod, periodRange, previousLabel, previousRange, type Translate } from './review-period'
+import {
+  monthsOfReview,
+  parsePeriod,
+  periodQuery,
+  periodRange,
+  previousLabel,
+  previousRange,
+  readUntil,
+  type Translate,
+} from './review-period'
 
 describe('parsePeriod', () => {
   it('reads the three kinds and falls back to the month', () => {
@@ -69,5 +78,21 @@ describe('previousLabel', () => {
       'budgetReview.period.toQuarter|{"quarter":4,"year":"2025"}',
     )
     expect(previousLabel('2026-08', 'year', translate)).toBe('budgetReview.period.toYear|{"year":"2025"}')
+  })
+})
+
+describe('periodQuery', () => {
+  it('leaves the month out of the address and names the others', () => {
+    expect(periodQuery('month')).toEqual({})
+    expect(periodQuery('quarter')).toEqual({ period: 'quarter' })
+    expect(periodQuery('year')).toEqual({ period: 'year' })
+  })
+})
+
+describe('readUntil', () => {
+  it('is the last month of a closed period and the running month of an open one', () => {
+    expect(readUntil(periodRange('2026-05', 'quarter'), '2026-12')).toBe('2026-06')
+    expect(readUntil(periodRange('2026-11', 'year'), '2026-11')).toBe('2026-11')
+    expect(readUntil(periodRange('2026-11', 'month'), '2026-11')).toBe('2026-11')
   })
 })

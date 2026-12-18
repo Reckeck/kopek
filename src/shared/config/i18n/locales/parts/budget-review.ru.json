@@ -15,5 +15,21 @@
   "budgetReview.period.toYear": "к {year}-му",
   "budgetReview.period.month": "Месяц",
   "budgetReview.period.quarter": "Квартал",
-  "budgetReview.period.year": "Год"
+  "budgetReview.period.year": "Год",
+  "budgetReview.title": "Итоги",
+  "budgetReview.period.label": "Период",
+  "budgetReview.todo.title": "Сделать",
+  "budgetReview.figures.title": "Итог периода",
+  "budgetReview.months.title": "Доходы и расходы по месяцам",
+  "budgetReview.where.title": "Куда уходит",
+  "budgetReview.changes.title": "Что изменилось {to}",
+  "budgetReview.compare.title": "Сравнить месяцы",
+  "budgetReview.accounts.title": "По счетам и валютам",
+  "budgetReview.capital.title": "Капитал и налоги",
+  "budgetReview.inflation.title": "Ваша инфляция",
+  "tourName.money-review": "Итоги",
+  "tour.budgetReview.period.title": "Период",
+  "tour.budgetReview.period.body": "Месяц, квартал или год, в который входит выбранный месяц. Стрелки и название месяца выбирают его.",
+  "tour.budgetReview.body.title": "Итоги периода",
+  "tour.budgetReview.body.body": "Доходы, расходы, отложенное, категории, счета, капитал и налоги за период — сверху вниз на одной странице."
 }

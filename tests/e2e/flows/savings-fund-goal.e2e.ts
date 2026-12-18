@@ -31,7 +31,7 @@ test('the goal that is the fund shares its row: one «Подушка безоп�
   await app.unlock({ locale: 'ru' })
   await app.at('/money', { width: 1280 })
   const made = await fund(app, 'W5c-a', true)
-  await app.click('[data-bar="goals"]')
+  await app.at('/money?sheet=goals')
   await app.waitFor(`return document.querySelector('[data-pot="fund"]') !== null`, 'the fund pot')
   const names = await app.page.eval<string[]>(
     `return [...document.querySelectorAll('[data-pot] .font-semibold')].map((el) => el.textContent.trim())`,
@@ -61,12 +61,11 @@ test('«Отложить» of the month shows what the rule gives each pot', asy
   await app.type('[data-plan-pot="fund"] input', '40')
   await app.click('[data-overlay="budget-plan"] button[type="submit"]')
   await app.waitFor(`return document.querySelector('[data-overlay="budget-plan"]') === null`, 'the plan applied')
-  await app.click('[data-flow-group="put_aside"] [data-flow-toggle]')
-  await app.waitFor(`return document.querySelector('[data-flow-row="pot:fund"]') !== null`, "the fund's row")
+  await app.waitFor(`return document.querySelector('[data-savings-row="pot:fund"]') !== null`, "the fund's row")
   const row = await app.page.eval<{ name: string; planned: number; aside: number }>(
     `${CALL} const list = await call('list_savings')
-     const el = document.querySelector('[data-flow-row="pot:fund"]')
-     return { name: el.querySelector('[data-flow-name]').textContent.trim(), planned: Number(list.pots[0].month_planned), aside: Number(list.put_aside) }`,
+     const el = document.querySelector('[data-savings-row="pot:fund"]')
+     return { name: el.querySelector('[data-savings-name]').textContent.trim(), planned: Number(list.pots[0].month_planned), aside: Number(list.put_aside) }`,
   )
   expect(row.name).toBe('Подушка безопасности')
   expect(row.planned).toBeGreaterThan(0)

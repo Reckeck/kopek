@@ -5,27 +5,32 @@ import { expect, test } from '../harness/app'
 
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
 const MONTH = `new Date().toISOString().slice(0, 7)`
-const ready = `return document.querySelector('[data-month-flow] [data-flow-group="other"]') !== null`
+const ready = `return document.querySelector('[data-month-blocks] [data-month-block="mandatory"]') !== null`
 const ROW = '[data-flow-group="flexible"] [data-flow-row^="category:"]'
 
-test('the five groups read «actual of planned» and the income opens into its rows in place', async ({ app }) => {
+test('the blocks read top to bottom and a group opens into its rows in place', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await app.at('/money', { width: 1280 })
-  await app.waitFor(ready, 'the flow')
-  expect(
-    await app.page.eval<string[]>(
-      `return [...document.querySelectorAll('[data-flow-group]')].map((group) => group.dataset.flowGroup)`,
-    ),
-  ).toEqual(['income', 'fixed', 'put_aside', 'flexible', 'other'])
-  expect(await app.text('[data-flow-group="income"] [data-flow-caption]')).toMatch(/получено .+ из .+/)
-  expect(await app.text('[data-flow-group="flexible"] [data-flow-caption]')).toMatch(/потрачено .+ из .+/)
+  await app.waitFor(ready, 'the month')
+  const blocks = await app.page.eval<string[]>(
+    `return [...document.querySelectorAll('[data-month-block]')].map((block) => block.dataset.monthBlock)`,
+  )
+  expect(blocks.filter((block) => block !== 'savings')).toEqual(['hero', 'chart', 'optional', 'mandatory'])
+  if (blocks.includes('savings')) expect(blocks.at(-1)).toBe('savings')
+  expect(await app.text('[data-flow-group="flexible"] [data-flow-caption]')).toMatch(/\d/)
   // The deleted blocks and the interim head buttons are gone.
-  for (const gone of ['[data-budget-hero]', '[data-budget-where]', '[data-budget-days]', '[data-budget-bar]'])
+  for (const gone of [
+    '[data-budget-hero]',
+    '[data-budget-where]',
+    '[data-budget-days]',
+    '[data-budget-bar]',
+    '[data-flow-free]',
+  ])
     expect(await app.exists(gone)).toBe(false)
 
   const path = await app.page.eval<string>(`return location.pathname`)
-  await app.click('[data-flow-group="income"] [data-flow-toggle]')
-  await app.waitFor(`return document.querySelector('[data-flow-group="income"] [data-flow-row]') !== null`, 'rows')
+  // «Обязательные» shows its rows at once, no toggle.
+  await app.waitFor(`return document.querySelector('[data-month-block="mandatory"] [data-flow-rows]') !== null`, 'rows')
   expect(await app.page.eval<string>(`return location.pathname`)).toBe(path)
   // What is still expected carries its state in words.
   const ahead = await app.page.eval<string[]>(
@@ -118,4 +123,29 @@ test('«Обязательный платёж» is on for a new expense, saved o
     `document.querySelector('${PANEL} [data-kind="topup"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); document.querySelector('${PANEL} [data-kind="topup"]').click(); return true`,
   )
   await app.waitFor(`return document.querySelector('#goal-regular-mandatory') === null`, 'no switch for an income')
+})
+
+test('«Обязательные» never scrolls sideways, on a phone or a desktop', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  for (const [width, height, touch] of [
+    [360, 800, true],
+    [390, 844, true],
+    [1440, 900, false],
+  ] as const) {
+    await app.at('/money', { width: touch ? 390 : 1280 })
+    await app.page.viewport(width, height, touch)
+    await app.waitFor(ready, 'the month')
+    await app.waitFor(`return document.documentElement.clientWidth === ${width}`, 'the width')
+    const sizes = await app.page.eval<{ page: number[]; inner: string[] }>(
+      `const root = document.documentElement
+       const block = document.querySelector('[data-month-block="mandatory"]')
+       const inner = [...block.querySelectorAll('*')]
+         .filter((el) => el.scrollWidth > el.clientWidth + 1 && !['visible', 'clip'].includes(getComputedStyle(el).overflowX))
+         .map((el) => el.tagName + ' ' + el.className + ' ' + el.scrollWidth + '>' + el.clientWidth)
+       return { page: [root.scrollWidth, root.clientWidth, block.scrollWidth, block.clientWidth], inner }`,
+    )
+    expect(sizes.page[0]).toBeLessThanOrEqual(sizes.page[1])
+    expect(sizes.page[2]).toBeLessThanOrEqual(sizes.page[3])
+    expect(sizes.inner).toEqual([])
+  }
 })

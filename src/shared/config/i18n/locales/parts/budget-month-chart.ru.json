@@ -1,0 +1,13 @@
+{
+  "monthBudget.chartBlock.title": "Необязательные по дням",
+  "monthBudget.chartBlock.aria": "Необязательные траты по дням месяца, нарастающим итогом",
+  "monthBudget.chartBlock.legend.spent": "потрачено",
+  "monthBudget.chartBlock.legend.forecast": "прогноз",
+  "monthBudget.chartBlock.legend.usual": "обычный месяц",
+  "monthBudget.chartBlock.legend.pool": "доступно",
+  "monthBudget.chartBlock.figure.spent": "потрачено",
+  "monthBudget.chartBlock.figure.vsUsual": "к обычному",
+  "monthBudget.chartBlock.figure.toEnd": "к {day}-му",
+  "monthBudget.chartBlock.figure.left": "осталось",
+  "monthBudget.chartBlock.open": "Открыть необязательные"
+}

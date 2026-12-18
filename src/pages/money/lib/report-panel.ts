@@ -1,7 +1,20 @@
+import type { Ref } from 'vue'
+
 import { lastDay } from '@/shared/lib/drill'
 
 /** What a report has selected: a month of «Поток» or a category of «Категории». */
 export type ReportPick = { kind: 'month'; month: string } | { kind: 'category'; key: string }
+
+/**
+ * What the report panel reads from its page: the selection, the way to clear it, and the months (`first` … `month`,
+ * `YYYY-MM`) a category's operations are listed over.
+ */
+export interface ReportPickHost {
+  selection: Readonly<Ref<ReportPick | null>>
+  unpick: () => void
+  first: Readonly<Ref<string>>
+  month: Readonly<Ref<string>>
+}
 
 /** The part of the journal a selection is made of: its feed is locked to exactly this. */
 export interface ReportPickScope {

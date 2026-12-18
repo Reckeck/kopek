@@ -48,6 +48,13 @@ export const moneyRoutes: RouteRecordRaw = {
           meta: { i18n: 'budgetReports.title', group: 'month' },
         },
         {
+          // «Итоги» (budget v2, D8): one page over a month, a quarter or a year; the anchor in `?month=`, the chip in `?period=`.
+          path: 'review',
+          name: 'money-review',
+          component: () => import('@/pages/money').then((page) => page.MoneyReview),
+          meta: { i18n: 'budgetReview.title', group: 'month' },
+        },
+        {
           // «Регулярные» (boards 481915, 1028828, 483684): the repeats, the subscriptions and the utilities' bill; the
           // calendar, the utilities and the reminders are its `?view=` (Q33).
           path: 'regular',

@@ -1,0 +1,11 @@
+{
+  "monthBudget.mandatory.title": "Mandatory",
+  "monthBudget.mandatory.new": "New payment",
+  "monthBudget.mandatory.paidAhead": "paid {paid} · ahead {ahead}",
+  "monthBudget.mandatory.paidOnly": "paid {paid}",
+  "monthBudget.mandatory.days": "Payment days to the end of the month",
+  "monthBudget.mandatory.none": "No mandatory payments. Add rent or a subscription with «+».",
+  "monthBudget.mandatory.tax": "Tax · {name}",
+  "monthBudget.mandatory.taxHint": "an estimate, not in the total",
+  "monthBudget.mandatory.automations": "Set up payments in «Automations»"
+}

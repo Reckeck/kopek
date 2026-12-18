@@ -1,0 +1,10 @@
+{
+  "monthBudget.hero.perDay": "Можно тратить до {date}",
+  "monthBudget.hero.left": "Осталось на необязательные",
+  "monthBudget.hero.over": "Перерасход необязательных",
+  "monthBudget.hero.pool": "Доступно на необязательные",
+  "monthBudget.hero.spent": "Потрачено на необязательные",
+  "monthBudget.hero.daily": "{amount} в день",
+  "monthBudget.hero.total": "всего {amount} на необязательные",
+  "monthBudget.chart.title": "Необязательные по дням"
+}

@@ -8,9 +8,14 @@ import { useReportBasisStore } from '@/shared/store'
 export const SPENDING_BY_ACCOUNT_KEY = ['report', 'spending-by-account'] as const
 
 /** What each wallet paid out over the `from..to` months (`YYYY-MM`) for the chosen reading. */
-export function useSpendingByAccount(from: MaybeRefOrGetter<string>, to: MaybeRefOrGetter<string>) {
+export function useSpendingByAccount(
+  from: MaybeRefOrGetter<string>,
+  to: MaybeRefOrGetter<string>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
   const reading = useReportBasisStore()
   return useQuery({
+    enabled: computed(() => toValue(enabled)),
     queryKey: computed(() => [...SPENDING_BY_ACCOUNT_KEY, toValue(from), toValue(to), reading.basis]),
     placeholderData: keepPreviousData,
     queryFn: () =>

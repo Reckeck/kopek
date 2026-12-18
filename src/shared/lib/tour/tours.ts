@@ -180,6 +180,11 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'reports-body', key: 'budgetReports.body', side: 'top' },
     { target: 'personal-inflation', key: 'personalInflation', side: 'bottom' },
   ],
+  // «Итоги» (budget v2): the period chips, then the page itself; T27/T28 write the full tour with the blocks' anchors.
+  'money-review': [
+    { target: 'review-period', key: 'budgetReview.period', side: 'bottom' },
+    { target: 'review-body', key: 'budgetReview.body', side: 'top' },
+  ],
   // «Люди»: the actions in the head, the summary line, the balances (a click opens the person), the events, the debts.
   contacts: [
     { target: 'people-split', key: 'peopleScreen.split', side: 'bottom' },

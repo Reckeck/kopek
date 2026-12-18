@@ -1,0 +1,11 @@
+{
+  "monthBudget.mandatory.title": "Обязательные",
+  "monthBudget.mandatory.new": "Новый платёж",
+  "monthBudget.mandatory.paidAhead": "оплачено {paid} · впереди {ahead}",
+  "monthBudget.mandatory.paidOnly": "оплачено {paid}",
+  "monthBudget.mandatory.days": "Дни платежей до конца месяца",
+  "monthBudget.mandatory.none": "Обязательных платежей нет. Добавьте аренду или подписку кнопкой «+».",
+  "monthBudget.mandatory.tax": "Налог · {name}",
+  "monthBudget.mandatory.taxHint": "оценка, не входит в сумму",
+  "monthBudget.mandatory.automations": "Настроить платежи — в «Автоматизации»"
+}

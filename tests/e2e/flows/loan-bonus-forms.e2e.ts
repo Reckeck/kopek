@@ -120,10 +120,9 @@ for (const width of [1280, 390] as const) {
     expect(flow.join('|')).toContain(name)
     if (due?.date.slice(0, 7) === new Date().toISOString().slice(0, 7)) {
       await app.at('/money', { width })
-      await app.waitFor(shown('[data-month-flow] [data-flow-group="fixed"]'), 'the month')
-      await app.click('[data-flow-group="fixed"] [data-flow-toggle]')
+      await app.waitFor(shown('[data-month-block="mandatory"] [data-flow-group="fixed"] [data-flow-rows]'), 'the month')
       await app.waitFor(
-        `return document.querySelector('[data-flow-group="fixed"]').textContent.includes(${JSON.stringify(name)})`,
+        `return document.querySelector('[data-month-block="mandatory"] [data-flow-rows]').textContent.includes(${JSON.stringify(name)})`,
         'the payment in the plan',
       )
       await app.screenshot(`w6-loan-plan-${width}`)

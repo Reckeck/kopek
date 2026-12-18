@@ -15,5 +15,21 @@
   "budgetReview.period.toYear": "vs {year}",
   "budgetReview.period.month": "Month",
   "budgetReview.period.quarter": "Quarter",
-  "budgetReview.period.year": "Year"
+  "budgetReview.period.year": "Year",
+  "budgetReview.title": "Review",
+  "budgetReview.period.label": "Period",
+  "budgetReview.todo.title": "To do",
+  "budgetReview.figures.title": "Period summary",
+  "budgetReview.months.title": "Income and spending by month",
+  "budgetReview.where.title": "Where it goes",
+  "budgetReview.changes.title": "What changed {to}",
+  "budgetReview.compare.title": "Compare months",
+  "budgetReview.accounts.title": "By account and currency",
+  "budgetReview.capital.title": "Capital and taxes",
+  "budgetReview.inflation.title": "Your inflation",
+  "tourName.money-review": "Review",
+  "tour.budgetReview.period.title": "Period",
+  "tour.budgetReview.period.body": "The month, quarter or year that holds the chosen month. The arrows and the month name choose it.",
+  "tour.budgetReview.body.title": "The period at a glance",
+  "tour.budgetReview.body.body": "Income, spending, savings, categories, accounts, capital and taxes of the period — top to bottom on one page."
 }
