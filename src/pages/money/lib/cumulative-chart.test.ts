@@ -10,6 +10,8 @@ const days = (lived: number, usual: boolean, total = 30): CumDay[] =>
     day: index + 1,
     spent: index < lived ? String((index + 1) * 100) : null,
     usual: usual ? String((index + 1) * 150) : null,
+    usual_low: null,
+    usual_high: null,
   }))
 const labels = { actual: 'this', usual: 'usual', limit: 'limit' }
 const names = (option: unknown) => (option as { series: { name: string; type: string }[] }).series

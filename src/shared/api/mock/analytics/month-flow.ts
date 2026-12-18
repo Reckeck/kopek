@@ -90,11 +90,14 @@ function cumulative(scope: Scope, pick: Pick): CumDay[] {
     total(scope.all.filter((flow) => flow.month === key && pick(flow) && Math.min(dayOf(flow), scope.days) <= day))
   return Array.from({ length: scope.days }, (_unused, index) => {
     const day = index + 1
-    const usual = median(scope.baseline.map((key) => through(key, day)))
+    const months = scope.baseline.map((key) => through(key, day))
+    const usual = median(months)
     return {
       day,
       spent: day <= scope.elapsed ? money(through(scope.month, day)) : null,
       usual: usual === null ? null : money(usual),
+      usual_low: usual === null ? null : money(Math.min(...months)),
+      usual_high: usual === null ? null : money(Math.max(...months)),
     }
   })
 }

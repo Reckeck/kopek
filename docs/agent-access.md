@@ -109,7 +109,7 @@ until the owner switches them on for an agent. Four areas are closed whatever th
 
 ## Counts
 
-Rows per area (the release build registers 570 commands; the 6 debug-only rows are in Development; Security counts the
+Rows per area (the release build registers 572 commands; the 6 debug-only rows are in Development; Security counts the
 14 rows of the owner's own agent settings in `owner_rows.rs`):
 
 | Area | Commands | Closed | Open |
@@ -125,12 +125,12 @@ Rows per area (the release build registers 570 commands; the 6 debug-only rows a
 | Operations | 86 | 8 | 78 |
 | Planning | 48 | 2 | 46 |
 | Property | 38 | 2 | 36 |
-| Reports | 15 | 1 | 14 |
+| Reports | 17 | 1 | 16 |
 | Security | 33 | 33 | 0 |
 | Settings | 24 | 14 | 10 |
 | Taxes | 14 | 3 | 11 |
 | VaultLifecycle | 32 | 32 | 0 |
-| **Total** | 576 | 182 | 394 |
+| **Total** | 578 | 182 | 396 |
 
 **Automations an agent may not write (owner 2026-12-13).** An automation runs later as the owner, beyond the agent's
 rights, so in this version no agent saves a graph or an automation's action or schedule: `save_workflow`,
@@ -570,6 +570,6 @@ connect again), `AGENT_BUSY` (the connection's previous call still runs, or the 
 4. Run the test again. It checks: one row per registered command (release and debug lists), rows sorted, closed rows
    with a reason, no open `secret`, `dialog` or caller-chosen address, no open command in a closed area, open
    `delete`/`bulk`/`runs_later` rows are `write`, `releases_lock` only in the allow list, `enriches` equal to the handlers that call `enrich_in_background`,
-   `also_reads` never the own or a closed area, every open write row inside the agent hold and none saving at once (above), the release list at 570 commands, `dev_only` rows closed, and a pinned
+   `also_reads` never the own or a closed area, every open write row inside the agent hold and none saving at once (above), the release list at 572 commands, `dev_only` rows closed, and a pinned
    list of commands that must stay closed (exchange keys and targets, workflow variables, themes, data sources,
    questions to the owner, restores from a caller's payload).
