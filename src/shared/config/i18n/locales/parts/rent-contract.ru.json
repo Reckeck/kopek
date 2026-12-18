@@ -47,7 +47,6 @@
   "rentTerms.homeFacts": "Адрес и площадь",
   "rentTerms.dialogTitle": "Аренда · {name}",
   "rentTerms.delete": "Удалить аренду",
-  "rentTerms.rent": "Плата",
   "rentTerms.contract": "Договор",
   "rentTerms.noTerm": "Срок не указан",
   "rentTerms.until": "до {date}",

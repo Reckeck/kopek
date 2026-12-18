@@ -7,9 +7,13 @@
   "utilityStatus.until": "by {date}",
   "utilityStatus.noReading": "no readings",
   "utilityStatus.pay": "Pay",
+  "utilityStatus.payBill": "Pay for the month",
+  "utilityStatus.overdue": "overdue ",
   "utilityStatus.enter": "Enter",
   "utilityStatus.addItem": "+ Item",
   "whatsNew.utility-status.title": "The month's status of utilities and rent on a home's page",
   "whatsNew.utility-status.strip": "Above the items there is a strip of the last six months with a dot: paid, partly paid or not. Tap a month and the items below switch to it.",
-  "whatsNew.utility-status.rows": "Each item says what became of it: «✓ paid 17.11 · sum · account» linking to the operation, «to pay», «no readings» or «an automation pays». «Pay» and «Enter» open the month sheet right on that month; the head shows what is paid and what is left."
+  "whatsNew.utility-status.rows": "Each item says what became of it: «✓ paid 17.11 · sum · account» linking to the operation, «to pay», «no readings» or «an automation pays». «Pay» and «Enter» open the month sheet right on that month; the head shows what is paid and what is left.",
+  "whatsNew.rentPayOnce.title": "Rent and bill in one place",
+  "whatsNew.rentPayOnce.row": "On a rented home's page the rent is shown once — as a row of the «Utilities and rent» block: paid, to pay or overdue by its own day. Paying takes one «Pay for the month» button instead of one per item, and tapping an item opens the month. «Move» is in the rent row's «⋯» menu (for a home with meters — in the month sheet); the «Rent» card shows the contract only."
 }

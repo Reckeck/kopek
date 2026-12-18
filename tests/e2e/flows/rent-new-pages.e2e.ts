@@ -70,7 +70,7 @@ test('a rent added to a home keeps the page left in the list; a saved rent has n
     `return document.querySelectorAll('[data-rent-card] [data-contract-page]').length === 1`,
     'the page on the card',
   )
-  await app.click('[data-rent-row="amount"]')
+  await app.click('[data-rent-row="contract"]')
   await app.waitFor(`return document.querySelector('[data-rent-dialog]') !== null`, 'the dialog of the saved rent')
   expect(await app.exists('[data-rent-pages]')).toBe(false)
 })

@@ -30,7 +30,7 @@ test('a rented home takes its company and rent once; a move inside the month is 
   await app.click('[data-day-grid] [data-day="5"]')
   await app.click('[data-new-account-save]')
   await app.waitFor(
-    `return document.querySelector('[data-rent-card] [data-rent-pay]') !== null`,
+    `return document.querySelector('[data-rent-card] [data-rent-row="contract"]') !== null`,
     'the home page with its rent',
   )
 
@@ -49,8 +49,20 @@ test('a rented home takes its company and rent once; a move inside the month is 
 
   await app.at(`/stores/${storeId}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-rent-card]') !== null`, 'the rent card')
-  expect((await app.text('[data-rent-card]')).replace(/\s+/g, '')).toContain('20000')
-  expect(await app.exists('[data-rent-card] [data-rent-pay]')).toBe(true)
+  // Owner 18.12, every fact once: the rent a month is the header figure and the month block's rent line, the card
+  // keeps the contract; no pay or move button on it.
+  expect((await app.text('[data-account-rent-figure]')).replace(/\s+/g, '')).toContain('20000')
+  expect(await app.exists('[data-rent-card] [data-rent-pay], [data-rent-card] [data-rent-move]')).toBe(false)
+  // No meter yet: «Переезд» is in the «⋯» of the rent line, the one place for a home without meters.
+  await app.waitFor(
+    `return document.querySelector('[data-rent-month-row] [data-rent-menu] button') !== null`,
+    'the rent line',
+  )
+  await app.click('[data-rent-month-row] [data-rent-menu] button')
+  await app.clickText('[role="menuitem"]', '^Переезд$')
+  await app.waitFor(`return document.querySelector('[data-rent-move-credit-value]') !== null`, 'the move dialog')
+  await app.page.eval(`history.back(); return true`)
+  await app.waitFor(`return document.querySelector('[data-rent-move-credit-value]') === null`, 'the move dialog closed')
 
   // The month sheet: a move turns every meter into «было → при выезде», «при въезде → сейчас».
   const { meterId } = await app.page.eval<{ meterId: string }>(`${CALL}

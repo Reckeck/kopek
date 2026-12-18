@@ -1,4 +1,4 @@
-import type { MeterField } from './meter-fields'
+import { type MeterField, meterFields } from './meter-fields'
 
 /** The readings typed for a move inside the month: the day and, per meter field, «при выезде» and «при въезде». */
 export interface MoveTyped {
@@ -18,6 +18,9 @@ const isNumber = (text: string) => text.trim() !== '' && Number.isFinite(Number(
 
 /** Only a one-rate meter that does not hold a move yet takes part in one (zoned meters are out of scope). */
 export const movable = (field: MeterField) => field.zone === null && field.split === null
+
+/** A month's bill has a one-rate meter without a move on it: the sheet's «Переезд в этом месяце» is worth showing. */
+export const hasMovableMeters = (lines: UtilityBillLine[]) => meterFields(lines).some(movable)
 
 /** The last day of a `YYYY-MM` month. */
 export function lastDayOf(period: string): number {

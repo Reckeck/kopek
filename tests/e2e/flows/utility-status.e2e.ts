@@ -42,7 +42,9 @@ test("the home's page shows a month's status per item and pays it on that month"
     ),
   ).toBe('none')
 
-  await app.click(`${BLOCK} [data-utility-row][data-state="due"] [data-utility-pay]`)
+  // Owner 18.12: one «Оплатить за месяц» under the rows, none on a row.
+  expect(await app.exists(`${BLOCK} [data-utility-row] [data-utility-pay]`)).toBe(false)
+  await app.click(`${BLOCK} [data-utility-pay]`)
   await app.waitFor(
     `return document.querySelector('${SHEET} [data-month-chip="${month}"]')?.getAttribute('aria-pressed') === 'true'
       && document.querySelector('${SHEET} [data-month-row="${itemId}"]') !== null`,
@@ -61,7 +63,7 @@ test("the home's page shows a month's status per item and pays it on that month"
       && document.querySelector('${BLOCK} [data-utility-row][data-state="paid"] [data-month-paid]') !== null`,
     'the page shows the month as paid',
   )
-  expect(await app.exists(`${BLOCK} [data-utility-row] [data-utility-pay]`)).toBe(false)
+  expect(await app.exists(`${BLOCK} [data-utility-pay]`)).toBe(false)
   expect(
     await app.page.eval<string>(
       `return document.querySelector('${BLOCK} [data-month-chip="${month}"]').getAttribute('aria-pressed')`,

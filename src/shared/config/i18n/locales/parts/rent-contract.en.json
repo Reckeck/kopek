@@ -47,7 +47,6 @@
   "rentTerms.homeFacts": "Address and area",
   "rentTerms.dialogTitle": "Rent · {name}",
   "rentTerms.delete": "Delete the rent",
-  "rentTerms.rent": "Rent",
   "rentTerms.contract": "Contract",
   "rentTerms.noTerm": "No term set",
   "rentTerms.until": "until {date}",
