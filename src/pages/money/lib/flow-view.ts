@@ -26,37 +26,6 @@ export function todayPct(flow: MonthFlow): number | undefined {
   return Math.min(100, (flow.days_elapsed / flow.days_total) * 100)
 }
 
-export interface SplitPart {
-  kind: Exclude<FlowGroupKind, 'income'>
-  planned: number
-  actual: number
-  /** Width of the part in the bar, %. */
-  share: number
-  /** How much of the part is done, % of its own width. */
-  fill: number
-}
-
-/**
- * The income cut into its uses (Q1): mandatory, put aside, flexible and — only when there is any — other. The bar's
- * whole is the sum of the parts' sizes, each the larger of plan and fact, so a part over its plan still fits.
- */
-export function splitParts(flow: MonthFlow): SplitPart[] {
-  const parts = (['fixed', 'put_aside', 'flexible', 'other'] as const)
-    .map((kind) => {
-      const group = groupOf(flow, kind)
-      const planned = Math.max(0, Number(group?.planned ?? 0))
-      const actual = Math.max(0, Number(group?.actual ?? 0))
-      return { kind, planned, actual, size: Math.max(planned, actual) }
-    })
-    .filter((part) => part.size > 0 && (part.kind !== 'other' || part.actual > 0))
-  const whole = parts.reduce((sum, part) => sum + part.size, 0)
-  return parts.map(({ size, ...part }) => ({
-    ...part,
-    share: whole > 0 ? (size / whole) * 100 : 0,
-    fill: size > 0 ? Math.min(100, (part.actual / size) * 100) : 0,
-  }))
-}
-
 /** How many of a group's planned rows are still ahead and how many are late. */
 export function groupAhead(group: FlowGroup): { ahead: number; overdue: number } {
   return {
@@ -133,7 +102,7 @@ export function pickOf(flow: MonthFlow, key: string | null): FlowPick | null {
   return null
 }
 
-/** A whole group as a row («Все гибкие траты»): its sum under the group's key, nothing a single row has. */
+/** A whole group as a row («Все необязательные траты»): its sum under the group's key, nothing a single row has. */
 export function wholeRow(group: FlowGroup, key: string): FlowRow {
   return {
     key,

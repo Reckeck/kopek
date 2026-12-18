@@ -1,17 +1,17 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { useBudgetActions, useDismissBudgetAction, useMonthFlow } from '@/entities/report'
+import { useMonthFlow } from '@/entities/report'
 import { useCategories } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
-import { useAreas } from '@/shared/lib/areas'
 import { drillTo } from '@/shared/lib/drill'
 import { withViewTransition } from '@/shared/lib/motion'
 import { useIsPhone } from '@/shared/lib/phone'
-import { type RegularPreset, presetQuery } from '@/shared/lib/regular-preset'
+import type { RegularPreset } from '@/shared/lib/regular-preset'
 import { useI18n } from 'vue-i18n'
 
 import { FLOW_KINDS, categoryOf as categoryKeyOf, pickOf } from '../lib/flow-view'
+import { editPaymentQuery, newPaymentQuery, withoutPaymentEditor } from '../lib/payment-editor'
 import { useBudgetMonth } from './use-budget-month'
 import { useBudgetSheets } from './use-budget-sheets'
 
@@ -26,12 +26,9 @@ export function useBudgetPage() {
   const { t } = useI18n()
   const route = useRoute()
   const router = useRouter()
-  const areas = useAreas()
   const phone = useIsPhone()
   const shown = useBudgetMonth()
   const flow = useMonthFlow(shown.month)
-  const actions = useBudgetActions(shown.month)
-  const dismiss = useDismissBudgetAction(shown.month)
   const sheets = useBudgetSheets()
   const categories = useCategories()
 
@@ -51,10 +48,14 @@ export function useBudgetPage() {
   /** The picked row's key (or a group's: `flexible`, `fixed`). */
   const selected = ref<string | null>(null)
   const picked = computed(() => (data.value ? pickOf(data.value, selected.value) : null))
-  const pick = (key: string | null) =>
+  /** A row takes the panel from the payment editor: one detail at a time. */
+  function pick(key: string | null) {
+    const rest = withoutPaymentEditor(route.query)
+    if (rest !== route.query) void router.replace({ query: rest })
     void withViewTransition(() => {
       selected.value = selected.value === key ? null : key
     }, 'panel')
+  }
   const nameOf = (id: string, fallback: string) => (id ? categoryKeyLabel(id, categories.data.value, t) : fallback)
 
   /** A row's name: a category by its key (renamed and built-in ones), a nameless part by what it is. */
@@ -72,19 +73,12 @@ export function useBudgetPage() {
   const operationsOf = (id: string) => void router.push(drillTo({ from: shown.month.value, category: id }))
   const categoryOf = (id: string) =>
     void router.push({ name: 'money-category', params: { key: id }, query: shown.query.value })
-  /** A payment's editor: the simple level's on «Платежи», the advanced level's on «Автоматизации». */
-  const paymentOf = (id: string) =>
-    void router.push({
-      name: areas.on.value.advanced ? 'automations' : 'money-regular',
-      query: { edit: id, kind: 'repeat' },
-    })
+  /** A payment's editor, right here in the panel (a sheet on a phone) on every level (D11). */
+  const paymentOf = (id: string) => openEditor({ query: editPaymentQuery(route.query, id) })
   const ruleOf = (id: string) => void router.push({ name: 'money-categories', query: { category: id } })
 
-  /** A new payment: the simple level's form on «Платежи», the advanced level's on «Автоматизации». */
-  const newRegularTo = (preset: RegularPreset | null = null) => ({
-    name: areas.on.value.advanced ? 'automations' : 'money-regular',
-    query: { new: 'regular', ...(preset ? presetQuery(preset) : {}) },
-  })
+  /** A new payment's form, here as well (D11). */
+  const newRegularTo = (preset: RegularPreset | null = null) => ({ query: newPaymentQuery(route.query, preset) })
   function openEditor(target: Parameters<typeof router.push>[0]) {
     selected.value = null
     void router.push(target)
@@ -99,8 +93,6 @@ export function useBudgetPage() {
     isOpen,
     setOpen,
     pick,
-    actions,
-    dismiss,
     sheets,
     categories,
     selected,

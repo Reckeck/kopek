@@ -90,11 +90,14 @@ function cumulative(scope: Scope, pick: Pick): CumDay[] {
     total(scope.all.filter((flow) => flow.month === key && pick(flow) && Math.min(dayOf(flow), scope.days) <= day))
   return Array.from({ length: scope.days }, (_unused, index) => {
     const day = index + 1
-    const usual = median(scope.baseline.map((key) => through(key, day)))
+    const months = scope.baseline.map((key) => through(key, day))
+    const usual = median(months)
     return {
       day,
       spent: day <= scope.elapsed ? money(through(scope.month, day)) : null,
       usual: usual === null ? null : money(usual),
+      usual_low: usual === null ? null : money(Math.min(...months)),
+      usual_high: usual === null ? null : money(Math.max(...months)),
     }
   })
 }
@@ -145,7 +148,7 @@ function categoryRows(
     .sort((left, right) => Number(right.actual) - Number(left.actual) || left.key.localeCompare(right.key))
 }
 
-/** What the calendar still expects this month, as planned rows: money in is income, money out is mandatory. */
+/** What the calendar still expects this month, as planned rows in the flows' currency: money in is income, money out is mandatory. */
 function plannedRows(month: string, ctx: AnalyticsMockContext, incoming: boolean): FlowRow[] {
   return mockCalendar(month, ctx)
     .upcoming.filter((item) => item.amount !== null && Number(item.amount) > 0 === incoming)
@@ -155,7 +158,9 @@ function plannedRows(month: string, ctx: AnalyticsMockContext, incoming: boolean
         item.title,
         item.kind === 'housing' ? 'utility' : item.kind === 'loan_payment' ? 'loan' : 'automation',
       ),
-      planned: money(Math.abs(Number(item.amount))),
+      planned: money(
+        Math.abs(Number(item.amount)) * (item.asset ? ctx.priceOf(item.asset.symbol) : 1) * (ctx.scale ?? 1),
+      ),
       day: Number(item.date.slice(8, 10)),
       status: 'ahead' as FlowStatus,
       occurrence: item.kind === 'automation' ? { date: item.date, planned_date: null } : null,

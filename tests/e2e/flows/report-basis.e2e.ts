@@ -16,26 +16,29 @@ const lastDay = (month: string) => {
   return `${month}-${pad(new Date(year, number, 0).getDate())}`
 }
 
-const TITLE = `document.querySelector('[data-split-income]')`
+const INCOME_FIGURE = `document.querySelector('[data-review-figure="income"] dd')`
 const SETTLED = `const { queryClient } = await import('/src/app/providers/query/index.ts')
-  return queryClient.isFetching() === 0 && /\\d/.test(${TITLE}?.dataset.splitIncome ?? '')`
+  return queryClient.isFetching() === 0 && /\\d/.test(${INCOME_FIGURE}?.textContent ?? '')`
 
-/** The income of the flow («Куда идёт доход») of the Budget's month, in whole units, once every query has landed. */
+/** The income of the month on «Итоги» (R2, «Доходы»), in whole units, once every query has landed. */
 async function whereIncome(app: App, month: string): Promise<number> {
   await app.page.eval(
-    `await document.querySelector('#app').__vue_app__.config.globalProperties.$router.replace('/money?month=${month}'); return true`,
+    `await document.querySelector('#app').__vue_app__.config.globalProperties.$router.replace('/money/review?month=${month}'); return true`,
   )
-  await app.waitFor(
-    `if (document.querySelector('[data-budget-past]') === null) return false; ${SETTLED}`,
-    `the flow of ${month}`,
-  )
-  return Math.round(Number(await app.page.eval<string>(`return ${TITLE}?.dataset.splitIncome ?? ''`)))
+  await app.waitFor(`if (!location.search.includes('${month}')) return false; ${SETTLED}`, `the income of ${month}`)
+  return Number(await app.page.eval<string>(`return (${INCOME_FIGURE}?.textContent ?? '').replace(/[^\\d]/g, '')`))
 }
 
 const BASIS = `document.querySelector('[data-basis-switch]')?.dataset.basis`
 
 /** The reading is a chip that opens the two choices (budget rework W3c): pick one and wait for the page to follow. */
 async function flip(app: App, basis: 'period' | 'money_date') {
+  if ((await app.page.eval<string>(`return location.pathname`)) !== '/money') {
+    await app.page.eval(
+      `await document.querySelector('#app').__vue_app__.config.globalProperties.$router.replace('/money'); return true`,
+    )
+    await app.waitFor(`return document.querySelector('[data-basis-chip]') !== null`, 'the reading chip')
+  }
   await app.click('[data-basis-chip]')
   await app.waitFor(
     `return document.querySelectorAll('[data-overlay="option-picker"] section button').length === 2`,
@@ -52,9 +55,12 @@ const ONE_READING = `document.querySelector('[data-basis-switch]') === null && d
 
 /** The month's page once every query has landed, then whether it shows only one reading (nothing to switch). */
 async function oneReading(app: App, month: string): Promise<boolean> {
-  await whereIncome(app, month)
+  await app.page.eval(
+    `await document.querySelector('#app').__vue_app__.config.globalProperties.$router.replace('/money?month=${month}'); return true`,
+  )
   await app.waitFor(
-    `const { queryClient } = await import('/src/app/providers/query/index.ts'); return queryClient.isFetching() === 0`,
+    `const { queryClient } = await import('/src/app/providers/query/index.ts')
+     return location.search.includes('${month}') && document.querySelector('[data-month-block="hero"], [data-month-empty]') !== null && queryClient.isFetching() === 0`,
     `the readings of ${month}`,
   )
   return app.page.eval<boolean>(`return ${ONE_READING}`)
@@ -156,7 +162,8 @@ for (const width of [1280, 390] as const) {
     await app.at('/money', { width })
     const note = `document.querySelector('[data-basis-note]')`
     await app.waitFor(`return ${note} !== null`, 'the difference between the readings')
-    const income = `document.querySelector('[data-flow-group="income"] [data-flow-caption]')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`
+    const income = `['[data-month-hero]', '[data-month-optional] [data-flow-caption]', '[data-month-mandatory] [data-mandatory-total]']
+      .map((selector) => document.querySelector(selector)?.textContent.replace(/\\s+/g, ' ').trim() ?? '').join('|')`
     const byPeriod = await app.page.eval<string>(`return ${income}`)
 
     await flip(app, 'money_date')

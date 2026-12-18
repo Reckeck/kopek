@@ -10,7 +10,7 @@ import { useSidebar } from '@/shared/ui/sidebar'
 import { BUDGET_TABS, stripShown, tabQuery } from './lib/section-tabs'
 
 /**
- * The frame of the Budget section (budget rework W2). Its pages «Месяц · Операции · Платежи · Отчёты» are sub-items of
+ * The frame of the Budget section (budget v2, D1). Its pages «Месяц · Операции · Итоги» are sub-items of
  * «Бюджет» in the sidebar; where the sidebar does not show them (a phone, a sidebar folded to icons) they are the one
  * tab row over the page. A screen under a page (a category, a goal, the taxes) has no row: the top bar leads back.
  */

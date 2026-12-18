@@ -7,7 +7,7 @@ export const WHATS_NEW_REPORTS3: WhatsNewEntry[] = [
     id: 'reportsPanel',
     date: '2026-12-07',
     points: [
-      { key: 'panel', route: 'money-reports' },
+      { key: 'panel', route: 'money-review' },
       { key: 'plan', route: 'money' },
     ],
   },
@@ -15,8 +15,8 @@ export const WHATS_NEW_REPORTS3: WhatsNewEntry[] = [
     id: 'reports3',
     date: '2026-12-07',
     points: [
-      { key: 'flow', route: 'money-reports' },
-      { key: 'categories', route: 'money-reports' },
+      { key: 'flow', route: 'money-review' },
+      { key: 'categories', route: 'money-review' },
     ],
   },
 ]

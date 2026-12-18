@@ -23,7 +23,7 @@ export const TODO_ROUTE: Record<TodayTodoKind, RouteLocationRaw> = {
   unconfirmed_run: { name: 'automations-journal' },
   queued_workflow: { name: 'automations' },
   question: { name: 'automations-journal' },
-  reminder: { name: 'money-regular', query: { view: 'reminders' } },
+  reminder: { name: 'money-bills', query: { view: 'reminders' } },
   pending_import: { name: 'money-operations' },
   points_expire: { name: 'money-operations', query: { view: 'bonuses' } },
   insurance_ends: { name: 'money' },

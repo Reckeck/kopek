@@ -1,0 +1,11 @@
+{
+  "budgetReview.top.figures.income": "Доходы",
+  "budgetReview.top.figures.aside": "Отложено",
+  "budgetReview.top.figures.mandatory": "Обязательные",
+  "budgetReview.top.figures.flexible": "Необязательные",
+  "budgetReview.top.months.income": "доход",
+  "budgetReview.top.months.mandatory": "обязательные",
+  "budgetReview.top.months.flexible": "необязательные",
+  "budgetReview.top.months.partial": "Месяц ещё идёт",
+  "budgetReview.top.months.none": "Нет операций за период"
+}

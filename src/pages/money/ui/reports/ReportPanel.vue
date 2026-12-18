@@ -6,15 +6,14 @@ import { DetailPanel } from '@/shared/ui/detail-panel'
 import { Scroller } from '@/shared/ui/scroller'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
 
-import { pickKey } from '../../lib/report-panel'
-import type { ReportsScreen } from '../../model/use-reports'
+import { pickKey, type ReportPickHost } from '../../lib/report-panel'
 import ReportDetail from './ReportDetail.vue'
 
 /**
  * The report's selection — a month of «Поток», a category of «Категории» — with its operations: the detail panel
  * beside the column on a desktop, a bottom sheet on a phone; Esc or «×» closes it.
  */
-const props = defineProps<{ screen: ReportsScreen; phone: boolean }>()
+const props = defineProps<{ screen: ReportPickHost; phone: boolean }>()
 const { t } = useI18n()
 const pick = computed(() => props.screen.selection.value)
 const open = computed({

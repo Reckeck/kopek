@@ -113,23 +113,27 @@ test('on a phone «+ Автоматизация» opens the picker in a sheet (Q
   )
 })
 
-test('«Платежи» lists the month first; the advanced level makes a new payment on «Автоматизации» (budget rework W2)', async ({
+test('«Месяц» lists the mandatory payments; a new payment opens its editor in place and «Автоматизации» is a link (budget v2 D11)', async ({
   app,
 }) => {
   await app.unlock({ locale: 'ru' })
-  await app.at('/money/regular', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-regular-views]') !== null`, 'the page')
-  await app.waitFor(`return document.querySelector('[data-regular-menu]') !== null`, 'the list')
-  // The list or the calendar is an icon toggle, not a row of tabs (budget rework W2, revised).
-  expect(await app.exists('[data-regular-toggle] [data-regular-show="list"][data-state="on"]')).toBe(true)
-  expect(await app.exists('[data-regular-views] [role="tablist"]')).toBe(false)
-  expect(await app.exists('[data-regular-new]')).toBe(true)
-  expect(await app.exists('[data-regular-link="automations"]')).toBe(true)
-  await app.click('[data-regular-new]')
+  await app.at('/money', { width: 1280 })
   await app.waitFor(
-    `return location.pathname === '/automations' && location.search.includes('new=regular')`,
+    `return document.querySelector('[data-month-block="mandatory"]') !== null`,
+    'the mandatory payments',
+  )
+  expect(await app.exists('[data-mandatory-automations]')).toBe(true)
+  await app.click('[data-mandatory-new]')
+  await app.waitFor(
+    `return document.querySelector('[data-automation-editor-panel] [data-goal="regular"]') !== null`,
     'the new regular payment',
   )
+  expect(await app.page.eval<string>(`return location.pathname + location.search`)).toContain('new=regular')
+  expect(
+    await app.page.eval<boolean>(
+      `return document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth`,
+    ),
+  ).toBe(true)
 })
 
 /** The owner's shapes (29.11): a rule from the old «Новое правило» (schedule + confirm + expense 99) and an inactive scheme. */

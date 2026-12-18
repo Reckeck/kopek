@@ -9,15 +9,14 @@ import { categoryKeyLabel } from '@/shared/lib/categories'
 import { Button } from '@/shared/ui/button'
 
 import { monthTitle } from '../../lib/month-title'
-import { type ReportPick, pickScope } from '../../lib/report-panel'
-import type { ReportsScreen } from '../../model/use-reports'
+import { type ReportPick, type ReportPickHost, pickScope } from '../../lib/report-panel'
 
 /**
  * What a report's selection is made of (budget rework W7): the month of «Поток» or the category of «Категории» by
  * name, the way to its own page, and the operations feed locked to exactly it — the month's days, or the category
  * over the months the report reads. A row opens the operation card in the page's panel (a sheet on a phone).
  */
-const props = defineProps<{ screen: ReportsScreen; pick: ReportPick }>()
+const props = defineProps<{ screen: ReportPickHost; pick: ReportPick }>()
 const { t } = useI18n()
 const categories = useCategories()
 const scope = computed(() => pickScope(props.pick, props.screen.first.value, props.screen.month.value))

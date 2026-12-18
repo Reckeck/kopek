@@ -5,6 +5,7 @@
 use crate::commands::State;
 use tauri::AppHandle;
 
+use chrono::NaiveDate;
 use kopek_base::Amount;
 use kopek_base::calendar::{Calendar, month_key, now_secs};
 use kopek_household::relations::{EntityCard, EntityRef};
@@ -14,6 +15,7 @@ use kopek_money::month_balance::MonthBalance;
 use kopek_money::search::{PinnedView, SearchEntry};
 use kopek_planning::flows::Basis;
 use kopek_reports::budget_overview::{self, BudgetOverview};
+use kopek_reports::capital_change::{self, CapitalChange};
 use kopek_reports::dashboard::SpendingOverview;
 use kopek_reports::dashboard_tiles::{MonthPace, NetWorthTrend};
 use kopek_reports::dashboard_today::{DashboardToday, ScenarioStatus};
@@ -21,6 +23,7 @@ use kopek_reports::health::HealthReport;
 use kopek_reports::insights::ReportOverview;
 use kopek_reports::month_flow::{self, CumDay, MonthFlow};
 use kopek_reports::overview::{CalendarMonth, Report, ReportFilter, ReportKind, report_csv};
+use kopek_reports::spending_by_account::{self, SpendingByAccount};
 use kopek_usecases::usecases::reports::budget_actions::{self, BudgetAction, BudgetActionCode};
 
 use kopek_money::search;
@@ -260,6 +263,58 @@ pub async fn get_flow_row_days(
     })
 }
 
+/// What each wallet paid out over `from..=to` (`YYYY-MM`), by the basis (`period` by default): the report
+/// currency, the currencies paid in, mandatory and flexible.
+#[tauri::command]
+pub async fn get_spending_by_account(
+    from: String,
+    to: String,
+    basis: Option<Basis>,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<SpendingByAccount, IpcError> {
+    let zone = current_zone(&app);
+    let filter = ReportFilter {
+        from: Some(from),
+        to: Some(to),
+        basis,
+        ..ReportFilter::default()
+    };
+    with_vault(&state, |vault| {
+        spending_by_account::spending_by_account(&vault.books(), &filter, now_secs(), &zone)
+    })
+}
+
+fn parse_day(label: &str, value: &str) -> Result<NaiveDate, IpcError> {
+    NaiveDate::parse_from_str(value, "%Y-%m-%d").map_err(|_| {
+        IpcError::from(kopek_base::Error::InvalidInput(format!(
+            "{label} must be YYYY-MM-DD, got {value:?}"
+        )))
+    })
+}
+
+/// The capital at the end of the day before `from` and at `to` (both `YYYY-MM-DD`; a `to` in the future is
+/// today), and the change between, in the base currency.
+#[tauri::command]
+pub async fn get_capital_change(
+    from: String,
+    to: String,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<CapitalChange, IpcError> {
+    let zone = current_zone(&app);
+    let (from, to) = (parse_day("from", &from)?, parse_day("to", &to)?);
+    with_vault(&state, |vault| {
+        Ok(capital_change::capital_change(
+            &vault.books(),
+            from,
+            to,
+            now_secs(),
+            &zone,
+        ))
+    })
+}
+
 /// The Budget page's «what to do» list for a `YYYY-MM` month, most important first, without the items dismissed
 /// for that month (budget rework B2).
 #[tauri::command]
@@ -413,4 +468,4 @@ pub async fn set_pinned(
     })
 }
 
-ipc_commands!(analytics_commands, ANALYTICS_NAMES, commands::analytics: [get_report, get_report_overview, capital_health, health_settings_set, export_report_csv, get_month_balance, set_carry_over, get_calendar, get_spending_overview, get_month_pace, get_budget_overview, get_month_flow, get_flow_row_days, get_budget_actions, dismiss_budget_action, get_net_worth_trend, get_dashboard_today, get_scenario_status, get_entity_card, get_search_index, search_transactions, get_pinned, set_pinned]);
+ipc_commands!(analytics_commands, ANALYTICS_NAMES, commands::analytics: [get_report, get_report_overview, capital_health, health_settings_set, export_report_csv, get_month_balance, set_carry_over, get_calendar, get_spending_overview, get_month_pace, get_budget_overview, get_month_flow, get_flow_row_days, get_spending_by_account, get_capital_change, get_budget_actions, dismiss_budget_action, get_net_worth_trend, get_dashboard_today, get_scenario_status, get_entity_card, get_search_index, search_transactions, get_pinned, set_pinned]);

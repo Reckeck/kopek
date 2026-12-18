@@ -168,7 +168,7 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
   reminder: [
     {
       ...page('entity.action.openReminders', (target) => ({
-        name: 'money-regular',
+        name: 'money-bills',
         query: { view: 'reminders', focus: target.id },
       })),
       icon: CalendarClock,

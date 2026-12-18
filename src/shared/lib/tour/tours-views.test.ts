@@ -6,14 +6,14 @@ import { tourIdOf } from './tours'
 describe('view tours (Q33)', () => {
   it('names the tour of a page view by its query', () => {
     expect(tourIdOf('settings', { section: 'backups' })).toBe('settings-backups')
-    expect(tourIdOf('money-regular', { view: 'calendar' })).toBe('money-payments-calendar')
+    expect(tourIdOf('money-bills', { view: 'reminders' })).toBe('automations-reminders')
     expect(tourIdOf('settings', { section: 'appearance' })).toBe('settings')
     expect(tourIdOf('workflow-edit')).toBe('workflow-new')
   })
 
   it('opens a view tour on its page view', () => {
     expect(tourLocation('money-utilities', null)).toEqual({
-      name: 'money-regular',
+      name: 'money-bills',
       query: { view: 'utilities', tour: 'money-utilities' },
     })
     expect(tourLocation('money', null)).toEqual({ name: 'money', query: { tour: 'money' } })

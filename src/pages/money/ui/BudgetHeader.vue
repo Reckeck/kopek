@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import { useRoute, useRouter } from 'vue-router'
+import { ChevronLeft, ChevronRight, Gauge, PiggyBank } from 'lucide-vue-next'
 
 import { BasisSwitch } from '@/features/basis-switch'
 import { useIsPhone } from '@/shared/lib/phone'
+import { ActionMenu } from '@/shared/ui/action-menu'
 import { Button } from '@/shared/ui/button'
+import type { UiAction } from '@/shared/ui/context-menu'
 import { MonthPicker } from '@/shared/ui/month-picker'
 
 import { FIRST_MONTH } from '../lib/budget-month'
 import { monthTitle } from '../lib/month-title'
+import type { BudgetSheetKind } from '../lib/sheet-link'
 import type { BudgetMonth } from '../model/use-budget-month'
 
 /**
@@ -18,6 +22,8 @@ import type { BudgetMonth } from '../model/use-budget-month'
  * explains the two readings — a setting, so it does not look like the section's tabs. A month both readings count the
  * same way has no chip. A closed month says it only reads.
  * «Отчёты» put the same bar above their report (`plain`, budget rework W3d): one way to choose the month and the reading.
+ * «Месяц» keeps «Лимиты» and «Копилки» in the bar's «⋯» menu (D10; «План месяца» is on the headline): a `?sheet=` the
+ * page's sheets open.
  */
 const props = defineProps<{
   shown: BudgetMonth
@@ -35,11 +41,19 @@ const title = computed(() => {
   return monthTitle(month, !short)
 })
 const picked = computed({ get: () => props.shown.month.value, set: (value: string) => props.shown.go(value) })
+
+const route = useRoute()
+const router = useRouter()
+const openSheet = (kind: BudgetSheetKind) => void router.replace({ query: { ...route.query, sheet: kind } })
+const sheets = computed<UiAction[]>(() => [
+  { id: 'limits', label: t('budgetTabs.action.limits'), icon: Gauge, run: () => openSheet('limits') },
+  { id: 'goals', label: t('budgetTabs.action.goals'), icon: PiggyBank, run: () => openSheet('goals') },
+])
 </script>
 
 <template>
   <div class="grid gap-2" data-budget-head>
-    <div class="flex items-center justify-between gap-2" data-reading-bar>
+    <div class="flex flex-wrap items-center justify-between gap-2" data-reading-bar>
       <div class="flex shrink-0 items-center gap-3">
         <div class="-ml-3 flex min-w-0 items-center" data-budget-month data-tour="budget-month">
           <Button
@@ -67,7 +81,10 @@ const picked = computed({ get: () => props.shown.month.value, set: (value: strin
           </Button>
         </div>
       </div>
-      <BasisSwitch v-if="!props.oneReading" />
+      <div class="ml-auto flex shrink-0 items-center gap-1" data-budget-tools>
+        <BasisSwitch v-if="!props.oneReading" />
+        <ActionMenu v-if="!props.plain" :actions="sheets" :label="t('monthBudget.savings.menu')" />
+      </div>
     </div>
     <p v-if="!props.plain && !props.shown.isCurrent.value" class="text-sm text-muted-foreground" data-budget-past>{{ t('budgetOne.pastNote') }}</p>
   </div>

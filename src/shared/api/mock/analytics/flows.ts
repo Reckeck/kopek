@@ -62,6 +62,10 @@ export interface MockFlow {
   /** Read by period and the operation has a period or a spread: it also counts in a window its month overlaps. */
   periodic?: boolean
   txId: string
+  /** The wallet the principal leg moved in. */
+  storeId?: string
+  /** What the principal leg moved, in its own currency (upper case), unsigned. */
+  native?: { currency: string; amount: number }
   /** The currency (upper case) the rates do not know: the flow counts as zero. */
   unpriced: string | null
 }
@@ -110,6 +114,8 @@ export function flows(ctx: AnalyticsMockContext, basis: MockBasis = 'period'): M
       incoming: 'topup' in tx,
       periodic: basis === 'period' && Boolean(meta.period || meta.spread),
       txId: meta.id,
+      storeId: leg.store_id,
+      native: { currency: leg.asset.symbol.toUpperCase(), amount: share.value / (price * (ctx.scale ?? 1) || 1) },
       unpriced: price ? null : leg.asset.symbol.toUpperCase(),
     }))
   })

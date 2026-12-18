@@ -53,8 +53,8 @@ describe('breadcrumbs', () => {
   it('puts a goal and a category right under the Budget page; its tabs are the top level (budget rework W2)', () => {
     for (const name of ['money-category', 'money-goal'])
       expect(breadcrumbs(at(name)).map((crumb) => crumb.key)).toEqual(['nav.section.budget'])
-    for (const name of ['money-operations', 'money-regular', 'money-reports']) expect(breadcrumbs(at(name))).toEqual([])
-    expect(breadcrumbs(at('money-regular', {}, { view: 'calendar' }))).toEqual([])
+    for (const name of ['money-operations', 'money-review']) expect(breadcrumbs(at(name))).toEqual([])
+    expect(breadcrumbs(at('money-review', {}, { period: 'year' }))).toEqual([])
   })
 
   it('puts a coin under «Крипто» and a DeFi position under «DeFi-позиции»', () => {

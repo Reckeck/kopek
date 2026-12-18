@@ -221,7 +221,7 @@ pub fn notification_snapshot(
                 category,
                 title: notice_title(category, ru).to_string(),
                 body: reminder.text.clone(),
-                link: Some(kopek_base::routes::REGULAR_REMINDERS.into()),
+                link: Some(kopek_base::routes::BILLS_REMINDERS.into()),
                 at: at.clone(),
             });
             let Some(next) = reminder

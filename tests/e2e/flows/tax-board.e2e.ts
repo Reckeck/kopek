@@ -1,7 +1,8 @@
 // T130 (spec redesign-b v3.5, v35-q11, ADR 07; boards «Tax board», «Report — taxes entry»): off, «Налоги» leads to
-// Settings; on (УСН «Доходы»), the Budget's entry opens the board — the summary, the nearest deadlines, the quarters,
+// Settings; on (УСН «Доходы»), the link under the taxes of Budget «Итоги» opens the board — the summary, the nearest deadlines, the quarters,
 // «Как посчитано» and «Отложено на налоги» with the footnote.
 import { expect, test } from '../harness/app'
+import { reveal } from '../harness/review'
 
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
 const RUB = `{ symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }`
@@ -24,9 +25,9 @@ test('«Налоги»: off leads to Settings; on, the board', async ({ app }) =
     const { queryClient } = await import('/src/app/providers/query/index.ts')
     await queryClient.invalidateQueries()
     return true`)
-  await app.at('/money', { width: 390 })
-  await app.waitFor(`return document.querySelector('[data-taxes-entry-board]') !== null`, 'the Budget entry')
-  await app.click('[data-taxes-entry-board]')
+  await app.at('/money/review', { width: 390 })
+  await reveal(app, '[data-review-taxes-board]', 'the Budget entry')
+  await app.click('[data-review-taxes-board]')
   await app.waitFor(`return document.querySelector('[data-tax-hero]') !== null`, 'the board')
   expect(await app.text('[data-tax-hero]')).toMatch(/Налог и взносы за \d{4} год/)
   expect(await app.exists('[data-tax-deadlines]')).toBe(true)

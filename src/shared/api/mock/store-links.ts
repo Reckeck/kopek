@@ -41,7 +41,7 @@ export function mockStoreLinks(id: string): StoreLink[] {
         'utility',
         item.id,
         item.name,
-        `money-regular?view=utilities&item=${item.id}&property=${item.property_id}`,
+        `money-bills?view=utilities&item=${item.id}&property=${item.property_id}`,
         item.property_id === id,
       )
   for (const automation of mockOwnAutomations(id))

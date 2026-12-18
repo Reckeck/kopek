@@ -1,212 +1,172 @@
-import { type App, expect, test } from '../harness/app'
+import { expect, test } from '../harness/app'
+import { fitsWidth, reveal } from '../harness/review'
 
-const TABS = ['flow', 'categories', 'inflation'] as const
-const BODY: Record<(typeof TABS)[number], string> = {
-  flow: '[data-report-flow] [data-flow-months-chart]',
-  categories: '[data-report-categories] [data-trend-row]',
-  inflation: '[data-report-inflation] [data-lines-chart]',
-}
-// The kinds are the picker «Отчёт» (budget rework W2, revised: no second row of tabs): a popover on a desktop, a sheet
-// on a phone.
-const KIND = '[data-reports-kind]'
-const LABEL: Record<(typeof TABS)[number], string> = {
-  flow: '^(Поток|Flow)$',
-  categories: '^(Категории|Categories)$',
-  inflation: '^(Инфляция|Inflation)$',
-}
-async function openTab(app: App, kind: (typeof TABS)[number]) {
-  await app.waitFor(`return document.querySelector('${KIND}') !== null`, 'the report picker')
-  await app.click(KIND)
-  await app.waitFor(`return document.querySelector('[data-overlay="option-picker"]') !== null`, 'the list of reports')
-  await app.clickText('[data-overlay="option-picker"] button', LABEL[kind])
-  await app.waitFor(`return document.querySelector('[data-overlay="option-picker"]') === null`, 'the list closed')
-}
+// «Итоги» (budget v2, `/money/review`): the figures of the period, the months, where the money went, what changed, two
+// months side by side, the accounts and the capital. The hooks are the `data-review-*` ones of the blocks.
+const BLOCKS = [
+  '[data-review-head]',
+  '[data-review-figures]',
+  '[data-review-months]',
+  '[data-review-where]',
+  '[data-review-changes]',
+  '[data-review-compare]',
+  '[data-review-accounts]',
+  '[data-review-capital]',
+]
 
-// «Отчёты» (budget rework W6): three reports, each an address of its own.
 for (const width of [1280, 390] as const) {
-  test(`every report opens at ${width}`, async ({ app }) => {
-    await app.unlock()
-    await app.at('/money/reports/flow', { width })
-    await app.waitFor(`return document.querySelector('[data-report-flow] [data-flow-sentence]') !== null`, 'the flow')
-    for (const tab of TABS) {
-      if (tab !== 'flow') await openTab(app, tab)
-      await app.waitFor(`return location.pathname === '/money/reports/${tab}'`, `the ${tab} address`)
-      await app.waitFor(`return document.querySelector(${JSON.stringify(BODY[tab])}) !== null`, `the ${tab} report`)
-      expect(await app.page.eval<boolean>(`return document.documentElement.scrollWidth <= window.innerWidth`)).toBe(
-        true,
-      )
+  test(`«Итоги» draws every block and does not scroll sideways at ${width}`, async ({ app }) => {
+    await app.unlock({ locale: 'ru' })
+    await app.at('/money/review', { width })
+    for (const block of BLOCKS) await reveal(app, block, `the block ${block}`)
+    await app.waitFor(`return document.querySelectorAll('[data-review-figure]').length === 4`, 'the four figures')
+    expect(await fitsWidth(app)).toBe(true)
+    if (width === 390) {
+      await app.page.viewport(360, 800, true)
+      await app.waitFor(`return document.documentElement.clientWidth === 360`, 'the width')
+      expect(await fitsWidth(app)).toBe(true)
     }
   })
 }
 
-test('the flow answers in a sentence, draws the months and picks one', async ({ app }) => {
-  await app.unlock()
-  await app.at('/money/reports/flow')
-  await app.waitFor(`return document.querySelector('[data-flow-months-chart] [data-flow-month]') !== null`, 'the bars')
-  expect(await app.text('[data-flow-sentence]')).toMatch(/Usually/)
-  const chart = await app.page.eval<{ months: number; bars: number; partial: number; usual: boolean; nets: number }>(
-    `const root = document.querySelector('[data-flow-months-chart]')
-     return {
-       months: root.querySelectorAll('[data-flow-month]').length,
-       bars: root.querySelectorAll('[data-bar="income"], [data-bar="fixed"], [data-bar="flexible"]').length,
-       partial: root.querySelectorAll('[data-flow-month][data-partial]').length,
-       usual: root.querySelector('[data-flow-usual]') !== null,
-       nets: root.querySelectorAll('[data-flow-net]').length,
-     }`,
-  )
-  // Every month has its three bars and its own number of what stayed; only the running month is partial.
-  expect(chart.bars).toBe(chart.months * 3)
-  expect(chart.nets).toBe(chart.months)
-  expect(chart).toMatchObject({ partial: 1, usual: true })
-  expect(await app.exists('[data-flow-best]')).toBe(true)
-
-  // A row of the table picks its month: the card under the chart is that month's, and it opens the month's flow.
-  const first = await app.page.eval<string>(
-    `return [...document.querySelectorAll('[data-flow-row-month]')].at(-1).dataset.flowRowMonth`,
-  )
-  await app.click(`[data-flow-row-month="${first}"] button`)
-  await app.waitFor(`return document.querySelector('[data-report-month]').dataset.month === '${first}'`, 'the month')
-  expect(await app.exists(`[data-flow-month="${first}"] [data-flow-month-picked]`)).toBe(true)
-  await app.click('[data-report-month-open]')
-  await app.waitFor(
-    `return location.pathname === '/money' && location.search === '?month=${first}'`,
-    'the month of the picked row',
-  )
-})
-
-test('the categories rank by trend and compare the month with the usual or the previous one', async ({ app }) => {
-  await app.unlock()
-  await app.at('/money/reports/categories')
-  await app.waitFor(`return document.querySelector('[data-trend-row]') !== null`, 'the trend table')
+test('the period chips are part of the address and the months follow them', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/money/review', { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-review-period-chip]') !== null`, 'the chips')
   const kinds = await app.page.eval<string[]>(
-    `return [...document.querySelectorAll('[data-trend-row]')].map((row) => row.dataset.trend)`,
+    `return [...document.querySelectorAll('[data-review-period-chip]')].map((chip) => chip.dataset.reviewPeriodChip)`,
   )
-  const order = ['up', 'flat', 'down', 'one_off', 'none']
-  expect(kinds).toEqual([...kinds].sort((left, right) => order.indexOf(left) - order.indexOf(right)))
-  const usual = await app.text('[data-trend-base]')
-  await app.page.eval(
-    `const tab = [...document.querySelectorAll('[data-categories-against] button')].at(-1)
-     tab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); tab.focus(); return true`,
-  )
-  await app.waitFor(
-    `return document.querySelector('[data-trend-base]').textContent.trim() !== ${JSON.stringify(usual)}`,
-    'the previous month as the base',
-  )
+  expect(kinds).toEqual(['month', 'quarter', 'year'])
+  expect(await app.page.eval<string>(`return location.search`)).toBe('')
+  await app.waitFor(`return document.querySelector('[data-review-months] [data-review-month]') !== null`, 'the months')
+  for (const kind of ['quarter', 'year', 'month'] as const) {
+    await app.click(`[data-review-period-chip="${kind}"]`)
+    await app.waitFor(
+      `return document.querySelector('[data-review-period-chip="${kind}"]').getAttribute('data-state') === 'on'`,
+      `the ${kind} chip on`,
+    )
+    await app.waitFor(
+      kind === 'month'
+        ? `return !location.search.includes('period=')`
+        : `return location.search.includes('period=${kind}')`,
+      `the ${kind} in the address`,
+    )
+    await app.waitFor(`return document.querySelector('[data-review-figure]') !== null`, 'the figures of the period')
+  }
 })
 
-// W7: a selection opens the page's panel with the operations it is made of.
-test('a picked month opens the panel with exactly that month’s operations', async ({ app }) => {
-  await app.unlock()
-  await app.at('/money/reports/flow', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-flow-row-month]') !== null`, 'the table')
-  expect(await app.exists('[data-report-panel]')).toBe(false)
-  const month = await app.page.eval<string>(
-    `return [...document.querySelectorAll('[data-flow-row-month]')].at(-2).dataset.flowRowMonth`,
-  )
-  await app.click(`[data-flow-row-month="${month}"] button`)
+test('the period in the address picks its chip', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/money/review?period=year', { width: 1280 })
   await app.waitFor(
-    `return document.querySelector('[data-report-panel] [data-report-feed] [data-feed-row]') !== null`,
-    'the feed',
+    `return document.querySelector('[data-review-period-chip="year"]')?.getAttribute('data-state') === 'on'`,
+    'the year chip',
+  )
+  expect(await fitsWidth(app)).toBe(true)
+})
+
+test('a month row opens the month panel and leads to «Месяц» of that month at 1280', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/money/review', { width: 1280 })
+  await app.waitFor(
+    `return document.querySelector('[data-review-month], [data-review-month-column]') !== null`,
+    'the months',
+  )
+  const month = await app.page.eval<string>(
+    `const rows = [...document.querySelectorAll('[data-review-month-column]')]
+     return rows.filter((row) => row.offsetParent !== null).at(-2).dataset.reviewMonthColumn`,
+  )
+  await app.click(`[data-review-month-column="${month}"]`)
+  await app.waitFor(
+    `return document.querySelector('[data-report-panel] [data-report-detail-open]') !== null`,
+    'the panel',
   )
   expect(await app.page.eval<string>(`return document.querySelector('[data-report-detail]').dataset.reportPick`)).toBe(
     'month',
   )
-  const feed = await app.page.eval<{ days: string[]; count: number; total: number }>(
-    `const { call } = await import('/src/shared/api/ipc.ts'); const { emptyTxFilter } = await import('/src/shared/lib/tx-filter.ts')
-     const last = new Date(${month.slice(0, 4)}, ${Number(month.slice(5, 7))}, 0).getDate()
-     const page = await call('list_transactions_page', { filter: emptyTxFilter({ from: '${month}-01', to: '${month}-' + String(last).padStart(2, '0') }), offset: 0, limit: 1 })
-     const root = document.querySelector('[data-report-feed]')
-     return { days: [...root.querySelectorAll('[data-feed-day]')].map((day) => day.dataset.feedDay), count: Number(root.querySelector('[data-feed-count]').textContent), total: page.total }`,
-  )
-  expect(feed.count).toBe(feed.total)
-  expect(feed.days.length).toBeGreaterThan(0)
-  expect(feed.days.every((day) => day.startsWith(month))).toBe(true)
+  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money/review')
+  await app.click('[data-report-detail-open]')
+  await app.waitFor(`return location.pathname === '/money' && location.search === '?month=${month}'`, 'the month page')
+  await app.waitFor(`return document.querySelector('[data-month-block="hero"]') !== null`, 'the month')
+})
 
-  // An operation's card takes the panel's place; closing it shows the month again.
-  await app.click('[data-report-feed] [data-tx-open]')
-  await app.waitFor(`return document.querySelector('[data-detail-panel][data-overlay="tx-card"]') !== null`, 'the card')
-  expect(await app.page.eval<number>(`return document.querySelectorAll('[data-detail-panel]').length`)).toBe(1)
-  await app.click('[data-tx-card-close]')
+test('a month row leads straight to «Месяц» of that month on a phone', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/money/review', { width: 390 })
   await app.waitFor(
-    `return document.querySelector('[data-report-panel] [data-report-feed]') !== null`,
-    'the month again',
+    `return document.querySelector('[data-review-months-rows] [data-review-month]') !== null`,
+    'the months',
   )
-  await app.click('[data-detail-panel-close]')
-  await app.waitFor(`return document.querySelector('[data-report-panel]') === null`, 'the panel closed')
-  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money/reports/flow')
-})
-
-test('a picked category opens the panel with its operations; on a phone it is a sheet', async ({ app }) => {
-  await app.unlock()
-  await app.at('/money/reports/categories', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-trend-row] [data-trend-pick]') !== null`, 'the trend table')
-  const key = await app.page.eval<string>(`return document.querySelector('[data-trend-row]').dataset.trendRow`)
-  await app.click(`[data-trend-row="${key}"] [data-trend-pick]`)
-  await app.waitFor(`return document.querySelector('[data-report-panel] [data-report-feed]') !== null`, 'the panel')
-  expect(await app.page.eval<string>(`return document.querySelector('[data-report-detail]').dataset.reportPick`)).toBe(
-    'category',
+  const month = await app.page.eval<string>(
+    `return [...document.querySelectorAll('[data-review-months-rows] [data-review-month]')].at(-2).dataset.reviewMonth`,
   )
-  expect(
-    await app.page.eval<string>(
-      `return document.querySelector('[data-trend-row="${key}"] [data-trend-pick]').getAttribute('aria-pressed')`,
-    ),
-  ).toBe('true')
-  expect(
-    await app.page.eval<string>(`return document.querySelector('[data-report-detail-open]').getAttribute('href')`),
-  ).toContain(`/money/category/${key}`)
-  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money/reports/categories')
-  await app.click('[data-detail-panel-close]')
-  await app.waitFor(`return document.querySelector('[data-report-panel]') === null`, 'the panel closed')
-
-  await app.at('/money/reports/categories', { width: 390 })
-  await app.waitFor(`return document.querySelector('[data-trend-row] [data-trend-pick]') !== null`, 'the trend table')
-  await app.click(`[data-trend-row="${key}"] [data-trend-pick]`)
-  await app.waitFor(`return document.querySelector('[data-report-sheet] [data-report-feed]') !== null`, 'the sheet')
-  expect(await app.exists('[data-detail-panel]')).toBe(false)
-  expect(await app.page.eval<boolean>(`return document.documentElement.scrollWidth <= window.innerWidth`)).toBe(true)
-  await app.press('Escape')
-  await app.waitFor(`return document.querySelector('[data-report-sheet]') === null`, 'the sheet closed')
+  expect(await fitsWidth(app)).toBe(true)
+  await app.click(`[data-review-months-rows] [data-review-month="${month}"]`)
+  await app.waitFor(`return location.pathname === '/money' && location.search === '?month=${month}'`, 'the month page')
 })
 
-test('the removed reports read as the flow', async ({ app }) => {
-  await app.unlock()
-  for (const kind of ['year', 'compare']) {
-    await app.at(`/money/reports/${kind}`)
-    await app.waitFor(`return document.querySelector('[data-report-flow]') !== null`, 'the flow')
-  }
-})
-
-test('an unknown kind reads as the flow', async ({ app }) => {
-  await app.unlock()
-  await app.at('/money/reports/nonsense')
-  await app.waitFor(`return document.querySelector('[data-report-flow]') !== null`, 'the flow')
-})
-
-test('the «Month» page returns to the same month from a report (budget rework W2: the reports are a page of the section)', async ({
+test('two months are compared: totals first, then the categories, and picking a month changes the table', async ({
   app,
 }) => {
-  await app.unlock()
-  for (const width of [1280, 390] as const) {
-    await app.at('/money?month=2026-09', { width })
-    await app.waitFor(`return document.querySelector('[data-budget-head]') !== null`, 'the Budget')
-    await app.page.eval(
-      `document.querySelector('#app').__vue_app__.config.globalProperties.$router.push('/money/reports/flow?month=2026-09'); return true`,
-    )
-    await app.waitFor(`return document.querySelector('[data-report-flow]') !== null`, 'the flow report')
-    await openTab(app, 'categories')
-    await app.waitFor(`return location.pathname === '/money/reports/categories'`, 'the categories address')
-    expect(await app.page.eval<string>('return location.search')).toBe('?month=2026-09')
-    expect(await app.exists('[data-header-crumb]')).toBe(false)
-    if (width === 390) {
-      await app.page.eval(
-        `document.querySelector('[data-budget-tabs] [role="tab"][id$="-trigger-money"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); return true`,
-      )
-    } else {
-      await app.click('[data-section-page="money"]')
-    }
-    await app.waitFor(
-      `return location.pathname === '/money' && location.search === '?month=2026-09'`,
-      `the Budget on the same month at ${width}`,
-    )
-  }
+  await app.unlock({ locale: 'ru' })
+  await app.at('/money/review', { width: 1280 })
+  await reveal(app, '[data-review-compare] [data-compare-row]', 'the compare rows')
+  const kinds = await app.page.eval<string[]>(
+    `return [...document.querySelectorAll('[data-compare-row]')].map((row) => row.dataset.compareKind)`,
+  )
+  expect(kinds[0]).toBe('total')
+  const lastTotal = kinds.lastIndexOf('total')
+  expect(kinds.slice(0, lastTotal + 1).every((kind) => kind === 'total')).toBe(true)
+  const before = await app.text('[data-compare-picker="second"] [data-month-picker-trigger]')
+  const target = await app.page.eval<string>(
+    `const [year, month] = new Date().toISOString().slice(0, 7).split('-').map(Number)
+     const back = new Date(year, month - 1 - 3, 1)
+     return back.getFullYear() + '-' + String(back.getMonth() + 1).padStart(2, '0')`,
+  )
+  await app.click('[data-compare-picker="second"] [data-month-picker-trigger]')
+  await app.waitFor(
+    `return document.querySelector('[data-month-grid] [data-month="${target}"]') !== null`,
+    'the month grid',
+  )
+  await app.click(`[data-month-grid] [data-month="${target}"]`)
+  await app.waitFor(
+    `return document.querySelector('[data-compare-picker="second"] [data-month-picker-trigger]').textContent.trim() !== ${JSON.stringify(before)}`,
+    'the second month changed',
+  )
+  await app.waitFor(`return document.querySelector('[data-compare-row]') !== null`, 'the table again')
+  expect(await fitsWidth(app)).toBe(true)
+})
+
+test('the accounts block lists the spending by account', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/money/review', { width: 390 })
+  await reveal(app, '[data-review-accounts] [data-review-account]', 'an account row')
+  expect(await fitsWidth(app)).toBe(true)
+})
+
+test('the capital block shows the start, the end and the change', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/money/review', { width: 1280 })
+  await reveal(app, '[data-review-capital] [data-review-capital-figures]', 'the capital figures')
+  expect(await app.exists('[data-review-capital-start]')).toBe(true)
+  expect(await app.exists('[data-review-capital-end]')).toBe(true)
+  expect(await app.text('[data-review-capital-end]')).toMatch(/\d/)
+})
+
+test('the personal inflation is offered at the advanced level', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/money/review', { width: 390 })
+  await reveal(app, '[data-review-inflation]', 'the inflation block')
+  expect(await fitsWidth(app)).toBe(true)
+})
+
+test('the old report addresses are gone', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/money/review', { width: 1280 })
+  const names = await app.page.eval<string[]>(
+    `return document.querySelector('#app').__vue_app__.config.globalProperties.$router.getRoutes().map((route) => String(route.name))`,
+  )
+  expect(names).toContain('money-review')
+  expect(names).not.toContain('money-reports')
+  expect(names).not.toContain('money-regular')
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { ownLimitOf, spendingOverlap, subcategoryTree, whereCategories } from './subcategory-view'
+import { ownLimitOf, subcategoryTree } from './subcategory-view'
 
 const row = (key: string, total: number, extra: Partial<CategoryRow> = {}): CategoryRow => ({
   key,
@@ -67,14 +67,6 @@ describe('subcategory tree', () => {
       key === 'water' ? { limit: 2000, spent: 1800, currency: 'rub', used: 0.9 } : null,
     )
     expect(tree?.lines.find((line) => line.key === 'water')?.own?.limit).toBe(2000)
-  })
-
-  it('builds the where-went rows from the top-level rows', () => {
-    expect(whereCategories(report).map((entry) => [entry.key, entry.amount, Boolean(entry.tree)])).toEqual([
-      ['groceries', 21300, true],
-      ['taxi', 3200, false],
-    ])
-    expect(spendingOverlap(report)).toBe(true)
   })
 
   it('finds an own limit by category', () => {

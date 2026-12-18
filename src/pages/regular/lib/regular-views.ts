@@ -1,19 +1,12 @@
 /**
- * The views of «Платежи» (budget rework W2, D8; the route stays `money-regular`), `?view=` of the one page. The month's
- * payments are the page itself, as a list (the first view) or a calendar — an icon toggle; the utilities and the
- * reminders open from its «Ещё» rows and lead back with a chip. The full manager of what fires by itself stays
- * «Автоматизации» (Q116, D1), a row of the advanced level.
+ * The two parts of «Счета и напоминания» (budget-v2 D12; the route is `money-bills`): the utilities and the reminders,
+ * one under the other with no tabs. A link may still carry `?view=` of a part, which then scrolls into view.
  */
-export const REGULAR_VIEWS = ['list', 'calendar', 'utilities', 'reminders'] as const
+export const REGULAR_VIEWS = ['utilities', 'reminders'] as const
 
 export type RegularView = (typeof REGULAR_VIEWS)[number]
 
-/** The view a `?view=` names; the list for anything else. */
-export function regularViewOf(value: unknown): RegularView {
-  return REGULAR_VIEWS.find((view) => view === value) ?? 'list'
-}
-
-/** The page's own two pictures of the payments; the other views open over it. */
-export function isMainView(view: RegularView): boolean {
-  return view === 'list' || view === 'calendar'
+/** The part a `?view=` names; null for anything else. */
+export function regularViewOf(value: unknown): RegularView | null {
+  return REGULAR_VIEWS.find((view) => view === value) ?? null
 }

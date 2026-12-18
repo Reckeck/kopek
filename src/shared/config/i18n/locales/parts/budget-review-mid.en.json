@@ -1,0 +1,11 @@
+{
+  "budgetReview.mid.where.other": "Other",
+  "budgetReview.mid.changes.none": "No changes",
+  "budgetReview.mid.changes.new": "new",
+  "budgetReview.mid.changes.now": "now",
+  "budgetReview.mid.compare.pick.first": "Month A",
+  "budgetReview.mid.compare.pick.second": "Month B",
+  "budgetReview.mid.compare.diff": "Difference",
+  "budgetReview.mid.compare.total.fixed": "Mandatory",
+  "budgetReview.mid.compare.total.daily": "Non-mandatory"
+}

@@ -1,0 +1,9 @@
+{
+  "monthBudget.hero.perDay": "Free to spend until {date}",
+  "monthBudget.hero.left": "Left for non-mandatory",
+  "monthBudget.hero.over": "Non-mandatory overspent",
+  "monthBudget.hero.pool": "Available for non-mandatory",
+  "monthBudget.hero.spent": "Spent on non-mandatory",
+  "monthBudget.hero.daily": "{amount} a day",
+  "monthBudget.hero.total": "{amount} in total for non-mandatory"
+}

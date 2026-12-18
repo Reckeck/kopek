@@ -1,6 +1,7 @@
 import { afterEach } from 'vitest'
 
 import { type App, connect, expect, test } from '../harness/app'
+import { reveal } from '../harness/review'
 import { URL_OF } from '../harness/in-page'
 
 /**
@@ -14,7 +15,7 @@ const REFRESH = `const { queryClient } = await import('/src/app/providers/query/
 const RUB = `{ symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }`
 const ROUTE_NAME = `return document.querySelector('#app').__vue_app__.config.globalProperties.$route.name`
 const QUICK = '[data-overlay="quick-add"]'
-const AUTOMATIONS_ROW = '[data-regular-link="automations"]'
+const AUTOMATIONS_ROW = '[data-mandatory-automations]'
 
 type Areas = { ui_level: 'simple' | 'advanced'; business_module_off: boolean; property_module_off: boolean }
 const SIMPLE_NO_MODULES: Areas = { ui_level: 'simple', business_module_off: true, property_module_off: true }
@@ -147,8 +148,11 @@ test('1: a simple vault with no module ticked has none of the advanced entry poi
 
   await app.at('/', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-home-tile="today"]') !== null`, 'Home')
-  await app.at('/money/regular', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-regular-views]') !== null`, 'Payments')
+  await app.at('/money', { width: 1280 })
+  await app.waitFor(
+    `return document.querySelector('[data-month-block="mandatory"]') !== null`,
+    'the mandatory payments',
+  )
   expect(await app.exists(AUTOMATIONS_ROW)).toBe(false)
   await app.at('/', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-home-tile="today"]') !== null`, 'Home')
@@ -156,9 +160,11 @@ test('1: a simple vault with no module ticked has none of the advanced entry poi
   expect(await present(app, '[data-home-card="taxes"]')).toBe(false)
   expect(await present(app, '[data-home-tile="low"]')).toBe(false)
 
+  await app.at('/money/review', { width: 1280 })
+  await reveal(app, '[data-review-capital] [data-review-capital-figures]', 'the review capital')
+  expect(await present(app, '[data-review-taxes-board]')).toBe(false)
   await app.at('/money', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-bar="plan"]') !== null`, 'the budget head')
-  expect(await present(app, '[data-taxes-entry]')).toBe(false)
   await openPlan(app)
   expect(await present(app, '[data-savings-share]')).toBe(true)
   expect(await present(app, '[data-plan-carry]')).toBe(false)
@@ -252,8 +258,11 @@ test('3: the existing vault (advanced, modules on) keeps every entry point', asy
       return { ui_level, business_module_off, property_module_off }`),
   ).toEqual(ADVANCED_ALL)
 
-  await app.at('/money/regular', { width: 1280 })
-  await app.waitFor(`return document.querySelector('${AUTOMATIONS_ROW}') !== null`, 'Automations on the Payments tab')
+  await app.at('/money', { width: 1280 })
+  await app.waitFor(
+    `return document.querySelector('${AUTOMATIONS_ROW}') !== null`,
+    'Automations under the mandatory payments',
+  )
   await app.at('/', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-home-card="forecast"]') !== null`, 'the forecast')
   expect(await paletteHas(app, 'Automations', /^automations$/i)).toBe(true)
@@ -322,7 +331,7 @@ test('4: an envelope, a cashback rule and a utility made at advanced stay visibl
   await app.waitFor(`return document.querySelector('[data-account-cashback]') !== null`, 'the cashback card')
   await app.waitFor(`return document.querySelector('[data-cashback-percent]') !== null`, 'the cashback rule')
 
-  await app.at('/money/regular?view=utilities', { width: 1280 })
+  await app.at('/money/bills?view=utilities', { width: 1280 })
   await app.waitFor(
     `return document.querySelector('[data-utilities-page] [data-tour="utilities-bill"]') !== null`,
     'the utility bill on the utilities view',

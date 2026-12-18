@@ -1,6 +1,7 @@
 import { afterEach } from 'vitest'
 
 import { type App, connect, expect, test } from '../harness/app'
+import { reveal } from '../harness/review'
 import { URL_OF } from '../harness/in-page'
 
 /**
@@ -106,9 +107,11 @@ test('Budget and calculator: no envelopes, scenarios or sub-accounts at the simp
   await setUpTaxes(app)
   await setLevel(app, 'simple')
 
+  await app.at('/money/review', { width: 1280 })
+  await reveal(app, '[data-review-capital] [data-review-capital-figures]', 'the review capital')
+  expect(await present(app, '[data-review-taxes-board]')).toBe(false)
   await app.at('/money', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-bar="plan"]') !== null`, 'the budget head')
-  expect(await present(app, '[data-taxes-entry]')).toBe(false)
   await openPlan(app)
   expect(await present(app, '[data-savings-share]')).toBe(true)
   expect(await present(app, '[data-plan-carry]')).toBe(false)
@@ -149,8 +152,10 @@ test('Budget and calculator: no envelopes, scenarios or sub-accounts at the simp
   await app.press('Escape')
 
   await setLevel(app, 'advanced')
+  await app.at('/money/review', { width: 1280 })
+  await reveal(app, '[data-review-taxes-board]', 'the taxes entry again')
   await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-taxes-entry]') !== null`, 'the taxes entry again')
+  await app.waitFor(`return document.querySelector('[data-bar="plan"]') !== null`, 'the budget head again')
   await openPlan(app)
   expect(await present(app, '[data-plan-carry]')).toBe(true)
 })

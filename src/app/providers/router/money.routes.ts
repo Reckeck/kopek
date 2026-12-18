@@ -41,19 +41,19 @@ export const moneyRoutes: RouteRecordRaw = {
           meta: { i18n: 'nav.section.budget', group: 'plan' },
         },
         {
-          // «Отчёты» (mockup budget sub-menus): flow, year, categories, compare and inflation, the tab in `:kind`; the month stays in `?month=`.
-          path: 'reports/:kind?',
-          name: 'money-reports',
-          component: () => import('@/pages/money').then((page) => page.MoneyReports),
-          meta: { i18n: 'budgetReports.title', group: 'month' },
+          // «Итоги» (budget v2, D8): one page over a month, a quarter or a year; the anchor in `?month=`, the chip in `?period=`.
+          path: 'review',
+          name: 'money-review',
+          component: () => import('@/pages/money').then((page) => page.MoneyReview),
+          meta: { i18n: 'budgetReview.title', group: 'month' },
         },
         {
-          // «Регулярные» (boards 481915, 1028828, 483684): the repeats, the subscriptions and the utilities' bill; the
-          // calendar, the utilities and the reminders are its `?view=` (Q33).
-          path: 'regular',
-          name: 'money-regular',
+          // «Счета и напоминания» (budget v2, D12): the utilities' bills and the reminders on a page of their own, no tabs; the
+          // utility row of «Обязательные» and «Ещё» lead here.
+          path: 'bills',
+          name: 'money-bills',
           component: () => import('@/pages/regular').then((page) => page.RegularPage),
-          meta: { i18n: 'regularScreen.title', group: 'plan' },
+          meta: { i18n: 'budgetBills.title', group: 'plan' },
         },
         {
           // «Категории» (boards 528789, 994844; the rules live in a category's panel): Settings › «Категории» leads here; it sits in the Budget.

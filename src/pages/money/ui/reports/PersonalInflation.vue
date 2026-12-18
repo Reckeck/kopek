@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { type ComputedRef, computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ShoppingBasket } from 'lucide-vue-next'
 
@@ -12,7 +12,7 @@ import { PropertyInfo } from '@/shared/ui/property-info'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { shownCurrency } from '../../lib/personal-inflation'
-import type { ReportsScreen } from '../../model/use-reports'
+import type { ReviewScreen } from '../../model/use-review'
 import PersonalInflationFigure from './PersonalInflationFigure.vue'
 import PersonalInflationLeftOut from './PersonalInflationLeftOut.vue'
 import PersonalInflationMovers from './PersonalInflationMovers.vue'
@@ -23,7 +23,10 @@ import PersonalInflationOfficial from './PersonalInflationOfficial.vue'
  * figure beside it, what rose and fell most and the products left out. Without a figure: how many products are ready
  * of how many needed, and the way to record a purchase.
  */
-const props = defineProps<{ screen: ReportsScreen }>()
+/** What it reads of its page: the personal inflation query and its answer (the reports page or «Итоги»). */
+const props = defineProps<{
+  screen: { queries: Pick<ReviewScreen['queries'], 'personal'>; personal: ComputedRef<PersonalInflation | null> }
+}>()
 const { t } = useI18n()
 const query = computed(() => props.screen.queries.personal)
 const report = computed(() => props.screen.personal.value)

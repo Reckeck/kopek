@@ -57,13 +57,16 @@ test('a past month reads the same page: the note and the flow of that month, not
 }) => {
   await app.unlock()
   await app.at('/money')
-  await app.waitFor(`return document.querySelector('[data-flow-free]') !== null`, 'the running month')
-  expect(await app.exists('[data-free-today]')).toBe(true)
+  await app.waitFor(`return document.querySelector('[data-month-hero]') !== null`, 'the running month')
+  expect(await app.exists('[data-budget-past]')).toBe(false)
   await app.click('[data-month-step="prev"]')
   await app.waitFor(`return document.querySelector('[data-budget-past]') !== null`, 'the read-only note')
   await app.waitFor(`return location.search.includes('month=')`, 'the month in the address')
-  await app.waitFor(`return document.querySelector('[data-free-today]') === null`, 'a closed month has no today')
-  expect(await app.exists('[data-month-flow] [data-flow-group="flexible"]')).toBe(true)
-  expect(await app.exists('[data-free-per-day]')).toBe(false)
+  await app.waitFor(
+    `return document.querySelector('[data-month-hero][data-hero-kind]') !== null`,
+    'the hero of the month',
+  )
+  expect(await app.exists('[data-month-blocks] [data-flow-group="flexible"]')).toBe(true)
+  expect(await app.exists('[data-hero-kind="perDay"]')).toBe(false)
   expect(await app.exists('[data-flow-status="ahead"]')).toBe(false)
 })

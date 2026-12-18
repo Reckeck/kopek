@@ -15,7 +15,7 @@ import FlowDeviation from './FlowDeviation.vue'
 
 /**
  * A row of a flow group: a payment or an income with its day and state («ожидается» rows are lighter), a category
- * with its limit and how far it is from the usual spending to the same day (a diverging bar), or the whole group («Все гибкие
+ * with its limit and how far it is from the usual spending to the same day (a diverging bar), or the whole group («Все необязательные
  * траты»). The amount is in the budget currency; a row in another currency adds its own. The row is one tap target
  * that opens its detail.
  */

@@ -38,7 +38,7 @@ test('archive and restore take the items along, and «Коммунальные»
   )
   expect(await activeItems(app, setup)).toEqual([false, false])
 
-  await app.at('/money/regular?view=utilities', { width: 390, theme: 'dark' })
+  await app.at('/money/bills?view=utilities', { width: 390, theme: 'dark' })
   await app.waitFor(`return document.querySelector('[data-utilities-archived]') !== null`, 'the archived block')
   expect(await app.text('[data-utilities-archived]')).toContain('PC Комната arc')
   expect(await app.text('[data-utilities-page]')).not.toContain('Коммунальных счетов пока нет')
@@ -50,7 +50,7 @@ test('archive and restore take the items along, and «Коммунальные»
   await app.waitFor(`return document.querySelector('[data-account-restore]') === null`, 'restored')
   expect(await activeItems(app, setup)).toEqual([true, true])
 
-  await app.at('/money/regular?view=utilities', { width: 390, theme: 'dark' })
+  await app.at('/money/bills?view=utilities', { width: 390, theme: 'dark' })
   await app.waitFor(`return document.querySelector('[data-utility-bill-card]') !== null`, 'the bill card')
   expect(await app.exists('[data-utilities-archived]')).toBe(false)
   await app.screenshot('property-cascade-utilities-restored-390-dark')

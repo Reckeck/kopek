@@ -13,6 +13,27 @@ type AccessLevel = "none" | "read" | "read_write";
  */
 type AccountRef = { "store": string } | { "contact": { contact_id: string, account_id: string | null, } } | { "raw": string };
 
+/**
+ * One wallet's spending over the period.
+ */
+type AccountSpending = { store_id: string, name: string, 
+/**
+ * Mandatory plus flexible, in the report currency.
+ */
+base: Amount, 
+/**
+ * What was paid, per currency it was paid in as booked (not converted), by code.
+ */
+native: Array<NativeAmount>, 
+/**
+ * Fixed-class spending, in the report currency.
+ */
+mandatory: Amount, 
+/**
+ * Daily-class spending, in the report currency.
+ */
+flexible: Amount, };
+
 type AddAttachmentFileInput = { owner: EntityRef, name: string, mime: string | null, 
 /**
  * The file's bytes, base64.
@@ -1655,6 +1676,20 @@ type CandlePoint = { ts: string, open: string, high: string, low: string, close:
  * How often earned interest joins the balance.
  */
 type CapFreq = "daily" | "monthly" | "quarterly" | "yearly" | "at_end";
+
+type CapitalChange = { currency: string, 
+/**
+ * The capital at the end of the day before the period.
+ */
+at_start: Amount, 
+/**
+ * The capital at the end of the period's last day, or of today when the period runs on.
+ */
+at_end: Amount, change: Amount, 
+/**
+ * The change as a share of `at_start`; `None` when the capital started at zero.
+ */
+change_pct: Amount | null, };
 
 /**
  * When earned interest joins the balance.
@@ -4219,7 +4254,15 @@ spent: Amount | null,
 /**
  * The usual month through this day; `None` without a baseline.
  */
-usual: Amount | null, };
+usual: Amount | null, 
+/**
+ * The lowest of the usual months through this day; `None` without a baseline.
+ */
+usual_low: Amount | null, 
+/**
+ * The highest of the usual months through this day; `None` without a baseline.
+ */
+usual_high: Amount | null, };
 
 /**
  * Catalog of currencies the base/favourite pickers may offer.
@@ -7777,7 +7820,7 @@ type NoticeRecord = {
  */
 key: string, category: NoticeCategory, title: string, body: string, 
 /**
- * In-app route the notice opens, e.g. `money-regular?view=reminders` (`kopek_base::routes`).
+ * In-app route the notice opens, e.g. `money-bills?view=reminders` (`kopek_base::routes`).
  */
 link: string | null, 
 /**
@@ -10999,6 +11042,16 @@ since: string,
  * Upper case, sorted, unique.
  */
 coins: Array<string>, };
+
+type SpendingByAccount = { currency: string, 
+/**
+ * Biggest `base` first.
+ */
+rows: Array<AccountSpending>, 
+/**
+ * Operations left out of the sums for want of a rate.
+ */
+skipped_no_rate: number, };
 
 /**
  * One day of the "Spending" week strip.

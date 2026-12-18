@@ -75,29 +75,6 @@ export function subcategoryTree(
   return { parent, total, lines, overlap: Boolean(head.children_overlap) }
 }
 
-/** A top-level row of «Куда ушли деньги»: its month and, with subcategories, its tree. */
-export interface WhereCategory {
-  key: string
-  amount: number
-  tree: SubcategoryTree | null
-}
-
-/** The spending top-level rows of the month (fixed and everyday), biggest first, each with its subcategories. */
-export function whereCategories(report: CategoriesReport | null | undefined): WhereCategory[] {
-  if (!report) return []
-  return report.groups
-    .filter((block) => block.group === 'fixed' || block.group === 'daily')
-    .flatMap((block) => block.rows.filter((row) => !row.parent && row.key))
-    .map((row) => ({ key: row.key, amount: Number(row.total), tree: subcategoryTree(report, row.key) }))
-    .filter((row) => row.amount > 0)
-    .sort((left, right) => right.amount - left.amount)
-}
-
-/** The month's spending blocks add up to more than their totals: some operations sit in several categories. */
-export function spendingOverlap(report: CategoriesReport | null | undefined): boolean {
-  return Boolean(report?.groups.some((block) => (block.group === 'fixed' || block.group === 'daily') && block.overlap))
-}
-
 /** A subcategory's own monthly category limit from the limits with their status; `null` without one. */
 export function ownLimitOf(
   rows: readonly { budget: Budget; status: BudgetStatus | null }[],

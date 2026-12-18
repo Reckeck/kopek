@@ -1,0 +1,11 @@
+{
+  "budgetReview.mid.where.other": "Прочее",
+  "budgetReview.mid.changes.none": "Без изменений",
+  "budgetReview.mid.changes.new": "новая",
+  "budgetReview.mid.changes.now": "стало",
+  "budgetReview.mid.compare.pick.first": "Месяц А",
+  "budgetReview.mid.compare.pick.second": "Месяц Б",
+  "budgetReview.mid.compare.diff": "Разница",
+  "budgetReview.mid.compare.total.fixed": "Обязательные",
+  "budgetReview.mid.compare.total.daily": "Необязательные"
+}

@@ -25,6 +25,16 @@ describe('mock month flow', () => {
     expect(flow.cumulative[flow.days_total - 1].spent === null).toBe(flow.days_elapsed < flow.days_total)
   })
 
+  it('frames the usual pace by its lowest and highest month', () => {
+    for (const day of mockMonthFlow(thisMonth(), 'period', analyticsContext()).cumulative) {
+      if (day.usual === null) expect([day.usual_low, day.usual_high]).toEqual([null, null])
+      else {
+        expect(Number(day.usual_low)).toBeLessThanOrEqual(Number(day.usual))
+        expect(Number(day.usual_high)).toBeGreaterThanOrEqual(Number(day.usual))
+      }
+    }
+  })
+
   it('gives a category its own days and refuses an unknown key', () => {
     const month = thisMonth()
     expect(mockFlowRowDays(month, 'flexible', 'period', analyticsContext())).toEqual(

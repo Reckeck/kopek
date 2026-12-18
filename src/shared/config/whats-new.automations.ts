@@ -16,7 +16,7 @@ export const WHATS_NEW_AUTOMATIONS: WhatsNewEntry[] = [
     id: 'fewerPages',
     date: '2026-11-28',
     points: [
-      { key: 'regular', route: 'money-regular' },
+      { key: 'regular', route: 'automations' },
       { key: 'rules', route: 'automations' },
       { key: 'people', route: 'contacts' },
       { key: 'settings', route: 'settings' },
@@ -27,9 +27,9 @@ export const WHATS_NEW_AUTOMATIONS: WhatsNewEntry[] = [
     id: 'regularScreen',
     date: '2026-11-27',
     points: [
-      { key: 'screen', route: 'money-regular' },
+      { key: 'screen', route: 'automations' },
       { key: 'utilities', route: 'money-utilities' },
-      { key: 'calendar', route: 'money-payments-calendar' },
+      { key: 'calendar', route: 'money' },
     ],
   },
 ]

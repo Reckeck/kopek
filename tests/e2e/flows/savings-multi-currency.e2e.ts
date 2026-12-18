@@ -62,7 +62,7 @@ test('a pot saves in two currencies: topped up and given back per currency, each
   const made = await seed(app, 'W5a')
   const pot = `[data-pot="goal:${made.goal}"]`
 
-  await app.click('[data-bar="goals"]')
+  await app.at('/money?sheet=goals')
   await app.waitFor(`return document.querySelector('${pot} [data-pot-line="thb"]') !== null`, 'the pot by currency')
   expect(await app.exists(`${pot} [data-pot-line="usd"]`)).toBe(true)
 
@@ -112,7 +112,7 @@ test('the pot form adds a currency with «+ Валюта» and asks for its sum'
   await app.at('/money', { width: 1280 })
   const made = await seed(app, 'W5b')
   const pot = `[data-pot="goal:${made.goal}"]`
-  await app.click('[data-bar="goals"]')
+  await app.at('/money?sheet=goals')
   await app.waitFor(`return document.querySelector('${pot} [data-pot-edit]') !== null`, 'the pot')
   await app.click(`${pot} [data-pot-edit]`)
   await app.waitFor(

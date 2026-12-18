@@ -2,8 +2,9 @@ import { afterAll } from 'vitest'
 
 import { type App, connect, expect, test } from '../harness/app'
 import { URL_OF } from '../harness/in-page'
+import { fitsWidth, reveal } from '../harness/review'
 
-// purchase-items W3.8: «Моя инфляция», the first part of the report «Инфляция». The mock's demo year has five products
+// purchase-items W3.8: «Моя инфляция», the first part of the block «Ваша инфляция» of «Итоги» (budget v2 R9). The mock's demo year has five products
 // with a price history in roubles and «Сахар» without a quantity.
 const FIGURE = '[data-personal-figure]'
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
@@ -23,11 +24,8 @@ afterAll(async () => {
   }
 })
 
-const fits = (app: App) =>
-  app.page.eval<boolean>(`return document.documentElement.scrollWidth <= document.documentElement.clientWidth`)
-const openFigure = async (app: App) => {
-  await app.waitFor(`return document.querySelector('${FIGURE}') !== null`, 'the figure')
-}
+const fits = fitsWidth
+const openFigure = (app: App) => reveal(app, FIGURE, 'the figure')
 
 const pickCurrency = async (app: App, code: string, shot?: string) => {
   await app.click('[data-personal-currency] button')
@@ -47,7 +45,7 @@ for (const [width, theme] of [
   }) => {
     await app.unlock({ locale: 'ru' })
     await app.at('/', { width, theme })
-    await app.at('/money/reports/inflation', { width, theme })
+    await app.at('/money/review', { width, theme })
     await openFigure(app)
     expect(await app.text('[data-personal-change]')).toMatch(/^[+−-]\d+,\d\s%$/)
     expect(await app.text('[data-personal-span]')).toMatch(/^за \d+ месяц\S*, с \S+( \d{4})? по \S+( \d{4})?$/)
@@ -63,7 +61,7 @@ for (const [width, theme] of [
     expect(await fits(app)).toBe(true)
     // The screen keeps the place it was left at.
     await app.page.eval(
-      `document.querySelector('[data-reports-head]').scrollIntoView({ block: 'center' }); return true`,
+      `document.querySelector('[data-review-inflation]').scrollIntoView({ block: 'center' }); return true`,
     )
     await app.screenshot(`inflation-report-${width}-${theme}`)
     await app.page.eval(
@@ -75,7 +73,7 @@ for (const [width, theme] of [
 
 test('it fits 360 px, and a row opens the product', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
-  await app.at('/money/reports/inflation', { width: 390 })
+  await app.at('/money/review', { width: 390 })
   await app.page.viewport(360, 740, true)
   await openFigure(app)
   expect(await fits(app)).toBe(true)
@@ -87,7 +85,7 @@ test('it fits 360 px, and a row opens the product', async ({ app }) => {
   )
 })
 
-test('the simple level has the report without the capital, and its address waits for the products', async ({ app }) => {
+test('the simple level has the block without the capital, and it waits for the products', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await setLevel(app, 'simple')
   await app.at('/', { width: 1280 })
@@ -96,27 +94,24 @@ test('the simple level has the report without the capital, and its address waits
     queryClient.removeQueries({ queryKey: ['products'] })
     window.__mockLatency = 1500; return true`)
   try {
-    await app.at('/money/reports/inflation', { width: 1280 })
-    await app.waitFor(`return document.querySelector('[data-reports-heading]') !== null`, 'the head')
+    await app.at('/money/review', { width: 1280 })
+    await app.waitFor(`return document.querySelector('[data-review-head]') !== null`, 'the head')
     expect(await app.exists(FIGURE)).toBe(false)
-    expect(await app.text('[data-reports-heading]')).toMatch(/Инфляция/)
-    expect(await app.exists('[data-report-flow]')).toBe(false)
+    expect(await app.exists('[data-review-inflation]')).toBe(false)
   } finally {
     await app.page.eval(`window.__mockLatency = undefined; return true`)
   }
   await openFigure(app)
+  expect(await app.text('[data-review-inflation] h2')).toMatch(/инфляция/i)
   expect(await app.exists('[data-report-capital]')).toBe(false)
-  await app.click('[data-reports-kind]')
-  await app.waitFor(`return document.querySelector('[data-overlay="option-picker"]') !== null`, 'the reports')
-  expect(await app.text('[data-overlay="option-picker"]')).toMatch(/Инфляция/)
-  await app.press('Escape')
   await setLevel(app, 'advanced')
   await app.waitFor(`return document.querySelector('[data-report-capital]') !== null`, 'the capital part')
+  expect(await fits(app)).toBe(true)
 })
 
 test('a month without purchases says what is needed and starts with one', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
-  await app.at('/money/reports/inflation?month=2020-01', { width: 1280 })
+  await app.at('/money/review?month=2020-01', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-personal-empty]') !== null`, 'the empty state')
   expect(await app.text('[data-personal-ready]')).toBe('Готово товаров: 0 из 3')
   await app.click('[data-personal-first]')
@@ -152,7 +147,7 @@ test('another currency has its own answer: two baht products are not enough', as
     [1280, 'dark'],
   ] as const) {
     await app.at('/', { width, theme })
-    await app.at('/money/reports/inflation', { width, theme })
+    await app.at('/money/review', { width, theme })
     await openFigure(app)
     await pickCurrency(app, 'THB', `inflation-currency-${width}-${theme}`)
     await app.waitFor(`return document.querySelector('[data-personal-empty]') !== null`, 'no figure in baht')
@@ -170,7 +165,7 @@ test('a product counted without its oddly priced purchases says what to check; a
 }) => {
   await app.unlock({ locale: 'ru' })
   await app.at('/', { width: 390, theme: 'light' })
-  await app.at('/money/reports/inflation', { width: 390, theme: 'light' })
+  await app.at('/money/review', { width: 390, theme: 'light' })
   await openFigure(app)
   await app.page.eval(`${URL_OF}
     const { queryClient } = await import(urlOf('app/providers/query/index.ts'))

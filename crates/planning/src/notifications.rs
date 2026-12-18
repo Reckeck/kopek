@@ -320,7 +320,7 @@ mod tests {
                 Some("wallet:s1".into()),
                 Some(kopek_base::routes::CAPITAL.into()),
                 Some(kopek_base::routes::MONEY.into()),
-                Some(kopek_base::routes::REGULAR_REMINDERS.into()),
+                Some(kopek_base::routes::BILLS_REMINDERS.into()),
             ]
         );
         assert_eq!(
