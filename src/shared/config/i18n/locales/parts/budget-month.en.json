@@ -5,6 +5,5 @@
   "monthBudget.hero.pool": "Available for non-mandatory",
   "monthBudget.hero.spent": "Spent on non-mandatory",
   "monthBudget.hero.daily": "{amount} a day",
-  "monthBudget.hero.total": "{amount} in total for non-mandatory",
-  "monthBudget.chart.title": "Non-mandatory by day"
+  "monthBudget.hero.total": "{amount} in total for non-mandatory"
 }

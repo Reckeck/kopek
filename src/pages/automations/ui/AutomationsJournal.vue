@@ -70,7 +70,7 @@ function open(entry: JournalEntry) {
 
 /** The rule of a run: a card in place, a reminder or an alert in its list. */
 function openRule(entry: JournalEntry) {
-  if (entry.kind === 'reminder') return void router.push({ name: 'money-regular', query: { view: 'reminders' } })
+  if (entry.kind === 'reminder') return void router.push({ name: 'money-bills', query: { view: 'reminders' } })
   if (entry.kind === 'alert') return void router.push({ name: 'automations-alerts' })
   void router.push({ name: 'automations', query: { edit: entry.source_id, kind: entry.kind } })
 }

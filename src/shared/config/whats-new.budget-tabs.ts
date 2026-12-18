@@ -7,7 +7,7 @@ export const WHATS_NEW_BUDGET_TABS: WhatsNewEntry[] = [
     date: '2026-12-06',
     points: [
       { key: 'tabs', route: 'money-operations' },
-      { key: 'payments', route: 'money-regular' },
+      { key: 'payments', route: 'money' },
       { key: 'month', route: 'money' },
     ],
   },

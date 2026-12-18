@@ -11,7 +11,7 @@ export const WHATS_NEW_PURCHASE_ITEMS: WhatsNewEntry[] = [
     id: 'personalInflation',
     date: '2026-12-15',
     points: [
-      { key: 'report', route: 'money-reports' },
+      { key: 'report', route: 'money-review' },
       { key: 'window', route: 'dashboard' },
       { key: 'lastList', route: 'dashboard' },
       { key: 'delete' },

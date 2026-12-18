@@ -24,9 +24,9 @@ describe('modules', () => {
   it('maps a location to its module, by route or by view', () => {
     expect(moduleOfLocation('money-taxes')).toBe('business')
     expect(moduleOfLocation('documents')).toBe('business')
-    expect(moduleOfLocation('money-regular', { view: 'utilities' })).toBe('property')
-    expect(moduleOfLocation('money-regular', { view: 'reminders' })).toBeNull()
-    expect(moduleOfLocation('money-regular')).toBeNull()
+    expect(moduleOfLocation('money-bills', { view: 'utilities' })).toBe('property')
+    expect(moduleOfLocation('money-bills', { view: 'reminders' })).toBeNull()
+    expect(moduleOfLocation('money-bills')).toBeNull()
     expect(moduleOfLocation('dashboard')).toBeNull()
   })
 

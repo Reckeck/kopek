@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { type ComputedRef, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { formatMonthKey, formatMoney, formatPct } from '@/shared/lib/format'
@@ -10,16 +10,16 @@ import { LinesChart } from '@/shared/ui/lines-chart'
 import { MetricTile } from '@/shared/ui/metric-tile'
 import { SectionState } from '@/shared/ui/section-state'
 
-import { monthTicks } from '../../lib/reports-view'
-import type { ReportsScreen } from '../../model/use-reports'
+import { type InflationView, monthTicks } from '../../lib/reports-view'
+import type { ReviewScreen } from '../../model/use-review'
 
 /** The capital part of «Инфляция» (advanced level): the net worth in the money of each month against the same restated in today's, and the three figures. */
 /** What it reads of its page: the inflation query, its view and the currency (the reports page or «Итоги»). */
 const props = defineProps<{
   screen: {
-    queries: Pick<ReportsScreen['queries'], 'inflation'>
-    inflation: ReportsScreen['inflation']
-    currency: ReportsScreen['currency']
+    queries: Pick<ReviewScreen['queries'], 'inflation'>
+    inflation: ComputedRef<InflationView | null>
+    currency: ComputedRef<string>
   }
 }>()
 const { t } = useI18n()

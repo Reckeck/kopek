@@ -9,7 +9,7 @@ export const WHATS_NEW_CALENDAR: WhatsNewEntry[] = [
       { key: 'calendar', route: 'transactions-calendar' },
       { key: 'day', route: 'transactions-calendar' },
       { key: 'span', route: 'transactions-calendar' },
-      { key: 'payments', route: 'money-payments-calendar' },
+      { key: 'payments', route: 'money' },
       { key: 'months', route: 'money' },
     ],
   },

@@ -26,8 +26,7 @@ export interface NavPage {
 export const BUDGET_PAGES: readonly NavPage[] = [
   { name: 'money', key: 'budgetTabs.month' },
   { name: 'money-operations', key: 'budgetTabs.operations' },
-  { name: 'money-regular', key: 'budgetTabs.payments' },
-  { name: 'money-reports', key: 'budgetTabs.reports' },
+  { name: 'money-review', key: 'budgetTabs.review' },
 ]
 
 /** The four sections (spec D4; budget rework D1: «Операции» is a tab of «Бюджет») and the route names under each. */
@@ -47,9 +46,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       'money-operations',
       'money-category',
       'money-goal',
-      'money-reports',
       'money-review',
-      'money-regular',
+      'money-bills',
       'money-categories',
       'money-taxes',
       'money-tax-calendar',

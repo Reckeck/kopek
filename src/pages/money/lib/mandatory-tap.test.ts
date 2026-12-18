@@ -20,6 +20,6 @@ describe('mandatoryTap', () => {
   })
 
   it('names the bills page in one place', () => {
-    expect(BILLS_TO).toEqual({ name: 'money-regular', query: { view: 'utilities' } })
+    expect(BILLS_TO).toEqual({ name: 'money-bills', query: { view: 'utilities' } })
   })
 })

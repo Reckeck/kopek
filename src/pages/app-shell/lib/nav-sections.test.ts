@@ -23,21 +23,17 @@ describe('nav sections', () => {
 
   it('keeps «Операции» under Budget, its tabs at the top level (budget rework W2)', () => {
     expect(sectionOfRoute('money-operations')?.id).toBe('budget')
-    for (const name of ['money-operations', 'money-regular', 'money-reports'])
-      expect(SECTION_TOP_ROUTES).toContain(name)
+    for (const name of ['money-operations', 'money-review']) expect(SECTION_TOP_ROUTES).toContain(name)
     expect(SECTION_TOP_ROUTES).not.toContain('money-category')
   })
 
   it('lists the pages of «Бюджет» for the sidebar and the phone row, the root first (budget rework W2, revised)', () => {
     const budget = NAV_SECTIONS.find((section) => section.id === 'budget')
-    expect(budget?.pages?.map((page) => page.name)).toEqual([
-      'money',
-      'money-operations',
-      'money-regular',
-      'money-reports',
-    ])
+    expect(budget?.pages?.map((page) => page.name)).toEqual(['money', 'money-operations', 'money-review'])
     expect(budget?.pages?.[0].name).toBe(budget?.root)
-    expect(sectionOfPage('money-regular')?.id).toBe('budget')
+    expect(sectionOfPage('money-review')?.id).toBe('budget')
+    expect(sectionOfRoute('money-bills')?.id).toBe('budget')
+    expect(sectionOfPage('money-bills')).toBeUndefined()
     expect(sectionOfPage('money-category')).toBeUndefined()
     expect(sectionOfPage('dashboard')).toBeUndefined()
   })

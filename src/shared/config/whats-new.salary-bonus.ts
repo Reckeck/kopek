@@ -9,7 +9,7 @@ export const WHATS_NEW_SALARY_BONUS: WhatsNewEntry[] = [
     date: '2026-11-29',
     points: [
       { key: 'salary', route: 'automations' },
-      { key: 'regular', route: 'money-regular' },
+      { key: 'regular', route: 'money' },
       { key: 'contact', route: 'contacts' },
     ],
   },
@@ -18,7 +18,7 @@ export const WHATS_NEW_SALARY_BONUS: WhatsNewEntry[] = [
     date: '2026-11-29',
     points: [
       { key: 'bonus', route: 'automations' },
-      { key: 'edit', route: 'money-regular' },
+      { key: 'edit', route: 'money' },
     ],
   },
 ]

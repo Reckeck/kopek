@@ -31,7 +31,6 @@ const MONTH_STEPS: TourStep[] = [
   // Shown only while «Копилки» is open (budget rework W5b).
   { target: 'pots-list', key: 'pots.list', side: 'left' },
   { target: 'budget-todo', key: 'budgetPage.todo', side: 'top' },
-  { target: 'flow-split', key: 'monthFlow.split', side: 'top' },
   { target: 'flow-groups', key: 'monthFlow.groups', side: 'top' },
   { target: 'flow-limits', key: 'monthFlow.limits', side: 'left' },
   // Shown only while a row's panel is open.
@@ -174,12 +173,6 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'goal-forecast', key: 'goalScreen.forecast', side: 'top' },
     { target: 'goal-history', key: 'goalScreen.history', side: 'top' },
   ],
-  // «Отчёты»: which report (flow, categories, inflation), then the report itself; «Моя инфляция» while it is open.
-  'money-reports': [
-    { target: 'reports-tabs', key: 'budgetReports.tabs', side: 'bottom' },
-    { target: 'reports-body', key: 'budgetReports.body', side: 'top' },
-    { target: 'personal-inflation', key: 'personalInflation', side: 'bottom' },
-  ],
   // «Итоги» (budget v2): the period chips, then the page itself; T27/T28 write the full tour with the blocks' anchors.
   'money-review': [
     { target: 'review-period', key: 'budgetReview.period', side: 'bottom' },
@@ -267,9 +260,9 @@ export const VIEW_TOURS: Record<string, { key: string; tours: Record<string, str
     key: 'view',
     tours: OPERATIONS_VIEW_TOURS,
   },
-  'money-regular': {
+  'money-bills': {
     key: 'view',
-    tours: { calendar: 'money-payments-calendar', utilities: 'money-utilities', reminders: 'automations-reminders' },
+    tours: { utilities: 'money-utilities', reminders: 'automations-reminders' },
   },
   settings: {
     key: 'section',

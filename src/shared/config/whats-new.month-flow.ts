@@ -8,7 +8,7 @@ export const WHATS_NEW_MONTH_FLOW: WhatsNewEntry[] = [
     points: [
       { key: 'link', route: 'money' },
       { key: 'flash', route: 'money' },
-      { key: 'reports', route: 'money-reports' },
+      { key: 'reports', route: 'money-review' },
     ],
   },
   {
@@ -26,7 +26,7 @@ export const WHATS_NEW_MONTH_FLOW: WhatsNewEntry[] = [
       { key: 'flow', route: 'money' },
       { key: 'panel', route: 'money' },
       { key: 'removed', route: 'money' },
-      { key: 'mandatory', route: 'money-regular' },
+      { key: 'mandatory', route: 'money' },
     ],
   },
 ]

@@ -4,7 +4,7 @@ import { automationOf } from './flow-view'
 export type MandatoryTap = { kind: 'payment'; id: string } | { kind: 'bills' } | { kind: 'detail' }
 
 /** The page of the utilities and the reminders («Счета и напоминания», D12): the one place that names it. */
-export const BILLS_TO = { name: 'money-regular', query: { view: 'utilities' } } as const
+export const BILLS_TO = { name: 'money-bills', query: { view: 'utilities' } } as const
 
 export function mandatoryTap(row: Pick<FlowRow, 'key' | 'source'>): MandatoryTap {
   const id = automationOf(row.key)

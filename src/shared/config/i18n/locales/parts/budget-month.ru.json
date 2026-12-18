@@ -5,6 +5,5 @@
   "monthBudget.hero.pool": "Доступно на необязательные",
   "monthBudget.hero.spent": "Потрачено на необязательные",
   "monthBudget.hero.daily": "{amount} в день",
-  "monthBudget.hero.total": "всего {amount} на необязательные",
-  "monthBudget.chart.title": "Необязательные по дням"
+  "monthBudget.hero.total": "всего {amount} на необязательные"
 }

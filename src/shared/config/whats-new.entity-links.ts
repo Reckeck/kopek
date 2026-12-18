@@ -9,7 +9,7 @@ export const WHATS_NEW_ENTITY_LINKS: WhatsNewEntry[] = [
       { key: 'card', route: 'money-operations' },
       { key: 'rows', route: 'money-operations' },
       { key: 'figures', route: 'dashboard' },
-      { key: 'regular', route: 'money-regular' },
+      { key: 'regular', route: 'money' },
     ],
   },
 ]

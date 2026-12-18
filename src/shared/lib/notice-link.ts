@@ -6,7 +6,7 @@ const OPEN_PREFIX = 'open:'
 
 /**
  * Where a notice leads. The backend names a route (`automations`), a view of a
- * page (`money-regular?view=reminders`), a route with the id it is about
+ * page (`money-bills?view=reminders`), a route with the id it is about
  * (`wallet:<id>`), a path (`/?settings=sync`) or the card of one thing over the
  * current screen (`open:goal:<id>`). The names are `crates/base/src/routes.rs`.
  */

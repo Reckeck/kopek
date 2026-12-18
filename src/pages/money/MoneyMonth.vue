@@ -21,7 +21,6 @@ import { usePaymentKit } from './model/payment-kit'
 import { useMonthView } from './model/use-month-view'
 import BasisNote from './ui/BasisNote.vue'
 import BudgetHeader from './ui/BudgetHeader.vue'
-import TaxesEntry from './ui/TaxesEntry.vue'
 import FlowPanel from './ui/flow/FlowPanel.vue'
 import MonthChart from './ui/month/MonthChart.vue'
 import MonthHero from './ui/month/MonthHero.vue'
@@ -107,7 +106,6 @@ const paymentKit = usePaymentKit()
         </div>
       </div>
       <MonthSkipped :flow="data" />
-      <TaxesEntry />
     </template>
     <FlowPanel v-if="phone && data" phone :page="page" :flow="data" />
     <AutomationEditorHost v-if="phone" :kit="paymentKit" :account="null" phone />

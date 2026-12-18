@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { BUDGET_TABS, isBudgetTab, stripShown, tabQuery } from './section-tabs'
 
 describe('budget section tabs', () => {
-  it('lists the four tabs in the order of the strip', () => {
-    expect(BUDGET_TABS.map((tab) => tab.name)).toEqual(['money', 'money-operations', 'money-regular', 'money-reports'])
+  it('lists the three tabs in the order of the strip', () => {
+    expect(BUDGET_TABS.map((tab) => tab.name)).toEqual(['money', 'money-operations', 'money-review'])
   })
 
   it('draws the strip on a tab only', () => {
@@ -19,9 +19,9 @@ describe('budget section tabs', () => {
   })
 
   it('draws the row only where the sidebar does not list the pages: a phone, a folded sidebar', () => {
-    expect(stripShown('money-regular', false, true)).toBe(false)
-    expect(stripShown('money-regular', true, true)).toBe(true)
-    expect(stripShown('money-regular', false, false)).toBe(true)
+    expect(stripShown('money-review', false, true)).toBe(false)
+    expect(stripShown('money-review', true, true)).toBe(true)
+    expect(stripShown('money-review', false, false)).toBe(true)
     expect(stripShown('money-category', true, false)).toBe(false)
   })
 })

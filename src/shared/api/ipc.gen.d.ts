@@ -7820,7 +7820,7 @@ type NoticeRecord = {
  */
 key: string, category: NoticeCategory, title: string, body: string, 
 /**
- * In-app route the notice opens, e.g. `money-regular?view=reminders` (`kopek_base::routes`).
+ * In-app route the notice opens, e.g. `money-bills?view=reminders` (`kopek_base::routes`).
  */
 link: string | null, 
 /**

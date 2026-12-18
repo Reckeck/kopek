@@ -12,7 +12,6 @@ import {
   pickOf,
   rowAmount,
   sortedRows,
-  splitParts,
   todayPct,
 } from './flow-view'
 
@@ -77,24 +76,6 @@ const month = () =>
   ])
 
 describe('flow view', () => {
-  it('cuts the income into its uses and hides an empty «other»', () => {
-    const parts = splitParts(month())
-    expect(parts.map((part) => part.kind)).toEqual(['fixed', 'put_aside', 'flexible'])
-    expect(parts.map((part) => Math.round(part.share))).toEqual([30, 10, 60])
-    expect(parts.reduce((sum, part) => sum + part.share, 0)).toBeCloseTo(100)
-    expect(parts[1].fill).toBe(25)
-  })
-
-  it('keeps a part that went over its plan inside the bar and shows «other» once it has money', () => {
-    const over = month()
-    over.groups[4] = group('other', '8000', '8000')
-    over.groups[1] = { ...over.groups[1], actual: '90000' }
-    const parts = splitParts(over)
-    expect(parts.map((part) => part.kind)).toEqual(['fixed', 'put_aside', 'flexible', 'other'])
-    expect(parts[0].fill).toBe(100)
-    expect(parts.reduce((sum, part) => sum + part.share, 0)).toBeCloseTo(100)
-  })
-
   it('counts what is ahead and what is late', () => {
     expect(groupAhead(month().groups[1])).toEqual({ ahead: 1, overdue: 1 })
   })
