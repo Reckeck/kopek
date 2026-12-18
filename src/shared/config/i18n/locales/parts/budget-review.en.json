@@ -29,7 +29,5 @@
   "budgetReview.inflation.title": "Your inflation",
   "tourName.money-review": "Review",
   "tour.budgetReview.period.title": "Period",
-  "tour.budgetReview.period.body": "The month, quarter or year that holds the chosen month. The arrows and the month name choose it.",
-  "tour.budgetReview.body.title": "The period at a glance",
-  "tour.budgetReview.body.body": "Income, spending, savings, categories, accounts, capital and taxes of the period — top to bottom on one page."
+  "tour.budgetReview.period.body": "The month, quarter or year that holds the chosen month. The arrows and the month name choose it."
 }

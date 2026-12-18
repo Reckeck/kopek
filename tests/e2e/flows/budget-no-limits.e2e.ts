@@ -17,18 +17,26 @@ test('a vault without limits shows the figures, the categories and the actions',
   await app.page.eval(dropLimits)
   await app.at('/money')
   await app.waitFor(`return document.querySelector('${ROWS}') !== null`, 'the category rows')
-  expect(await app.exists('[data-flow-free]')).toBe(true)
+  expect(await app.exists('[data-month-hero]')).toBe(true)
   expect(await app.exists('[data-month-empty]')).toBe(false)
-  const noLimit = await app.page.eval<number>(`return document.querySelectorAll('${ROWS} [data-flow-no-limit]').length`)
-  const rows = await app.page.eval<number>(`return document.querySelectorAll('${ROWS}').length`)
-  expect(noLimit).toBe(rows)
+  const limited = await app.page.eval<number>(
+    `const { call } = await import('/src/shared/api/ipc.ts')
+     const flow = await call('get_month_flow', { month: new Date().toISOString().slice(0, 7), basis: 'period' })
+     return flow.groups.find((group) => group.kind === 'flexible').rows.filter((row) => row.limit !== null).length`,
+  )
+  expect(limited).toBe(0)
+  // A row without a limit is measured against the usual month.
+  expect(await app.exists(`${ROWS} [data-optional-baseline]`)).toBe(true)
+  expect(
+    await app.page.eval<boolean>(`return document.documentElement.scrollWidth <= document.documentElement.clientWidth`),
+  ).toBe(true)
 })
 
 test('the panel of a row without a limit opens the limits sheet on its category', async ({ app }) => {
   await app.unlock()
   await app.page.eval(dropLimits)
   await app.at('/money')
-  await app.waitFor(`return document.querySelector('${ROWS} [data-flow-no-limit]') !== null`, 'a row without a limit')
+  await app.waitFor(`return document.querySelector('${ROWS}') !== null`, 'a row without a limit')
   await app.click(`${ROWS} [data-flow-pick]`)
   await app.waitFor(`return document.querySelector('[data-flow-detail] [data-flow-limit]') !== null`, 'its panel')
   await app.click('[data-flow-detail] [data-flow-limit]')

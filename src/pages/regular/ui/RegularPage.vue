@@ -42,11 +42,22 @@ onMounted(async () => {
 
 <template>
   <PageColumn data-regular-views>
-    <section v-if="utilitiesShown" :ref="(element) => (parts.utilities = element as HTMLElement | null)" class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3" data-bills-utilities>
+    <section
+      v-if="utilitiesShown"
+      :ref="(element) => (parts.utilities = element as HTMLElement | null)"
+      class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3"
+      data-bills-utilities
+      data-tour="bills-utilities"
+    >
       <h2 class="min-w-0 truncate text-lg font-semibold">{{ t('billsPage.utilities') }}</h2>
       <UtilitiesPage />
     </section>
-    <section :ref="(element) => (parts.reminders = element as HTMLElement | null)" class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3" data-bills-reminders>
+    <section
+      :ref="(element) => (parts.reminders = element as HTMLElement | null)"
+      class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3"
+      data-bills-reminders
+      data-tour="bills-reminders"
+    >
       <h2 class="min-w-0 truncate text-lg font-semibold">{{ t('billsPage.reminders') }}</h2>
       <ReminderList />
     </section>

@@ -24,8 +24,6 @@
   "budgetPage.todo.goal.reasonAutomated": "An auto-transfer exists but falls short: top the goal up by hand.",
   "budgetPage.todo.recurring.title": "{name} {amount} — {months} months in a row, on day {day}",
   "budgetPage.todo.recurring.reason": "The payment repeats but has no auto-payment, so the plan and forecast do not see it.",
-  "tour.budgetPage.todo.title": "What to do",
-  "tour.budgetPage.todo.body": "From the month's data: overspending, a forecast over the limit, growing spending without a limit, goals falling behind and repeating payments without an auto-payment. Each has a button; × hides it until month end.",
   "whatsNew.budgetPage.title": "Budget: what to do and why",
   "whatsNew.budgetPage.bar": "Under the month head: “Month plan”, “Limits” and “Goals”; payments and reports became tabs of the section.",
   "whatsNew.budgetPage.todo": "“What to do”: overspending, forecasts, goals falling behind and repeating payments without an auto-payment, each with a button.",

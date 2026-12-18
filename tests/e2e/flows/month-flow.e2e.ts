@@ -19,13 +19,7 @@ test('the blocks read top to bottom and a group opens into its rows in place', a
   if (blocks.includes('savings')) expect(blocks.at(-1)).toBe('savings')
   expect(await app.text('[data-flow-group="flexible"] [data-flow-caption]')).toMatch(/\d/)
   // The deleted blocks and the interim head buttons are gone.
-  for (const gone of [
-    '[data-budget-hero]',
-    '[data-budget-where]',
-    '[data-budget-days]',
-    '[data-budget-bar]',
-    '[data-flow-free]',
-  ])
+  for (const gone of ['[data-budget-hero]', '[data-budget-where]', '[data-budget-days]', '[data-budget-bar]'])
     expect(await app.exists(gone)).toBe(false)
 
   const path = await app.page.eval<string>(`return location.pathname`)
@@ -151,7 +145,22 @@ test('«Обязательные» never scrolls sideways, on a phone or a deskt
 })
 
 const PAYMENT_ROW = '[data-month-block="mandatory"] [data-flow-row^="automation:"] [data-flow-pick]'
-// Every active payment comes daily, so the running month has payments ahead whatever day the test runs on (but its last).
+// The mock has no settable clock, so the page's own one is moved to noon on the 10th of the running month: payments
+// are ahead whatever day the test runs on (the last day of a month has none). Every active payment then comes daily.
+const FAKE_CLOCK = `const RealDate = Date
+  const now = new RealDate()
+  const shift = new RealDate(now.getFullYear(), now.getMonth(), 10, 12).getTime() - now.getTime()
+  class ShiftedDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(RealDate.now() + shift)
+      else super(...args)
+    }
+    static now() { return RealDate.now() + shift }
+  }
+  window.RealDate = RealDate
+  window.Date = ShiftedDate
+  return true`
+const REAL_CLOCK = `window.Date = window.RealDate ?? Date; return true`
 const DAILY = `const { automations } = await import('/src/shared/api/mock/planning/state.ts')
   for (const automation of automations) if (automation.active) automation.schedule = { every_n_days: { days: 1 } }
   const { queryClient } = await import('/src/app/providers/query/index.ts')
@@ -167,6 +176,8 @@ test('a mandatory payment opens its editor on «Месяц»: the panel on a des
   await app.at(MONTH_AT, { width: 1280 })
   await app.page.viewport(1440, 900, false)
   await app.waitFor(`return document.documentElement.clientWidth === 1440`, 'the width')
+  await app.page.eval(FAKE_CLOCK)
+  expect(await app.page.eval<number>(`return new Date().getDate()`)).toBe(10)
   await app.page.eval(DAILY)
   await app.waitFor(`return document.querySelector('${PAYMENT_ROW}') !== null`, 'a payment row')
   await app.click(PAYMENT_ROW)
@@ -210,4 +221,5 @@ test('a mandatory payment opens its editor on «Месяц»: the panel on a des
     await app.waitFor(`return document.querySelector('[data-automation-editor-sheet]') === null`, 'the sheet closed')
     expect(await app.page.eval<string>(`return location.pathname + location.search`)).toBe(MONTH_AT)
   }
+  await app.page.eval(REAL_CLOCK)
 })

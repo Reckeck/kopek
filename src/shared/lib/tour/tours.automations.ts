@@ -3,7 +3,12 @@ import type { TourStep } from './tours.types.ts'
 /** The tours of page 11 of the mockup: the regular payments, their utilities and the payments calendar. */
 export const AUTOMATIONS_TOURS: Record<string, TourStep[]> = {
   // «Счета и напоминания» (budget v2, D12): the page opens on the utilities; each view has its own tour.
-  'money-bills': [{ target: 'utilities-bill', key: 'utilitiesScreen.tour.bill', side: 'bottom' }],
+  'money-bills': [
+    { target: 'bills-utilities', key: 'budgetV2.bills.utilities', side: 'bottom' },
+    { target: 'utilities-bill', key: 'utilitiesScreen.tour.bill', side: 'bottom' },
+    { target: 'bills-reminders', key: 'budgetV2.bills.reminders', side: 'top' },
+    { target: 'reminder-new', key: 'planningReminders.content', side: 'bottom' },
+  ],
   'money-utilities': [
     { target: 'utilities-bill', key: 'utilitiesScreen.tour.bill', side: 'bottom' },
     { target: 'utilities-open', key: 'propertyUtilities.tour.open', side: 'bottom' },

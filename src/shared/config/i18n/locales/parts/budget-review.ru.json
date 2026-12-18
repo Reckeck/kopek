@@ -29,7 +29,5 @@
   "budgetReview.inflation.title": "Ваша инфляция",
   "tourName.money-review": "Итоги",
   "tour.budgetReview.period.title": "Период",
-  "tour.budgetReview.period.body": "Месяц, квартал или год, в который входит выбранный месяц. Стрелки и название месяца выбирают его.",
-  "tour.budgetReview.body.title": "Итоги периода",
-  "tour.budgetReview.body.body": "Доходы, расходы, отложенное, категории, счета, капитал и налоги за период — сверху вниз на одной странице."
+  "tour.budgetReview.period.body": "Месяц, квартал или год, в который входит выбранный месяц. Стрелки и название месяца выбирают его."
 }

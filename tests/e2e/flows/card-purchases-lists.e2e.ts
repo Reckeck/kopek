@@ -67,7 +67,7 @@ for (const width of [1280, 390] as const) {
     await app.at(`/money?month=${MONTH}`, { width })
     const row = '[data-flow-row="category:groceries"]'
     await app.waitFor(`return document.querySelector('[data-flow-group="flexible"]') !== null`, 'the flow')
-    if (!(await app.exists(row))) await app.click('[data-flow-group="flexible"] [data-flow-toggle]')
+    if (!(await app.exists(row))) await app.click('[data-optional-more]')
     await app.waitFor(`return document.querySelector('${row}') !== null`, 'the category')
     await app.click(`${row} [data-flow-pick]`)
     const feed = '[data-flow-feed]'

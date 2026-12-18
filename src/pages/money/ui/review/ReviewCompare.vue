@@ -51,7 +51,7 @@ const GRID = 'grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-3
 </script>
 
 <template>
-  <BudgetBlock :title="t('budgetReview.compare.title')" data-review-compare>
+  <BudgetBlock :title="t('budgetReview.compare.title')" data-review-compare data-tour="review-compare">
     <div class="grid min-w-0 grid-cols-2 gap-2" data-compare-pickers>
       <div
         v-for="picker in pickers"

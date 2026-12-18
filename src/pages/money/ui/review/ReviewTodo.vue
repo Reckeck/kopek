@@ -24,7 +24,7 @@ const shown = computed(() => count.value > 0 || Boolean(actions.error.value))
 </script>
 
 <template>
-  <BudgetBlock v-show="shown" :title="t('budgetReview.todo.title')" data-review-todo>
+  <BudgetBlock v-show="shown" :title="t('budgetReview.todo.title')" data-review-todo data-tour="review-todo">
     <template #action>
       <Badge v-if="count" variant="neutral" class="tabular-nums" data-review-todo-count>{{ count }}</Badge>
     </template>

@@ -30,7 +30,7 @@ const endLabel = computed(() =>
 </script>
 
 <template>
-  <BudgetBlock :title="t('budgetReview.capital.title')" data-review-capital>
+  <BudgetBlock :title="t('budgetReview.capital.title')" data-review-capital data-tour="review-capital">
     <SectionState
       :loading="query.isPending.value"
       :error="query.error.value"

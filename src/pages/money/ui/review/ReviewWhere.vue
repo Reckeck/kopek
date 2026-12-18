@@ -46,7 +46,7 @@ const pickAttrs = (key: string) => ({
 </script>
 
 <template>
-  <BudgetBlock v-if="query.isPending.value || query.error.value || shares" :title="t('budgetReview.where.title')" data-review-where>
+  <BudgetBlock v-if="query.isPending.value || query.error.value || shares" :title="t('budgetReview.where.title')" data-review-where data-tour="review-where">
     <SectionState :loading="query.isPending.value" :error="query.error.value" skeleton="list" :rows="4" compact @retry="query.refetch()">
       <div v-if="shares" class="grid min-w-0 gap-3">
         <div class="flex h-3.5 min-w-0 gap-0.5 overflow-hidden rounded-full" aria-hidden="true" data-where-bar>

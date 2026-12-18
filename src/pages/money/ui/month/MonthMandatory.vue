@@ -43,7 +43,7 @@ function tap(row: FlowRow) {
 </script>
 
 <template>
-  <Card class="min-w-0 gap-2" data-month-mandatory>
+  <Card class="min-w-0 gap-2" data-month-mandatory data-tour="month-mandatory">
     <section class="grid min-w-0 gap-2" data-flow-group="fixed" data-open>
       <div class="flex min-w-0 items-center gap-2" :data-flow-row="whole" :class="props.page.selected.value === whole && 'rounded-md bg-accent'">
         <Button

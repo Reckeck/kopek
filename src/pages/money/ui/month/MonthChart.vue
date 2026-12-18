@@ -53,7 +53,7 @@ const toEndLabel = computed(() =>
 </script>
 
 <template>
-  <Card class="grid min-w-0 gap-3" :data-month-chart="props.flow.month">
+  <Card class="grid min-w-0 gap-3" :data-month-chart="props.flow.month" data-tour="month-chart">
     <h3 class="text-base font-medium">{{ t('monthBudget.chartBlock.title') }}</h3>
     <div class="h-48 w-full min-w-0 md:h-56" data-month-chart-plot>
       <Chart :option="option" class="h-full w-full" role="img" :aria-label="t('monthBudget.chartBlock.aria')" />

@@ -43,7 +43,7 @@ function open(key: string) {
 </script>
 
 <template>
-  <BudgetBlock :title="t('budgetReview.months.title')" data-review-months>
+  <BudgetBlock :title="t('budgetReview.months.title')" data-review-months data-tour="review-months">
     <SectionState :error="query.error.value" :loading="!view && query.isPending.value" skeleton="list" compact @retry="query.refetch()">
       <template v-if="rows.length">
         <ChartLegend :items="legend" />

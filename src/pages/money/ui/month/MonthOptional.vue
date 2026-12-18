@@ -34,7 +34,7 @@ const limitOf = (row: OptionalRow) => props.page.sheets.show('limits', categoryO
 </script>
 
 <template>
-  <Card class="min-w-0 gap-2" data-month-optional>
+  <Card class="min-w-0 gap-2" data-month-optional data-tour="month-optional">
     <section class="grid min-w-0 gap-2" data-flow-group="flexible" data-open>
       <div class="flex min-w-0 items-center gap-2" :data-flow-row="whole" :class="props.page.selected.value === whole && 'rounded-md bg-accent'">
         <Button

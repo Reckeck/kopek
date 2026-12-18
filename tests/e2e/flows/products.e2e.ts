@@ -2,6 +2,7 @@ import { afterEach } from 'vitest'
 
 import { connect, expect, test, type App, type Width } from '../harness/app'
 import { URL_OF } from '../harness/in-page'
+import { reveal } from '../harness/review'
 
 // purchase-items W2: the product directory — the product select of «Что купили» (W4: in its own window), «Как в прошлый раз» and the one-tap
 // chips, «Товары» of a budget category and the product's card from the search. The mock seeds Молоко 3,2%, Хлеб
@@ -480,8 +481,8 @@ for (const [width, theme, name] of [
     app,
   }) => {
     await app.unlock({ locale: 'ru' })
-    await app.at('/money/reports/inflation', { width, theme })
-    await app.waitFor(`return document.querySelector('[data-personal-figure]') !== null`, 'the figure')
+    await app.at('/money/review', { width, theme })
+    await reveal(app, '[data-personal-figure]', 'the figure')
     const id = await openProduct(app, name)
     const lines = await linesOf(app, id)
     expect(lines).toBeGreaterThan(0)
@@ -498,13 +499,13 @@ for (const [width, theme, name] of [
     expect(await productNames(app)).not.toContain(name)
     expect(await linesOf(app, id)).toBe(0)
     await app.waitFor(
-      `const text = document.querySelector('[data-report-inflation]').textContent; return !text.includes('${name}') && /по 4 товарам/.test(text)`,
+      `const text = document.querySelector('[data-review-inflation]').textContent; return !text.includes('${name}') && /по 4 товарам/.test(text)`,
       'the report without the product',
     )
 
     await app.clickText('[data-sonner-toast] button', '^Отменить$')
     await app.waitFor(
-      `return document.querySelector('[data-report-inflation]').textContent.includes('${name}')`,
+      `return document.querySelector('[data-review-inflation]').textContent.includes('${name}')`,
       'the product back in the report',
     )
     expect(await linesOf(app, id)).toBe(lines)

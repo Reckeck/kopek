@@ -28,7 +28,7 @@ const pageOf = (id: string) => ({ name: 'wallet', params: { id } })
 </script>
 
 <template>
-  <BudgetBlock :title="t('budgetReview.accounts.title')" data-review-accounts>
+  <BudgetBlock :title="t('budgetReview.accounts.title')" data-review-accounts data-tour="review-accounts">
     <SectionState
       :loading="query.isPending.value"
       :error="query.error.value"

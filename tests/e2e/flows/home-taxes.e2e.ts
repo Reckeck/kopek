@@ -45,10 +45,10 @@ test('Home «Налоги»: the nearest deadline and «Оплатил»', async
     const all = await call('list_transactions', { filter: emptyTxFilter({ kinds: ['topup'] }) })
     return JSON.stringify(all.filter((tx) => tx.topup.meta.comment === 'T135 sort').map((tx) => tx.topup.meta.tax))`)
   expect(JSON.parse(kinds)).toEqual([{ income_kind: 'activity' }])
-  await app.at('/money/regular?view=calendar', { width: 390 })
+  await app.at('/money', { width: 390 })
   await app.waitFor(
-    `return document.querySelector('[data-payments-tax="contributions_fixed"]') !== null`,
-    'the taxes on the calendar',
+    `return document.querySelector('[data-month-block="mandatory"] [data-mandatory-tax-row="contributions_fixed"]') !== null`,
+    'the taxes among the mandatory payments',
   )
   await app.at('/', { width: 390 })
   await app.waitFor(`return document.querySelector('[data-home-tax-paid]') !== null`, 'the taxes card again')

@@ -58,6 +58,7 @@ import { WHATS_NEW_GROUP_ONLY } from './whats-new.group-only.ts'
 import { WHATS_NEW_LEVELS } from './whats-new.levels.ts'
 import { WHATS_NEW_ACCOUNT_OPERATION } from './whats-new.account-operation.ts'
 import { WHATS_NEW_BUDGET_TABS } from './whats-new.budget-tabs.ts'
+import { WHATS_NEW_BUDGET_V2 } from './whats-new.budget-v2.ts'
 import { WHATS_NEW_MONTH_FLOW } from './whats-new.month-flow.ts'
 import { WHATS_NEW_MONTH_PLAN } from './whats-new.month-plan.ts'
 import { WHATS_NEW_POTS } from './whats-new.pots.ts'
@@ -127,6 +128,7 @@ import { WHATS_NEW_RENT_PAY_ONCE } from './whats-new.rent-pay-once.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_BUDGET_V2,
   ...WHATS_NEW_RENT_PAY_ONCE,
   ...WHATS_NEW_BILL_MONTH,
   ...WHATS_NEW_AGENTS_MCP,

@@ -28,7 +28,7 @@ const cells = computed(() => {
 </script>
 
 <template>
-  <BudgetBlock :title="t('budgetReview.figures.title')" data-review-figures>
+  <BudgetBlock :title="t('budgetReview.figures.title')" data-review-figures data-tour="review-figures">
     <SectionState :error="query.error.value" :loading="!figures && query.isPending.value" skeleton="figure" compact @retry="query.refetch()">
       <dl class="grid min-w-0 grid-cols-2 gap-x-2 gap-y-3 @2xl:grid-cols-4">
         <div v-for="cell in cells" :key="cell.key" class="grid min-w-0 gap-0.5" :data-review-figure="cell.key">

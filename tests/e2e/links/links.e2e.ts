@@ -34,7 +34,7 @@ const PAGES = [
   '/money/operations?view=bonuses',
   '/money/operations?view=crypto',
   '/automations',
-  '/money/regular?view=reminders',
+  '/money/bills?view=reminders',
   '/automations/alerts',
   '/automations/journal',
   '/settings?section=sources',

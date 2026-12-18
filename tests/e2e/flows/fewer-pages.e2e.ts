@@ -81,35 +81,23 @@ test('the data sources of rules live in Settings › «Источники дан
   expect(await app.exists('[data-settings-sources]')).toBe(true)
 })
 
-test('«Платежи» switches between its views in the address', async ({ app }) => {
+test('«Счета и напоминания» is one page: both parts, no tabs, an old ?view= stays an address of the same page', async ({
+  app,
+}) => {
   await app.unlock()
   for (const width of [1280, 390] as const) {
-    // Budget rework W2: «Платежи» opens on the month's list; the calendar is its second view.
-    await app.at('/money/regular', { width })
-    await app.waitFor(`return document.querySelector('[data-regular-menu]') !== null`, 'the list first')
-    expect(await app.exists('[data-tour="payments-month"]')).toBe(false)
-    await app.at('/money/regular?view=calendar', { width })
-    await app.waitFor(`return document.querySelector('[data-tour="payments-month"]') !== null`, 'the calendar')
-    await app.at('/money/regular?view=utilities', { width })
-    await app.waitFor(`return document.querySelector('[data-utilities-page]') !== null`, 'the utilities')
-    await app.at('/money/regular?view=reminders', { width })
-    await app.waitFor(`return document.querySelector('[data-reminders-soon]') !== null`, 'the reminders')
-    // Budget rework W2, revised: no row of tabs for the views. The list and the calendar are an icon toggle; the
-    // utilities open from a row of «Ещё» and a chip leads back.
-    await app.at('/money/regular', { width })
-    await app.waitFor(`return document.querySelector('[data-regular-toggle]') !== null`, 'the toggle')
-    expect(await app.exists('[data-regular-views] [role="tablist"]')).toBe(false)
-    await app.click('[data-regular-show="calendar"]')
-    await app.waitFor(`return location.search === '?view=calendar'`, 'the calendar by the toggle')
-    await app.waitFor(`return document.querySelector('[data-tour="payments-month"]') !== null`, 'the calendar')
-    await app.click('[data-regular-show="list"]')
-    await app.waitFor(`return location.search === ''`, 'the list by the toggle')
-    await app.click('[data-regular-link="utilities"]')
-    await app.waitFor(`return document.querySelector('[data-utilities-page]') !== null`, 'the utilities by the row')
-    expect(await app.exists('[data-regular-toggle]')).toBe(false)
-    expect(await app.exists('[data-regular-links]')).toBe(false)
-    await app.click('[data-regular-views] [data-back-chip]')
-    await app.waitFor(`return document.querySelector('[data-regular-menu]') !== null`, 'back on the list')
+    for (const query of ['', '?view=utilities', '?view=reminders']) {
+      await app.at(`/money/bills${query}`, { width })
+      await app.waitFor(`return document.querySelector('[data-bills-utilities]') !== null`, 'the utilities')
+      await app.waitFor(`return document.querySelector('[data-reminders-soon]') !== null`, 'the reminders')
+      expect(await app.exists('[data-regular-views] [role="tablist"]')).toBe(false)
+      expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money/bills')
+    }
+    expect(
+      await app.page.eval<boolean>(
+        `return document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth`,
+      ),
+    ).toBe(true)
     // A phone's «Операции» has no views switch either: a chip leads from a view back to the list.
     await app.at('/money/operations?view=calendar', { width })
     await app.waitFor(`return document.querySelector('[data-tour="calendar-grid"]') !== null`, 'the spending calendar')

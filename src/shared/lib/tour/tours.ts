@@ -15,13 +15,13 @@ export type { TourStep } from './tours.types.ts'
  * tour back; the rest are in `PLACEHOLDER_ROUTES` until their W4 task brings the screen and its tour back
  * (the `check-onboarding` gate reads both, see the `onboarding` skill).
  */
-/** «Месяц», top to bottom: the section's pages, the month, the reading, the headline, the plan, the to-do, the flow. */
+/** «Месяц», top to bottom: the section's pages, the month, the reading, the headline, the plan, the chart, the three blocks. */
 const MONTH_STEPS: TourStep[] = [
   { target: 'budget-tabs', key: 'budgetTabs.tabs', side: 'bottom' },
   { target: 'budget-month', key: 'budgetScreen.month', side: 'bottom' },
   { target: 'basis-switch', key: 'reportBasis.switch', side: 'bottom' },
   { target: 'basis-moved', key: 'reportBasis.moved', side: 'bottom' },
-  { target: 'budget-figures', key: 'monthFlow.free', side: 'bottom' },
+  { target: 'budget-figures', key: 'budgetV2.hero', side: 'bottom' },
   { target: 'flow-plan', key: 'monthFlow.plan', side: 'bottom' },
   // Shown only while the plan dialog is open (budget rework W4).
   { target: 'plan-share', key: 'monthPlan.share', side: 'right' },
@@ -30,9 +30,11 @@ const MONTH_STEPS: TourStep[] = [
   { target: 'plan-after', key: 'monthPlan.after', side: 'left' },
   // Shown only while «Копилки» is open (budget rework W5b).
   { target: 'pots-list', key: 'pots.list', side: 'left' },
-  { target: 'budget-todo', key: 'budgetPage.todo', side: 'top' },
-  { target: 'flow-groups', key: 'monthFlow.groups', side: 'top' },
+  { target: 'month-chart', key: 'budgetV2.chart', side: 'top' },
+  { target: 'month-optional', key: 'budgetV2.optional', side: 'top' },
   { target: 'flow-limits', key: 'monthFlow.limits', side: 'left' },
+  { target: 'month-mandatory', key: 'budgetV2.mandatory', side: 'left' },
+  { target: 'month-savings', key: 'budgetV2.savings', side: 'top' },
   // Shown only while a row's panel is open.
   { target: 'flow-chart', key: 'monthFlow.chart', side: 'left' },
   { target: 'flow-feed', key: 'monthFlow.feed', side: 'left' },
@@ -173,10 +175,18 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'goal-forecast', key: 'goalScreen.forecast', side: 'top' },
     { target: 'goal-history', key: 'goalScreen.history', side: 'top' },
   ],
-  // «Итоги» (budget v2): the period chips, then the page itself; T27/T28 write the full tour with the blocks' anchors.
+  // «Итоги» (budget v2): the period chips, then the blocks top to bottom (a block that is not shown is skipped).
   'money-review': [
     { target: 'review-period', key: 'budgetReview.period', side: 'bottom' },
-    { target: 'review-body', key: 'budgetReview.body', side: 'top' },
+    { target: 'review-todo', key: 'budgetV2.review.todo', side: 'bottom' },
+    { target: 'review-figures', key: 'budgetV2.review.figures', side: 'bottom' },
+    { target: 'review-months', key: 'budgetV2.review.months', side: 'top' },
+    { target: 'review-where', key: 'budgetV2.review.where', side: 'top' },
+    { target: 'review-changes', key: 'budgetV2.review.changes', side: 'top' },
+    { target: 'review-compare', key: 'budgetV2.review.compare', side: 'top' },
+    { target: 'review-accounts', key: 'budgetV2.review.accounts', side: 'top' },
+    { target: 'review-capital', key: 'budgetV2.review.capital', side: 'top' },
+    { target: 'personal-inflation', key: 'budgetV2.review.inflation', side: 'top' },
   ],
   // «Люди»: the actions in the head, the summary line, the balances (a click opens the person), the events, the debts.
   contacts: [

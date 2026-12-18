@@ -39,7 +39,7 @@ const retry = () => {
 </script>
 
 <template>
-  <BudgetBlock v-if="loading || error || changes" :title="t('budgetReview.changes.title', { to })" data-review-changes>
+  <BudgetBlock v-if="loading || error || changes" :title="t('budgetReview.changes.title', { to })" data-review-changes data-tour="review-changes">
     <SectionState
       :loading="loading"
       :error="error"
