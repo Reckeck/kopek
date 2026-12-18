@@ -149,3 +149,65 @@ test('«Обязательные» never scrolls sideways, on a phone or a deskt
     expect(sizes.inner).toEqual([])
   }
 })
+
+const PAYMENT_ROW = '[data-month-block="mandatory"] [data-flow-row^="automation:"] [data-flow-pick]'
+// Every active payment comes daily, so the running month has payments ahead whatever day the test runs on (but its last).
+const DAILY = `const { automations } = await import('/src/shared/api/mock/planning/state.ts')
+  for (const automation of automations) if (automation.active) automation.schedule = { every_n_days: { days: 1 } }
+  const { queryClient } = await import('/src/app/providers/query/index.ts')
+  await queryClient.invalidateQueries()
+  return true`
+const MONTH_AT = '/money'
+const overflow = `const root = document.documentElement; return [root.scrollWidth, root.clientWidth]`
+
+test('a mandatory payment opens its editor on «Месяц»: the panel on a desktop, a sheet on a phone (D11)', async ({
+  app,
+}) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at(MONTH_AT, { width: 1280 })
+  await app.page.viewport(1440, 900, false)
+  await app.waitFor(`return document.documentElement.clientWidth === 1440`, 'the width')
+  await app.page.eval(DAILY)
+  await app.waitFor(`return document.querySelector('${PAYMENT_ROW}') !== null`, 'a payment row')
+  await app.click(PAYMENT_ROW)
+  await app.waitFor(
+    `return document.querySelector('[data-automation-editor-panel] [data-goal="regular"]') !== null`,
+    'the panel',
+  )
+  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money')
+  expect(await app.page.eval<string>(`return location.search`)).toContain('edit=')
+  const [desktopScroll, desktopClient] = await app.page.eval<number[]>(overflow)
+  expect(desktopScroll).toBeLessThanOrEqual(desktopClient)
+  await app.click('[data-detail-panel-close]')
+  await app.waitFor(`return document.querySelector('[data-automation-editor-panel]') === null`, 'closed')
+  expect(await app.page.eval<string>(`return location.pathname + location.search`)).toBe(MONTH_AT)
+  expect(await app.exists('[data-month-block="mandatory"]')).toBe(true)
+
+  await app.click('[data-mandatory-new]')
+  await app.waitFor(
+    `return document.querySelector('[data-automation-editor-panel] [data-goal="regular"]') !== null`,
+    'a new one',
+  )
+  expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money')
+
+  for (const [width, height] of [
+    [360, 800],
+    [390, 844],
+  ] as const) {
+    await app.at(MONTH_AT, { width: 390 })
+    await app.page.viewport(width, height, true)
+    await app.waitFor(`return document.documentElement.clientWidth === ${width}`, 'the width')
+    await app.waitFor(`return document.querySelector('${PAYMENT_ROW}') !== null`, 'a payment row')
+    await app.click(PAYMENT_ROW)
+    await app.waitFor(
+      `return document.querySelector('[data-automation-editor-sheet] [data-goal="regular"]') !== null`,
+      'the sheet',
+    )
+    expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money')
+    const [scroll, client] = await app.page.eval<number[]>(overflow)
+    expect(scroll).toBeLessThanOrEqual(client)
+    await app.click('[data-automation-editor-close]')
+    await app.waitFor(`return document.querySelector('[data-automation-editor-sheet]') === null`, 'the sheet closed')
+    expect(await app.page.eval<string>(`return location.pathname + location.search`)).toBe(MONTH_AT)
+  }
+})

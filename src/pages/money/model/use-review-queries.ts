@@ -1,16 +1,18 @@
 import { type ComputedRef, computed, ref } from 'vue'
 
-import { useTaxBoard } from '@/features/tax-settings-edit'
+import { useTaxBoard, useTaxSettings } from '@/features/tax-settings-edit'
 import { usePersonalInflation, useProducts } from '@/entities/product'
 import { useBudgetActions, useCapitalChange, useReport, useSpendingByAccount } from '@/entities/report'
 import { useTaxesPaid } from '@/shared/api/queries'
 import { useAreas } from '@/shared/lib/areas'
+import { useModule } from '@/shared/lib/modules'
 import { shiftMonth } from '@/shared/lib/period'
 import { useReportBasisStore } from '@/shared/store'
 
 import type { MonthReports } from '../lib/month-compare'
 import type { ReviewRange } from '../lib/review-period'
 import { inflationOffered } from '../lib/reports-view'
+import { isEntrepreneur } from '../lib/review-capital'
 
 /** The blocks of «Итоги», top to bottom (budget v2, R1–R9): each block's data is asked for once the block is seen. */
 export const REVIEW_BLOCKS = [
@@ -126,8 +128,12 @@ export function useReviewQueries(period: ReviewPeriodRefs) {
     period.on('accounts'),
   )
   const capital = useCapitalChange(firstDay, lastDay, onCapital)
-  const taxesPaid = useTaxesPaid(firstDay, lastDay, onCapital)
-  const taxBoard = useTaxBoard(onCapital, () => Number(period.range.value.to.slice(0, 4)))
+  const taxSettings = useTaxSettings()
+  const business = useModule('business')
+  const entrepreneur = computed(() => isEntrepreneur(business.on.value, taxSettings.data.value?.settings))
+  const onTaxes = computed(() => onCapital.value && entrepreneur.value)
+  const taxesPaid = useTaxesPaid(firstDay, lastDay, onTaxes)
+  const taxBoard = useTaxBoard(onTaxes, () => Number(period.range.value.to.slice(0, 4)))
 
   const areas = useAreas()
   const advanced = computed(() => areas.on.value.advanced)
@@ -151,6 +157,7 @@ export function useReviewQueries(period: ReviewPeriodRefs) {
       capital,
       taxesPaid,
       taxBoard,
+      entrepreneur,
       personal,
       inflation,
     },

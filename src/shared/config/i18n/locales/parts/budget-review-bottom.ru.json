@@ -1,0 +1,9 @@
+{
+  "budgetReview.bottom.accounts.empty": "Расходов нет",
+  "budgetReview.bottom.capital.at": "Капитал на {date}",
+  "budgetReview.bottom.capital.now": "Капитал сейчас",
+  "budgetReview.bottom.taxes.paid": "Налоги уплачено",
+  "budgetReview.bottom.taxes.due": "Налоги к уплате",
+  "budgetReview.bottom.taxes.until": "до {date}",
+  "budgetReview.bottom.taxes.noRate": "Без курса: {currencies}"
+}

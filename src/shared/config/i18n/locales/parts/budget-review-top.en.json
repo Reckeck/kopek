@@ -1,0 +1,11 @@
+{
+  "budgetReview.top.figures.income": "Income",
+  "budgetReview.top.figures.aside": "Put aside",
+  "budgetReview.top.figures.mandatory": "Mandatory",
+  "budgetReview.top.figures.flexible": "Non-mandatory",
+  "budgetReview.top.months.income": "income",
+  "budgetReview.top.months.mandatory": "mandatory",
+  "budgetReview.top.months.flexible": "non-mandatory",
+  "budgetReview.top.months.partial": "The month is still running",
+  "budgetReview.top.months.none": "No operations in the period"
+}

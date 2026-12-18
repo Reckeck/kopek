@@ -1,0 +1,9 @@
+{
+  "budgetReview.bottom.accounts.empty": "No spending",
+  "budgetReview.bottom.capital.at": "Capital on {date}",
+  "budgetReview.bottom.capital.now": "Capital now",
+  "budgetReview.bottom.taxes.paid": "Taxes paid",
+  "budgetReview.bottom.taxes.due": "Taxes due",
+  "budgetReview.bottom.taxes.until": "by {date}",
+  "budgetReview.bottom.taxes.noRate": "No rate: {currencies}"
+}

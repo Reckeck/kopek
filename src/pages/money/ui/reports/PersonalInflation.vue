@@ -23,7 +23,10 @@ import PersonalInflationOfficial from './PersonalInflationOfficial.vue'
  * figure beside it, what rose and fell most and the products left out. Without a figure: how many products are ready
  * of how many needed, and the way to record a purchase.
  */
-const props = defineProps<{ screen: ReportsScreen }>()
+/** What it reads of its page: the personal inflation query and its answer (the reports page or «Итоги»). */
+const props = defineProps<{
+  screen: { queries: Pick<ReportsScreen['queries'], 'personal'>; personal: ReportsScreen['personal'] }
+}>()
 const { t } = useI18n()
 const query = computed(() => props.screen.queries.personal)
 const report = computed(() => props.screen.personal.value)

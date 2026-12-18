@@ -14,7 +14,14 @@ import { monthTicks } from '../../lib/reports-view'
 import type { ReportsScreen } from '../../model/use-reports'
 
 /** The capital part of «Инфляция» (advanced level): the net worth in the money of each month against the same restated in today's, and the three figures. */
-const props = defineProps<{ screen: ReportsScreen }>()
+/** What it reads of its page: the inflation query, its view and the currency (the reports page or «Итоги»). */
+const props = defineProps<{
+  screen: {
+    queries: Pick<ReportsScreen['queries'], 'inflation'>
+    inflation: ReportsScreen['inflation']
+    currency: ReportsScreen['currency']
+  }
+}>()
 const { t } = useI18n()
 const view = computed(() => props.screen.inflation.value)
 const currency = computed(() => props.screen.currency.value)

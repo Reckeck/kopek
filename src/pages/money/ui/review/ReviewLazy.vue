@@ -20,5 +20,5 @@ const { stop } = useIntersectionObserver(
 </script>
 
 <template>
-  <div ref="root" class="min-w-0"><slot /></div>
+  <div ref="root" class="min-w-0 empty:hidden"><slot /></div>
 </template>
