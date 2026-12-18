@@ -1,30 +1,28 @@
 <script setup lang="ts">
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
-import { RentMoveDialog } from '@/features/rent-move'
-import { ContractPages, RelinkPayments, companyOf, contractStatus, useRentCompany, utilityHereLink } from '@/widgets/utility-list'
+import { ContractPages, RelinkPayments, companyOf, contractStatus, useRentCompany } from '@/widgets/utility-list'
 import { Money } from '@/entities/currency'
 import { isRentedProperty } from '@/entities/store'
 import { call } from '@/shared/api/ipc'
 import { useContacts, useStoreTree } from '@/shared/api/queries'
 import { formatDate, formatQuantity } from '@/shared/lib/format'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
-import { Button } from '@/shared/ui/button'
-import { ButtonRow } from '@/shared/ui/button-row'
 
 import SettingsCard from '../settings/SettingsCard.vue'
 import SettingsRow from '../settings/SettingsRow.vue'
 import RentMoves from './RentMoves.vue'
 
 /**
- * «Аренда» of a rented home (owner 07.12: every fact once): the one card of the rent, read-only — the rent and its day,
- * the deposit, the contract term (warm inside the reminder window, red once over), who is paid, the wallet it is paid
- * from, the address — then the contract's pages. Any row opens the one rent dialog; «Оплатить аренду» (it opens the month's bill, where the
- * rent is a line) and «Переезд» lead the card. On a rented home it replaces «Объект», the old rent card and the company callout, and offers «Указать»
- * while there is no rent; an owned home with a rent (an older vault) gets the card next to its «Объект».
+ * «Аренда» of a rented home (owner 07.12 and 18.12: every fact once, every action in one place): the contract only,
+ * read-only — the deposit, the contract term (warm inside the reminder window, red once over), who is paid, the wallet
+ * it is paid from, the address — then the contract's pages. Any row opens the one rent dialog, where the amount and its
+ * day are edited too: the sum a month is the page's header figure, paying and «Переезд» live in the month block's rent
+ * row. On a rented home it replaces «Объект», the old rent card and the company callout, and offers «Указать» while
+ * there is no rent; an owned home with a rent (an older vault) gets the card next to its «Объект».
  */
 const props = defineProps<{ store: Store }>()
 const { t } = useI18n()
@@ -40,9 +38,6 @@ const status = computed(() => (terms.value ? contractStatus(terms.value.contract
 const TONE = { ok: '', soon: 'text-warning', expired: 'text-destructive' } as const
 const edit = () =>
   void router.replace({ query: { ...route.query, ...(item.value ? { item: item.value.id } : { item: 'new', kind: 'housing' }) } })
-const moving = ref(false)
-/** «Оплатить аренду»: the month sheet opens on its default month, where the rent is a line (Back closes it). */
-const pay = () => void router.push(utilityHereLink({ bill: '1' }, route.query))
 const day = (value: string) => formatDate(`${value}T12:00`)
 const term = computed(() => {
   const from = terms.value?.contract_from
@@ -73,18 +68,6 @@ const place = computed(() => {
 <template>
   <SettingsCard v-if="rented || item" :title="t('rentContract.cardTitle')" data-rent-card data-tour="rent-contract">
     <template v-if="item && terms">
-      <ButtonRow class="py-3">
-        <Button type="button" data-rent-pay data-tour="rent-pay" @click="pay">
-          {{ t('rentContract.pay') }}
-        </Button>
-        <Button type="button" variant="outline" data-rent-move data-tour="rent-move" @click="moving = true">{{ t('rentMove.short') }}</Button>
-      </ButtonRow>
-      <SettingsRow :label="t('rentTerms.rent')" data-rent-edit data-rent-row="amount" data-tour="account-property-rent" @click="edit">
-        <template #value>
-          <Money :amount="terms.amount" :currency="item.currency" :decimals="0" /> / {{ t('rentContract.perMonth') }} ·
-          {{ t('utilityTab.day', { day: terms.due_day }) }}
-        </template>
-      </SettingsRow>
       <SettingsRow v-if="terms.deposit" :label="t('propertyRent.deposit')" data-rent-row="deposit" @click="edit">
         <template #value>
           <Money :amount="terms.deposit" :currency="item.currency" :decimals="0" />
@@ -106,8 +89,7 @@ const place = computed(() => {
         <ContractPages :item-id="item.id" :title="t('rentContract.viewerTitle')" />
         <RelinkPayments :count="company.unlinked.data.value ?? 0" :pending="company.relink.isPending.value" @relink="company.relink.mutate()" />
       </div>
-      <RentMoveDialog v-model:open="moving" :item="item" />
     </template>
-    <SettingsRow v-else :label="t('rentTerms.none')" :value="t('rentTerms.set')" data-rent-row="none" data-rent-add @click="edit" />
+    <SettingsRow v-else :label="t('rentTerms.none')" :value="t('rentTerms.set')" data-rent-row="none" data-rent-add data-tour="account-property-rent" @click="edit" />
   </SettingsCard>
 </template>

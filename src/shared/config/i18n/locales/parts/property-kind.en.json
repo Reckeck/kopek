@@ -22,7 +22,7 @@
   "tour.propertyUtilities.tour.open.title": "Property",
   "tour.propertyUtilities.tour.open.body": "Every property's bill is here. Meters, items and the months history are on the property's page: «Open property».",
   "tour.propertyPage.utilities.title": "Utilities",
-  "tour.propertyPage.utilities.body": "This home's utilities: a strip of the last months with a paid dot and the status of each item for the picked month — «paid», «to pay», «no readings» — with «Pay» and «Enter», and the cost by month below.",
+  "tour.propertyPage.utilities.body": "This home's utilities and rent: a strip of the last months with a paid dot and the status of each item for the picked month — «paid», «to pay», «overdue» for the rent, «no readings» with «Enter». Tapping an item opens the month, «Pay for the month» is one for the whole month; the cost by month is below.",
   "tour.propertyPage.vehicle.title": "Car",
   "tour.propertyPage.vehicle.body": "«Service record» adds the work with its price and mileage to the log, «Coming up» reminds of the insurance and the next service, and the bottom line says what owning it costs.",
   "tour.propertyPage.property.title": "Property",

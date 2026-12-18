@@ -53,7 +53,7 @@ test('a rented flat has no purchase fields, its card reads «Аренда», Cap
   await app.click('[data-new-account-save]')
   // No «что дальше» step for a rented home: its page opens at once.
   await app.waitFor(
-    `return document.querySelector('[data-rent-card] [data-rent-row="amount"]') !== null`,
+    `return document.querySelector('[data-rent-card] [data-rent-row="contract"]') !== null`,
     'the page with the rent card',
   )
   expect(await app.exists('[data-new-property-next]')).toBe(false)
@@ -72,17 +72,17 @@ test('a rented flat has no purchase fields, its card reads «Аренда», Cap
   expect(rent.currency).toBe(store.property?.currency)
 
   await app.at(`/stores/${store.id}`, { width: 1280 })
-  await app.waitFor(`return document.querySelector('[data-rent-row="amount"]') !== null`, 'the rent row')
+  await app.waitFor(`return document.querySelector('[data-rent-row="contract"]') !== null`, 'the rent card')
   expect(await app.exists('[data-property-row="purchase"]')).toBe(false)
   // One card: no «Объект», no company callout, no «Указать срок договора» link.
   expect(await app.exists('[data-account-property]')).toBe(false)
   expect(await app.exists('[data-rent-company-offer]')).toBe(false)
   expect(await app.exists('[data-contract-set]')).toBe(false)
-  await app.page.eval(`document.querySelector('[data-rent-row="amount"]').scrollIntoView({ block: 'center' })`)
+  await app.page.eval(`document.querySelector('[data-rent-row="contract"]').scrollIntoView({ block: 'center' })`)
   await app.screenshot('q100-card-rented-1280')
   await app.at(`/stores/${store.id}`, { width: 390 })
-  await app.waitFor(`return document.querySelector('[data-rent-row="amount"]') !== null`, 'the rent row (phone)')
-  await app.page.eval(`document.querySelector('[data-rent-row="amount"]').scrollIntoView({ block: 'center' })`)
+  await app.waitFor(`return document.querySelector('[data-rent-row="contract"]') !== null`, 'the rent card (phone)')
+  await app.page.eval(`document.querySelector('[data-rent-row="contract"]').scrollIntoView({ block: 'center' })`)
   await app.screenshot('q100-card-rented-390')
   // D4 (owner 07.12, supersedes Q100b here): the header reads the rent a month, not «Аренда» and not «0 ₽».
   await app.at(`/stores/${store.id}`, { width: 1280 })
@@ -97,11 +97,13 @@ test('a rented flat has no purchase fields, its card reads «Аренда», Cap
   const views = await app.page.eval<string>(`return document.querySelector('[data-tour="wallet-views"]').textContent`)
   expect(views).toContain('Выписка')
   expect(views).not.toContain('История остатка')
-  // The rent item was created with the home: its row shows the rent and the day, and opens the one rent dialog, filled.
-  const row = await app.page.eval<string>(`return document.querySelector('[data-rent-row="amount"]').textContent`)
-  expect(row.replace(/\s+/g, ' ')).toMatch(/45 000.*5-го/)
+  // Owner 18.12, every fact once: the sum a month is the header figure and the month block's rent line, not a card row.
+  expect(await app.exists('[data-rent-row="amount"]')).toBe(false)
+  await app.waitFor(`return document.querySelector('[data-rent-month-row]') !== null`, 'the rent line of the month')
+  expect((await app.text('[data-rent-month-row]')).replace(/\s+/g, ' ')).toMatch(/45 000/)
   await app.screenshot('q100b-card-rent-item-1280')
-  await app.click('[data-rent-row="amount"]')
+  // The terms stay editable: any card row opens the one rent dialog, filled.
+  await app.click('[data-rent-row="contract"]')
   await app.waitFor(
     `return document.querySelector('[data-overlay="utility"] [data-rent-dialog]') !== null && !location.search.includes('item=new')`,
     'the rent dialog opened',
@@ -137,7 +139,10 @@ test('the first rent payment carries the deposit, then the deposit reads as paid
   await app.type('#new-property-deposit', '30000')
   await app.waitFor(`return document.querySelector('[data-rent-deposit-settled]') !== null`, 'the settled switch')
   await app.click('[data-new-account-save]')
-  await app.waitFor(`return document.querySelector('[data-rent-card] [data-rent-pay]') !== null`, 'the rent card')
+  await app.waitFor(
+    `return document.querySelector('[data-rent-card] [data-rent-row="contract"]') !== null`,
+    'the rent card',
+  )
   expect(await app.text('[data-rent-row="deposit"]')).not.toContain('внесён')
   // Paid from a wallet: the home itself holds no money.
   await app.page.eval(`${IPC}
@@ -149,7 +154,11 @@ test('the first rent payment carries the deposit, then the deposit reads as paid
     await queryClient.invalidateQueries()
     return true`)
 
-  await app.click('[data-rent-card] [data-rent-pay]')
+  await app.waitFor(
+    `return document.querySelector('[data-property-utilities] [data-utility-pay]') !== null`,
+    'the month pay',
+  )
+  await app.click('[data-property-utilities] [data-utility-pay]')
   await app.waitFor(
     `return document.querySelector('[data-overlay="utility-month"] [data-month-pay]') !== null`,
     'the month sheet',

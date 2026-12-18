@@ -18,15 +18,16 @@ const PREPARE = `${prepare('day(0).slice(0, 7)')}\n${REFRESH}`
 const WITH_END = PREPARE.replace('contract_to: null', 'contract_to: day(200)')
 
 async function openDialog(app: App, propertyId: string, width: 1280 | 390) {
-  await app.at(`/stores/${propertyId}`, { width, theme: 'dark' })
-  await app.waitFor(`return document.querySelector('[data-rent-move]') !== null`, 'the move action')
+  // Owner 18.12: «Переезд» has one place — this home has one-rate meters, so the month sheet offers it.
+  await app.at(`/stores/${propertyId}?bill=1`, { width, theme: 'dark' })
+  await app.waitFor(`return document.querySelector('[data-month-rent-move]') !== null`, 'the move action')
   // The setup changes the vault under the open page: open the dialog on the fresh rent item, not the cached one.
   await app.waitFor(
     `const { queryClient } = await import('/src/app/providers/query/index.ts'); return queryClient.isFetching() === 0`,
     'the refreshed rent item',
   )
-  await app.page.eval(`document.querySelector('[data-rent-move]').scrollIntoView({ block: 'center' })`)
-  await app.click('[data-rent-move]')
+  await app.page.eval(`document.querySelector('[data-month-rent-move]').scrollIntoView({ block: 'center' })`)
+  await app.click('[data-month-rent-move]')
   await app.waitFor(`return document.querySelector('[data-rent-move-credit-value]') !== null`, 'the dialog')
   await app.waitFor(
     `return document.querySelector('[data-rent-move-credit-note]')?.textContent.includes('Неиспользованные')`,
