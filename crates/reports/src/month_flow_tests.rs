@@ -627,3 +627,144 @@ fn put_aside_rows_follow_the_stored_rule() {
         Some(aside.planned / money("2") - money("5000"))
     );
 }
+
+fn with_payment_automation(
+    doc: &mut VaultDoc,
+    name: &str,
+    raw: &str,
+    category: &str,
+    day: u8,
+    mandatory: Option<bool>,
+) {
+    let Transaction::Payment(template) = payment(BANK, raw, &[category], "") else {
+        unreachable!("payment builds a payment")
+    };
+    let mut workflow = automation(
+        name,
+        TransactionDraft::Payment(template),
+        day,
+        WorkdayShift::None,
+    );
+    workflow.automation.as_mut().expect("a spec").mandatory = mandatory;
+    doc.workflows.push(workflow);
+}
+
+/// T1: a scheduled expense with no mandatory mark counts as mandatory, an explicit `false` makes it flexible, and a
+/// fixed-category expense is fixed whatever the schedule says.
+#[test]
+fn the_class_of_a_scheduled_expense_follows_its_mandatory_mark() {
+    let mut unmarked = doc();
+    with_payment_automation(&mut unmarked, "gym", "500", "taxi", 20, None);
+    let flow = flow_of(unmarked, "2026-12");
+    let gym = row(&flow, FlowGroupKind::Fixed, "automation:wf-gym:2026-12-20");
+    assert_eq!(gym.planned, Some(money("500")));
+    assert_eq!(group(&flow, FlowGroupKind::Fixed).planned, money("42700"));
+
+    let mut optional = doc();
+    with_payment_automation(&mut optional, "gym", "500", "taxi", 20, Some(false));
+    let flow = flow_of(optional, "2026-12");
+    assert_eq!(group(&flow, FlowGroupKind::Fixed).planned, money("42200"));
+    assert!(
+        group(&flow, FlowGroupKind::Fixed)
+            .rows
+            .iter()
+            .all(|row| row.key != "automation:wf-gym:2026-12-20")
+    );
+
+    let rent = row(&flow, FlowGroupKind::Fixed, "automation:wf-rent:2026-12-25");
+    assert_eq!(rent.planned, Some(money("12200")));
+    let mut forced_off = doc();
+    for workflow in &mut forced_off.workflows {
+        if workflow.id == "wf-rent" {
+            workflow.automation.as_mut().expect("a spec").mandatory = Some(false);
+        }
+    }
+    let flow = flow_of(forced_off, "2026-12");
+    assert_eq!(group(&flow, FlowGroupKind::Fixed).planned, money("30000"));
+}
+
+/// T1: the free pool is the income less every mandatory row of the month (the paid ones and those still ahead) less
+/// the put-aside plan; a mandatory payment still ahead takes its share out of the pool and the per-day figure.
+#[test]
+fn the_free_pool_takes_the_mandatory_rows_still_ahead() {
+    let flow = flow_of(doc(), "2026-12");
+    let income = group(&flow, FlowGroupKind::Income).planned;
+    let fixed = group(&flow, FlowGroupKind::Fixed).planned;
+    let aside = group(&flow, FlowGroupKind::PutAside).planned;
+    assert_eq!(
+        (income, fixed, aside),
+        (money("314166"), money("42200"), money("31416.6"))
+    );
+    assert_eq!(flow.free.pool, Some(income - fixed - aside));
+    assert_eq!(flow.free.pool, Some(money("240549.4")));
+    assert_eq!(flow.free.per_day, Some(money("9530.98")));
+
+    let mut ahead = doc();
+    with_payment_automation(&mut ahead, "tax", "10000", "taxi", 20, None);
+    let flow = flow_of(ahead, "2026-12");
+    assert_eq!(flow.free.pool, Some(money("230549.4")));
+    assert_eq!(flow.free.left, Some(money("228274.4")));
+    assert_eq!(flow.free.per_day, Some(money("9130.98")));
+}
+
+/// T3b: the usual month comes with its band — the lowest and the highest month on each day — over the same months
+/// as the median; with fewer than two months there is no band.
+#[test]
+fn the_usual_line_has_a_band_over_the_same_months() {
+    let flow = flow_of(doc(), "2026-12");
+    let band = |day: usize| {
+        let point = &flow.cumulative[day - 1];
+        (point.usual_low, point.usual, point.usual_high)
+    };
+    assert_eq!(
+        band(1),
+        (Some(money("0")), Some(money("0")), Some(money("0")))
+    );
+    assert_eq!(
+        band(6),
+        (
+            Some(money("1000")),
+            Some(money("2000")),
+            Some(money("3000"))
+        )
+    );
+    assert_eq!(
+        band(20),
+        (
+            Some(money("2000")),
+            Some(money("3000")),
+            Some(money("9000"))
+        )
+    );
+    assert_eq!(
+        band(31),
+        (
+            Some(money("9000")),
+            Some(money("11000")),
+            Some(money("30000"))
+        )
+    );
+    for point in &flow.cumulative {
+        let (low, usual, high) = (
+            point.usual_low.expect("a low"),
+            point.usual.expect("a usual"),
+            point.usual_high.expect("a high"),
+        );
+        assert!(low <= usual && usual <= high, "day {}", point.day);
+    }
+
+    let one_month = flow_of(doc(), "2026-10");
+    assert!(
+        one_month
+            .cumulative
+            .iter()
+            .all(|point| point.usual_low.is_none() && point.usual_high.is_none())
+    );
+    let two_months = flow_of(doc(), "2026-11");
+    assert_eq!(two_months.usual_months, 2);
+    assert_eq!(two_months.cumulative[30 - 1].usual_low, Some(money("9000")));
+    assert_eq!(
+        two_months.cumulative[30 - 1].usual_high,
+        Some(money("11000"))
+    );
+}

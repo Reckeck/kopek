@@ -215,6 +215,10 @@ pub struct CumDay {
     pub spent: Option<Amount>,
     /// The usual month through this day; `None` without a baseline.
     pub usual: Option<Amount>,
+    /// The lowest of the usual months through this day; `None` without a baseline.
+    pub usual_low: Option<Amount>,
+    /// The highest of the usual months through this day; `None` without a baseline.
+    pub usual_high: Option<Amount>,
 }
 
 /// The median; the mean of the two middle values for an even count.
@@ -386,16 +390,19 @@ impl<'books, 'doc> Scope<'books, 'doc> {
                 .filter(|flow| flow.month == month && pick(flow) && day_of(flow).min(total) <= day))
         };
         (1..=total)
-            .map(|day| CumDay {
-                day,
-                spent: (day <= self.timeline.elapsed).then(|| through(&self.month, day)),
-                usual: median(
-                    &self
-                        .baseline()
-                        .iter()
-                        .map(|key| through(key, day))
-                        .collect::<Vec<_>>(),
-                ),
+            .map(|day| {
+                let months: Vec<Amount> = self
+                    .baseline()
+                    .iter()
+                    .map(|key| through(key, day))
+                    .collect();
+                CumDay {
+                    day,
+                    spent: (day <= self.timeline.elapsed).then(|| through(&self.month, day)),
+                    usual: median(&months),
+                    usual_low: months.iter().copied().min(),
+                    usual_high: months.iter().copied().max(),
+                }
             })
             .collect()
     }
