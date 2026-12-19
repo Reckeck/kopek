@@ -477,6 +477,7 @@ fn flat_ledger() -> (tempfile::TempDir, Session, String) {
         credit_formula: None,
         move_credit: None,
         archived_with_property: None,
+        added_on: None,
     });
     let mut bill = payment(&card, "10", "water bill");
     bill.meta_mut().utility_item_id = Some("water".into());

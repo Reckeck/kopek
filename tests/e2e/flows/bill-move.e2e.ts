@@ -27,7 +27,7 @@ test('a rented home takes its company and rent once; a move inside the month is 
   await app.click('[data-overlay="contact-select"] [data-contact-pick="mock-contact-oleg"]')
   await app.type('#new-property-rent', '20000')
   await app.click('#new-property-rent-day')
-  await app.click('[data-day-grid] [data-day="5"]')
+  await app.click('[data-day-grid] [data-day="31"]')
   await app.click('[data-new-account-save]')
   await app.waitFor(
     `return document.querySelector('[data-rent-card] [data-rent-row="contract"]') !== null`,
@@ -45,7 +45,7 @@ test('a rented home takes its company and rent once; a move inside the month is 
     return { storeId: store.id, contactId: store.contact_id, rent }`,
   )
   expect(contactId).toBe('mock-contact-oleg')
-  expect(rent.kind).toMatchObject({ housing: { amount: '20000', due_day: 5 } })
+  expect(rent.kind).toMatchObject({ housing: { amount: '20000', due_day: 31 } })
 
   await app.at(`/stores/${storeId}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-rent-card]') !== null`, 'the rent card')

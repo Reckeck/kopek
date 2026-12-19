@@ -53,7 +53,7 @@ export function planUtilities(
       return utilities.map(withPaidDeposit)
     case 'create_utility_item': {
       mockRefuseOnInArchive(body as UtilityInput)
-      const item: UtilityItem = { id: uuid(), ...(body as UtilityInput) }
+      const item: UtilityItem = { id: uuid(), ...(body as UtilityInput), added_on: iso(now()).slice(0, 10) }
       utilities.push(item)
       return item
     }
@@ -63,11 +63,8 @@ export function planUtilities(
       mockRefuseOnInArchive(input.item)
       const rates = nextRates(stored, input.item.kind, input.rates_from ?? null)
       const mark = input.item.active ? undefined : stored.archived_with_property
-      return replace(utilities, input.id, {
-        ...input.item,
-        rates: rates.length ? rates : undefined,
-        ...(mark ? { archived_with_property: mark } : {}),
-      })
+      const kept = { added_on: stored.added_on, ...(mark ? { archived_with_property: mark } : {}) }
+      return replace(utilities, input.id, { ...input.item, rates: rates.length ? rates : undefined, ...kept })
     }
     case 'get_rent_unlinked_payments':
       return unlinkedRentPayments(String(args?.id)).length

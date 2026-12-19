@@ -262,10 +262,20 @@ export function paymentsOf(item: UtilityItem): Map<string, Transaction[]> {
   return out
 }
 
+function firstDueMonth(added: string, dueDay: number): string {
+  const [year, month, day] = added.split('-').map(Number)
+  const lastDay = new Date(year, month, 0).getDate()
+  if (day <= Math.min(dueDay, lastDay)) return added.slice(0, 7)
+  return month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, '0')}`
+}
+
 export function rentOwedIn(item: UtilityItem, period: string): boolean {
   if (!('housing' in item.kind)) return true
   const current = iso(now()).slice(0, 7)
-  const firstPaid = [...paymentsOf(item).keys()].sort()[0] ?? current
-  const start = item.kind.housing.contract_from?.slice(0, 7) ?? [firstPaid, current].sort()[0]
-  return period >= start
+  const firstPaid = [...paymentsOf(item).keys()].sort()[0]
+  const terms = item.kind.housing
+  if (terms.contract_from) return period >= terms.contract_from.slice(0, 7)
+  if (!item.added_on) return period >= [firstPaid ?? current, current].sort()[0]
+  const due = firstDueMonth(item.added_on, terms.due_day)
+  return period >= (firstPaid ? [due, firstPaid].sort()[0] : due)
 }

@@ -120,6 +120,12 @@ test('the rent company: picked in the rent dialog, rent payments go through it, 
     return { propertyId: property.id, itemId: item.id, name: property.name }`)
 
   await app.at(`/stores/${propertyId}`, { width: 1280 })
+  // The card keeps the previous list while it refetches: the first test's rent must be gone before a row is clicked.
+  await app.waitFor(
+    `const { queryClient } = await import('/src/app/providers/query/index.ts')
+    return (queryClient.getQueryData(['utilities']) ?? []).some((row) => row.id === ${JSON.stringify(itemId)})`,
+    'the fresh rent in the card',
+  )
   // Owner 07.12: the company is one field of the rent dialog, not a callout on the card.
   await app.waitFor(`return document.querySelector('[data-rent-row="company"]') !== null`, 'the company row')
   expect(await app.exists('[data-rent-company-offer]')).toBe(false)

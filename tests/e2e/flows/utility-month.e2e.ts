@@ -124,7 +124,7 @@ test('the month sheet has a chip for the current month and pays it, rent include
     }
     const rent = await call('create_utility_item', { input: {
       name: 'Q4 аренда', active: true, currency: 'usd', property_id: property.id, store_id: wallet.id, category: 'rent_mortgage',
-      kind: { housing: { amount: '900', deposit: null, due_day: 5, automation_id: null, contract_from: null, contract_to: null,
+      kind: { housing: { amount: '900', deposit: null, due_day: 31, automation_id: null, contract_from: null, contract_to: null,
         remind_days: 30, contact_id: null, deposit_settled: false } },
     } })
     ${REFRESH}

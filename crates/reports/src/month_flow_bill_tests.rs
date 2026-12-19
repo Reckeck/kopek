@@ -27,6 +27,7 @@ fn item(id: &str, kind: UtilityKind) -> UtilityItem {
         credit_formula: None,
         move_credit: None,
         archived_with_property: None,
+        added_on: None,
     }
 }
 

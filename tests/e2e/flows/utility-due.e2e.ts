@@ -51,7 +51,7 @@ test('a rent owes nothing before it began: a home added today opens on this mont
   app,
 }) => {
   await app.unlock({ locale: 'ru' })
-  const dueDay = 28
+  const dueDay = 31
   const home = await rentedHome(app, 'new', { dueDay, contractMonthsAgo: null, water: false })
   const previous = await app.page.eval<number>(`${CALL}
     return (await call('get_utility_bill', { propertyId: '${home.id}', period: '${home.previous}' })).lines.length`)
@@ -93,6 +93,25 @@ test('a rent owes nothing before it began: a home added today opens on this mont
 
   await app.at(`/stores/${home.id}?history=1`, { width: 390 })
   await app.waitFor(`return document.querySelector('[data-utility-history-empty]') !== null`, 'the empty history')
+})
+
+test('a rent added after its pay day is not overdue and its first payment is next month', async ({ app }) => {
+  if (dayOfMonth() === 1) return
+  await app.unlock({ locale: 'ru' })
+  const home = await rentedHome(app, 'after', { dueDay: dayOfMonth() - 1, contractMonthsAgo: null, water: false })
+  const periods = await app.page.eval<{ current: number; next: number }>(`${CALL}
+    const { shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
+    const lines = async (period) => (await call('get_utility_bill', { propertyId: '${home.id}', period })).lines.length
+    return { current: await lines('${home.current}'), next: await lines(shiftPeriod('${home.current}', 1)) }`)
+  expect(periods.current).toBe(0)
+  expect(periods.next).toBe(1)
+
+  await app.at('/money/bills', { width: 1280 })
+  await app.waitFor(`return document.body.textContent.includes('${home.name}')`, 'the home on the Bills page')
+  const overdue = await app.page.eval<boolean>(
+    `return [...document.querySelectorAll('[data-utility-bill-card]')].some((node) => node.textContent.includes('${home.name}') && node.querySelector('[data-overdue]') !== null)`,
+  )
+  expect(overdue).toBe(false)
 })
 
 test('a past due bill reads «просрочено» with the same date on the Bills card and the home page', async ({ app }) => {

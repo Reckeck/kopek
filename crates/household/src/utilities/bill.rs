@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use chrono::NaiveDate;
 use kopek_base::Amount;
 use kopek_base::calendar::{self, Calendar, first_of_month};
 use kopek_base::error::{Error, Result};
@@ -26,19 +27,44 @@ fn is_rent(item: &UtilityItem) -> bool {
     matches!(item.kind, UtilityKind::Housing { .. })
 }
 
-fn rent_start(
+/// The first month a rent is owed: its contract start, else the month of its first due date on or
+/// after the day it was added (earlier only when a payment was booked sooner), else the first
+/// payment or the current month for an item without an added day.
+pub(super) fn rent_start(
     item: &UtilityItem,
     paid: &BTreeMap<String, Amount>,
     current: &str,
 ) -> Option<String> {
-    let UtilityKind::Housing { contract_from, .. } = &item.kind else {
+    let UtilityKind::Housing {
+        contract_from,
+        due_day,
+        ..
+    } = &item.kind
+    else {
         return None;
     };
     if let Some(from) = contract_from.as_deref().and_then(|raw| raw.get(..7)) {
         return Some(from.to_string());
     }
-    let first_paid = paid.keys().next().map(String::as_str).unwrap_or(current);
-    Some(first_paid.min(current).to_string())
+    let first_paid = paid.keys().next().map(String::as_str);
+    let added = item
+        .added_on
+        .as_deref()
+        .and_then(|raw| raw.get(..10))
+        .and_then(|raw| NaiveDate::parse_from_str(raw, "%Y-%m-%d").ok());
+    let Some(added) = added else {
+        return Some(first_paid.unwrap_or(current).min(current).to_string());
+    };
+    let due_this_month = calendar::clamp_day(added, *due_day);
+    let first_due = if added <= due_this_month {
+        added
+    } else {
+        calendar::next_month(first_of_month(added))
+    };
+    let start = calendar::month_key(first_due);
+    Some(first_paid.map_or(start.clone(), |paid_month| {
+        start.as_str().min(paid_month).to_string()
+    }))
 }
 
 fn is_metered(item: &UtilityItem) -> bool {

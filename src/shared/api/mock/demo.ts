@@ -198,6 +198,7 @@ mockStores.push({
     purchase_price: null,
     currency: 'rub',
     utilities_pay_day: 10,
+    rented: true,
   },
 })
 seedUtilityDemo(mockStores[mockStores.length - 1].id)

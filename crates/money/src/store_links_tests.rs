@@ -404,6 +404,7 @@ fn utility(id: &str, property: &str, paid_from: Option<&str>) -> kopek_model::Ut
         credit_formula: None,
         move_credit: None,
         archived_with_property: None,
+        added_on: None,
     }
 }
 

@@ -866,6 +866,11 @@ pub struct UtilityItem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub archived_with_property: Option<PropertyArchive>,
+    /// The day the item was added, `YYYY-MM-DD`. A rent without a contract start is owed from its
+    /// first due date on or after this day. Absent on older items: no limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub added_on: Option<String>,
 }
 
 /// What a property's archive switched off with an item, so that its restore brings back only that.

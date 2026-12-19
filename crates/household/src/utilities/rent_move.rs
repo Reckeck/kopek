@@ -288,6 +288,7 @@ pub fn plan_rent_move(
             deposit_delta: preview.deposit_delta,
         }),
         archived_with_property: None,
+        added_on: None,
     };
     Ok(RentMovePlan {
         automation_id: old_housing.automation_id.cloned(),

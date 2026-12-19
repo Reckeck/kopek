@@ -13691,7 +13691,12 @@ move_credit?: MoveCredit,
  * Switched off because its property went to the archive (not by hand): the property's
  * restore switches back exactly these. Absent on older items and on live ones.
  */
-archived_with_property?: PropertyArchive, };
+archived_with_property?: PropertyArchive, 
+/**
+ * The day the item was added, `YYYY-MM-DD`. A rent without a contract start is owed from its
+ * first due date on or after this day. Absent on older items: no limit.
+ */
+added_on?: string, };
 
 type UtilityKind = { "metered": { unit: string, tariff: Amount, 
 /**
