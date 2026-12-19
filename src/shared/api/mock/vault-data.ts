@@ -13,7 +13,7 @@ import { mockProducts } from './products'
 /** Reassigned by commands: a holder, since an imported binding cannot be assigned. */
 export const mockStatus: { value: VaultStatus } = {
   value: {
-    path: '/tmp/mock/vault.wallet',
+    path: '/home/anna/Документы/Бюджет.wallet',
     exists: false,
     unlocked: false,
     info: null,
@@ -28,7 +28,7 @@ export const mockStatus: { value: VaultStatus } = {
 export const mockPassword: { value: string | null } = { value: 'secret' }
 
 export const mockInfo: VaultInfo = {
-  path: '/tmp/mock/vault.wallet',
+  path: '/home/anna/Документы/Бюджет.wallet',
   doc_version: 2,
   id: crypto.randomUUID(),
   created_at: new Date().toISOString(),

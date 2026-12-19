@@ -62,7 +62,7 @@ export const buttonVariants = cva(
         icon: CONTROL_SQUARE.default,
         /** A square icon button in a row with an `lg` button (one height per row, owner 29.11). */
         'icon-tall': CONTROL_SQUARE.lg,
-        'icon-sm': 'size-8 touch-hit-lg',
+        'icon-sm': 'size-8 touch-hit-lg pointer-coarse:size-10',
         /** The mockup's 44 px round top-bar button (Top bar · Search, Profile). */
         'icon-lg': 'size-11 rounded-full',
         /** A chip: compact pill with room for a count and a «×». */

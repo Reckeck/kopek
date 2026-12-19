@@ -170,3 +170,11 @@ test('the old report addresses are gone', async ({ app }) => {
   expect(names).not.toContain('money-reports')
   expect(names).not.toContain('money-regular')
 })
+
+test('«Итоги» at 1440 has no sideways scroll', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/money/review', { width: 1280 })
+  await app.page.viewport(1440, 900, false)
+  await app.waitFor(`return document.querySelector('[data-review-figure]') !== null`, 'the figures')
+  expect(await fitsWidth(app)).toBe(true)
+})

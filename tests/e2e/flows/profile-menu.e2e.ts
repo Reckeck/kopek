@@ -42,6 +42,7 @@ test('a desktop menu: the vault name and level, one row per place, every row lea
   await openMenu(app, 1280)
   const title = await app.text('[data-overlay="profile-menu"] h2')
   expect(title).not.toMatch(/\.wallet$/)
+  expect(title).toBe('Бюджет')
   await app.waitFor(
     `return /[0-9]/.test(document.querySelector('[data-overlay="profile-menu"] header p')?.textContent ?? '')`,
     'the protection level under the name',
