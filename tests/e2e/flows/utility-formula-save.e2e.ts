@@ -49,8 +49,13 @@ test('a metered item with a formula saves on a property in THB and shows in ฿'
   expect(saved?.currency).toBe('thb')
   expect(saved?.kind).toMatchObject({ metered: { tariff: '0', formula: '(показание - предыдущее) * 4.5 * 10' } })
   await app.waitFor(
-    `return document.querySelector('[data-property-utilities]')?.textContent.includes('฿')`,
-    'the property utilities in ฿',
+    `return document.querySelector('[data-property-utilities] [data-utility-item]')?.textContent.includes('Электричество')`,
+    'the item on the property',
+  )
+  await app.click('[data-property-utilities] [data-utility-item]')
+  await app.waitFor(
+    `return [...document.querySelectorAll('[role="dialog"]')].some((dialog) => dialog.textContent.includes('฿'))`,
+    'the month bill in ฿',
   )
 })
 
