@@ -111,3 +111,23 @@ impl Codec {
         }
     }
 }
+
+#[cfg(test)]
+mod frame_format {
+    use super::Codec;
+
+    const PAYLOAD_REPEATS: usize = 64;
+    const FRAME_FROM_THE_ZSTD_CLI: [u8; 26] = [
+        40, 181, 47, 253, 4, 88, 109, 0, 0, 48, 107, 111, 112, 101, 107, 32, 1, 0, 119, 81, 75, 17,
+        117, 242, 179, 79,
+    ];
+
+    #[test]
+    fn a_frame_written_by_another_zstd_build_still_decodes() {
+        let expected = "kopek ".repeat(PAYLOAD_REPEATS);
+        let decoded = Codec::Zstd
+            .decode(&FRAME_FROM_THE_ZSTD_CLI, expected.len())
+            .expect("a standard zstd frame decodes");
+        assert_eq!(decoded.as_slice(), expected.as_bytes());
+    }
+}
