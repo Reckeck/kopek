@@ -26,6 +26,21 @@ fn is_rent(item: &UtilityItem) -> bool {
     matches!(item.kind, UtilityKind::Housing { .. })
 }
 
+fn rent_start(
+    item: &UtilityItem,
+    paid: &BTreeMap<String, Amount>,
+    current: &str,
+) -> Option<String> {
+    let UtilityKind::Housing { contract_from, .. } = &item.kind else {
+        return None;
+    };
+    if let Some(from) = contract_from.as_deref().and_then(|raw| raw.get(..7)) {
+        return Some(from.to_string());
+    }
+    let first_paid = paid.keys().next().map(String::as_str).unwrap_or(current);
+    Some(first_paid.min(current).to_string())
+}
+
 fn is_metered(item: &UtilityItem) -> bool {
     matches!(item.kind, UtilityKind::Metered { .. })
 }
@@ -163,12 +178,14 @@ pub fn utility_bill(
         .filter(|item| item.property_id == property_id && super::item_is_live(doc, item))
         .cloned()
         .collect();
+    let current = calendar::month_key(cal.date_of(now));
     let mut lines = Vec::with_capacity(items.len());
     for item in items {
-        let paid = paid_by_month(books, &item, &cal)
-            .get(&period)
-            .copied()
-            .unwrap_or(Amount::ZERO);
+        let paid_months = paid_by_month(books, &item, &cal);
+        if rent_start(&item, &paid_months, &current).is_some_and(|start| period < start) {
+            continue;
+        }
+        let paid = paid_months.get(&period).copied().unwrap_or(Amount::ZERO);
         let mut line = UtilityBillLine {
             item: item.clone(),
             previous_reading: None,
@@ -184,7 +201,6 @@ pub fn utility_bill(
         };
         let mut unread = false;
         if let UtilityKind::Metered { .. } = item.kind {
-            let paid_months = paid_by_month(books, &item, &cal);
             let billable = billable_month(books.doc(), &item.id, &period, &paid_months);
             line.zones = zone_lines(books.doc(), &item, &period, billable.as_ref());
             match billable {

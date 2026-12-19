@@ -7,7 +7,7 @@ import { mockRefuseOnInArchive } from '../property-cascade'
 import { fail, iso, now, readings, remove, replace, utilities, uuid } from './state'
 import type { PlanningMockContext } from './state'
 import { backdateUtility, undoUtilityBackdate } from './utility-backdate'
-import { billTotals, monthPeriod, payeeOf, paymentsOf, utilityTrend } from './utility-calc'
+import { billTotals, monthPeriod, payeeOf, paymentsOf, rentOwedIn, utilityTrend } from './utility-calc'
 import { utilityFormulaAudit } from './utility-formula-audit'
 import { meterBill, previewFormula } from './utility-formula'
 import { firstPaymentOf, planRentMove } from './utility-move'
@@ -114,7 +114,7 @@ export function planUtilities(
       const property = ctx.stores.find((store) => store.id === propertyId)
       const payDay = property?.property?.utilities_pay_day ?? null
       const lines: UtilityBillLine[] = utilities
-        .filter((item) => item.active && item.property_id === propertyId)
+        .filter((item) => item.active && item.property_id === propertyId && rentOwedIn(item, period))
         .map((item) => {
           const zones = 'metered' in item.kind ? item.kind.metered.zones : []
           const parts = (zones.length ? zones : [null]).map((zone) => monthReadings(item.id, period, zone))
@@ -166,7 +166,8 @@ export function planUtilities(
                 : null,
           }
         })
-      const day = String(Math.min(payDay ?? now().getDate(), 28)).padStart(2, '0')
+      const lastDay = new Date(Number(period.slice(0, 4)), Number(period.slice(5, 7)), 0).getDate()
+      const day = String(Math.min(payDay ?? now().getDate(), lastDay)).padStart(2, '0')
       return {
         property_id: propertyId,
         period,

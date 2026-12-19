@@ -6,7 +6,9 @@ import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { keepPreviousFor } from '@/shared/lib/query'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
-import { billDueDate } from '@/shared/lib/utility-period'
+import { localDate } from '@/shared/lib/planning'
+
+import { billDue } from '../lib/bill-due'
 
 /**
  * The property whose bills are shown: the one asked for (`?property=`), else the
@@ -59,7 +61,14 @@ export function useUtilityOverview(asked?: MaybeRefOrGetter<string | undefined>)
     enabled: computed(() => Boolean(propertyId.value)),
     placeholderData: keepPreviousFor(propertyId),
   })
-  const due = computed(() => billDueDate(period.value, bill.data.value?.pay_day ?? null))
+  const due = computed(() =>
+    bill.data.value ? billDue(bill.data.value, localDate(new Date())) : { date: null, overdue: false },
+  )
+  const hasMeters = computed(() =>
+    (items.data.value ?? []).some(
+      (item) => item.active && item.property_id === propertyId.value && 'metered' in item.kind,
+    ),
+  )
   /** Nothing of the bill is left to pay: every line already has its payment. */
   const paid = computed(() => {
     const lines = bill.data.value?.lines ?? []
@@ -78,6 +87,7 @@ export function useUtilityOverview(asked?: MaybeRefOrGetter<string | undefined>)
     currency,
     pending,
     items,
+    hasMeters,
   }
 }
 

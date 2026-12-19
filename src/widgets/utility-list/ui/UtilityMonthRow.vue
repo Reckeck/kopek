@@ -17,11 +17,11 @@ import { useUtilityDraft } from '../model/use-utility-draft'
 
 /**
  * One bill item of the home for the picked month: its name and what became of it — «✓ оплачено …» with the operation,
- * «к оплате» or «нет показаний» with «Внести». A tap opens the month sheet on that month (the bill's one «Оплатить» is
+ * «к оплате» («просрочено» after the bill's day) or «нет показаний» with «Внести». A tap opens the month sheet on that month (the bill's one «Оплатить» is
  * under the rows); the item itself opens from the menu. A right click (a long press on touch) keeps «Открыть»,
  * «Записать расход» and «За прошлые месяцы…».
  */
-const props = defineProps<{ row: MonthItemRow; period: string; account: string; due: string | null }>()
+const props = defineProps<{ row: MonthItemRow; period: string; account: string; due: string | null; overdue: boolean }>()
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -49,13 +49,15 @@ const actions = () => [
 
 <template>
   <RowMenu :actions="actions" :sheet="{ title: item.name }">
-    <li class="flex min-h-16 min-w-0 items-center gap-3 py-2" data-utility-row :data-state="status.kind">
+    <li class="flex min-h-16 min-w-0 items-center gap-3 py-2" data-utility-row :data-state="status.kind" :data-overdue="props.overdue ? '' : undefined">
       <div class="grid min-w-0 flex-1 gap-0.5">
-        <RouterLink :to="monthLink" :class="[TEXT_LINK, 'truncate text-base font-medium']" data-utility-item>{{ item.name }}</RouterLink>
+        <RouterLink :to="monthLink" :class="[TEXT_LINK, 'touch-hit-lg min-w-0 text-base font-medium']" data-utility-item>
+          <span class="block truncate">{{ item.name }}</span>
+        </RouterLink>
         <MonthPaidLine v-if="status.kind === 'paid'" :tx="status.tx" :account="props.account" :amount="status.amount" :currency="item.currency" />
         <p v-else class="min-h-5 text-sm tabular-nums text-muted-foreground" data-utility-status>
           <template v-if="status.kind === 'due'">
-            <span class="text-warning">{{ t('utilityStatus.due') }}</span>
+            <span :class="props.overdue ? 'text-destructive' : 'text-warning'">{{ t(props.overdue ? 'utilityStatus.overdue' : 'utilityStatus.due') }}</span>
             <Money :amount="status.amount" :currency="item.currency" :decimals="0" />
             <template v-if="props.due"> · {{ t('utilityStatus.until', { date: formatDayMonth(`${props.due}T12:00`) }) }}</template>
           </template>

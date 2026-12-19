@@ -1,7 +1,7 @@
 /** Metered bills: trends, payments and the demo flat. */
 
 import { money } from './budget-calc'
-import { mockContext, readings, utilities, uuid } from './state'
+import { iso, mockContext, now, readings, utilities, uuid } from './state'
 import { mockStore } from '../tree'
 import { monthReadings } from './utility-split'
 import { meterBill } from './utility-formula'
@@ -260,4 +260,12 @@ export function paymentsOf(item: UtilityItem): Map<string, Transaction[]> {
     out.set(period, [...(out.get(period) ?? []), tx])
   }
   return out
+}
+
+export function rentOwedIn(item: UtilityItem, period: string): boolean {
+  if (!('housing' in item.kind)) return true
+  const current = iso(now()).slice(0, 7)
+  const firstPaid = [...paymentsOf(item).keys()].sort()[0] ?? current
+  const start = item.kind.housing.contract_from?.slice(0, 7) ?? [firstPaid, current].sort()[0]
+  return period >= start
 }

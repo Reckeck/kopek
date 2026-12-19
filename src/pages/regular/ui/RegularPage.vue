@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 import { ReminderList } from '@/widgets/reminder-list'
+import { useUtilityProperty } from '@/widgets/utility-list'
 import { ReminderDialog } from '@/features/reminder-edit'
 import { useAreas } from '@/shared/lib/areas'
 import { PageColumn } from '@/shared/ui/page-container'
@@ -13,7 +14,8 @@ import UtilitiesPage from './utilities/UtilitiesPage.vue'
 
 /**
  * «Счета и напоминания» (budget-v2 D12; route `money-bills`): the utilities and the reminders as two parts of one page,
- * no tabs. Payments are edited on «Месяц» (D11), so nothing here edits one. A link with `?view=` of a part scrolls it
+ * no tabs. Payments are edited on «Месяц» (D11), so nothing here edits one. A home's «Оплатить ЖКХ» and rent reminders are
+ * left out of the list while its bill card is shown above. A link with `?view=` of a part scrolls it
  * into view; `?new=reminder` opens a new reminder.
  */
 const { t } = useI18n()
@@ -21,6 +23,16 @@ const route = useRoute()
 const router = useRouter()
 const areas = useAreas()
 const utilitiesShown = computed(() => areas.shown('money-bills', { view: 'utilities' }))
+const homes = useUtilityProperty()
+const covered = computed<ReminderSource[]>(() => {
+  if (!utilitiesShown.value) return []
+  const ids = new Set(homes.properties.value.map((store) => store.id))
+  const rents = (homes.items.data.value ?? []).filter((item) => item.active && ids.has(item.property_id) && 'housing' in item.kind)
+  return [
+    ...[...ids].map((id) => ({ kind: 'utilities' as const, id })),
+    ...rents.map((item) => ({ kind: 'rent' as const, id: item.id })),
+  ]
+})
 const reminderOpen = ref(false)
 const parts = ref<Record<string, HTMLElement | null>>({})
 watch(
@@ -59,7 +71,7 @@ onMounted(async () => {
       data-tour="bills-reminders"
     >
       <h2 class="min-w-0 truncate text-lg font-semibold">{{ t('billsPage.reminders') }}</h2>
-      <ReminderList />
+      <ReminderList :covered="covered" />
     </section>
     <ReminderDialog v-model:open="reminderOpen" />
   </PageColumn>

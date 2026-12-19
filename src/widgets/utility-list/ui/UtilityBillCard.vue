@@ -16,7 +16,8 @@ import { CARD_HEAD_LINK } from '@/shared/ui/card'
 
 /**
  * The month's bill (boards 482279, 1029216, 483684): «ЖКХ · Квартира», what it comes to («≈» while a meter is
- * unread), the month it is for and the day it is due; «Показания» and «Оплатить» open the utilities page's sheets.
+ * unread), the month it is for and the day it is due (red once overdue); «Показания» (only with a meter) and «Оплатить»
+ * open the utilities page's sheets.
  * Renders nothing when the property has no active bill items. `inPlace`: the sheets open over the page the card is on
  * (a home's page, Q74), not on «Коммунальные»; `openProperty` adds «Открыть объект ›» to the head (the overview of
  * every property on «Коммунальные»).
@@ -27,11 +28,14 @@ const { t } = useI18n()
 const view = useUtilityOverview(() => props.propertyId)
 
 const month = computed(() => formatMonthKey(view.period.value, { month: 'long' }).toLowerCase())
-const note = computed(() => {
-  const head = t('utilitiesScreen.bill.for', { month: month.value })
-  if (view.paid.value) return `${head} · ${t('utilitiesScreen.bill.paid')}`
-  return view.due.value ? `${head} · ${t('utilitiesScreen.bill.due', { date: formatDayMonth(`${view.due.value}T12:00`) })}` : head
+const head = computed(() => t('utilitiesScreen.bill.for', { month: month.value }))
+const dueNote = computed(() => {
+  if (view.paid.value) return t('utilitiesScreen.bill.paid')
+  const { date, overdue } = view.due.value
+  if (!date) return ''
+  return t(overdue ? 'utilitiesScreen.bill.overdue' : 'utilitiesScreen.bill.due', { date: formatDayMonth(`${date}T12:00`) })
 })
+const late = computed(() => view.due.value.overdue && !view.paid.value)
 const total = computed(() => view.bill.data.value?.total ?? null)
 </script>
 
@@ -58,13 +62,17 @@ const total = computed(() => view.bill.data.value?.total ?? null)
           <Money :amount="total" :currency="view.currency.value" :decimals="0" />
         </template>
       </p>
-      <p class="truncate text-sm text-muted-foreground">{{ note }}</p>
+      <p class="truncate text-sm text-muted-foreground" data-utility-bill-note>
+        {{ head }}<template v-if="dueNote">
+          · <span :class="{ 'text-destructive': late }" :data-overdue="late ? '' : undefined" data-utility-bill-due>{{ dueNote }}</span>
+        </template>
+      </p>
     </div>
     <ButtonRow>
-      <Button as-child :variant="view.paid.value ? 'default' : 'outline'">
+      <Button v-if="view.hasMeters.value" as-child :variant="view.paid.value ? 'default' : 'outline'">
         <RouterLink :to="link({ meter: '1' })" data-utility-readings>{{ t('utilitiesScreen.bill.readings') }}</RouterLink>
       </Button>
-      <Button as-child :variant="view.paid.value ? 'outline' : 'default'">
+      <Button as-child :variant="view.paid.value && view.hasMeters.value ? 'outline' : 'default'">
         <RouterLink :to="link({ bill: '1' })" data-utility-pay>{{ t('utilitiesScreen.bill.pay') }}</RouterLink>
       </Button>
     </ButtonRow>
