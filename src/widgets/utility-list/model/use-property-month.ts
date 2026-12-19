@@ -3,8 +3,9 @@ import { computed, ref } from 'vue'
 import { useDefaultBillMonth, useItemTrends, useMonthBills } from '@/features/utility-month'
 import { useStoreTree } from '@/shared/api/queries'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
-import { billDueDate } from '@/shared/lib/utility-period'
+import { localDate } from '@/shared/lib/planning'
 
+import { isOverdue, lineDueDate } from '../lib/bill-due'
 import { type MonthItemRow, monthTotals, rowStatusOf } from '../lib/month-rows'
 
 /**
@@ -32,12 +33,15 @@ export function usePropertyMonth(propertyId: () => string) {
   )
   const totals = computed(() => monthTotals(rows.value))
   const currency = computed(() => bill.value?.lines[0]?.item.currency ?? '')
-  const due = computed(() => billDueDate(picked.value, bill.value?.pay_day ?? null))
+  const today = localDate(new Date())
+  const dueOf = (line: UtilityBillLine) => (bill.value ? lineDueDate(line, bill.value) : null)
+  const overdueOf = (row: MonthItemRow) => row.status.kind !== 'paid' && isOverdue(dueOf(row.line), today)
+  const hasMeters = computed(() => (bill.value?.lines ?? []).some((line) => 'metered' in line.item.kind))
 
   const tree = useStoreTree()
   const nodes = computed(() => flattenStoreTree(tree.data.value ?? []))
   const accountOf = (tx: Transaction | null) =>
     tx && 'payment' in tx ? (nodes.value.find((node) => node.store.id === tx.payment.store_id)?.store.name ?? '') : ''
 
-  return { billMonth, picked, statuses, bill, rows, totals, currency, due, accountOf }
+  return { billMonth, picked, statuses, bill, rows, totals, currency, dueOf, overdueOf, hasMeters, accountOf }
 }

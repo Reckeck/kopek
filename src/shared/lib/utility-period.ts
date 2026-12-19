@@ -27,19 +27,6 @@ export function shiftPeriod(period: string, offset: number): string {
 }
 
 /**
- * The day the bill of `period` is due: the property's pay day of the month after
- * it, kept inside a short month (the 31st of a 30-day month is its 30th).
- * `null` when the property names no pay day.
- */
-export function billDueDate(period: string, payDay: number | null): string | null {
-  if (!payDay) return null
-  const next = shiftPeriod(period, 1)
-  const [year, month] = next.split('-').map(Number)
-  const last = new Date(year, month, 0).getDate()
-  return `${next}-${String(Math.min(payDay, last)).padStart(2, '0')}`
-}
-
-/**
  * The month a changed price holds from by default (Q93): the next bill not booked yet — the month after the last one
  * with a payment, else the bill on screen now.
  */

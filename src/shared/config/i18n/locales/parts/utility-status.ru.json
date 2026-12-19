@@ -1,6 +1,5 @@
 {
   "utilityStatus.title": "ЖКХ и аренда · {month}",
-  "utilityStatus.open": "Открыть",
   "utilityStatus.paidTotal": "Оплачено",
   "utilityStatus.toPayTotal": "к оплате",
   "utilityStatus.due": "к оплате ",

@@ -18,8 +18,10 @@ import ReminderRow from './ReminderRow.vue'
 /**
  * «Напоминания» (boards 1030089 desktop, 483179 phone): «Сегодня и скоро» — what is late, due today
  * and later — then the switches of «Сами из данных». A row opens its reminder (done and delete are
- * there); what is done waits in its own card under them (the board has no done state).
+ * there); what is done waits in its own card under them (the board has no done state). `covered`: the sources another
+ * block of the page already shows (a home's bill card on «Счета»), left out so nothing is listed twice.
  */
+const props = defineProps<{ covered?: ReminderSource[] }>()
 const { t } = useI18n()
 const queryClient = useQueryClient()
 const reminders = useQuery({
@@ -27,7 +29,9 @@ const reminders = useQuery({
   queryFn: () => call<Reminder[]>('list_reminders'),
   placeholderData: keepPreviousData,
 })
-const groups = computed(() => groupReminders(reminders.data.value ?? []))
+const isCovered = (reminder: Reminder) =>
+  (props.covered ?? []).some((source) => source.kind === reminder.source?.kind && source.id === reminder.source.id)
+const groups = computed(() => groupReminders((reminders.data.value ?? []).filter((reminder) => !isCovered(reminder))))
 const active = computed(() => groups.value.filter((group) => group.key !== 'done'))
 const done = computed(() => groups.value.find((group) => group.key === 'done'))
 const refresh = () => {

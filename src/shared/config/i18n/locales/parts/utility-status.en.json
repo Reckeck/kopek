@@ -1,6 +1,5 @@
 {
   "utilityStatus.title": "Utilities and rent · {month}",
-  "utilityStatus.open": "Open",
   "utilityStatus.paidTotal": "Paid",
   "utilityStatus.toPayTotal": "to pay",
   "utilityStatus.due": "to pay ",

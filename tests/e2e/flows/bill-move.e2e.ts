@@ -65,7 +65,7 @@ test('a rented home takes its company and rent once; a move inside the month is 
   await app.waitFor(`return document.querySelector('[data-rent-move-credit-value]') === null`, 'the move dialog closed')
 
   // The month sheet: a move turns every meter into «было → при выезде», «при въезде → сейчас».
-  const { meterId } = await app.page.eval<{ meterId: string }>(`${CALL}
+  const { meterId, previous } = await app.page.eval<{ meterId: string; previous: string }>(`${CALL}
     const { previousPeriodOf, shiftPeriod } = await import('/src/shared/lib/utility-period.ts')
     const { queryClient } = await import('/src/app/providers/query/index.ts')
     const wallet = (await call('list_stores')).find((row) => row.kind !== 'property' && !row.archived && !row.parent_id)
@@ -75,11 +75,12 @@ test('a rented home takes its company and rent once; a move inside the month is 
     } })
     await call('add_meter_reading', { input: { item_id: meter.id, value: '100', period: shiftPeriod(previousPeriodOf(new Date()), -1) } })
     await queryClient.invalidateQueries()
-    return { meterId: meter.id }`)
+    return { meterId: meter.id, previous: previousPeriodOf(new Date()) }`)
 
-  await app.at(`/stores/${storeId}?bill=1`, { width: 1280 })
+  // A rent added today owes nothing for the month before it (walk 19.12, B8): that month bills the meter alone.
+  await app.at(`/stores/${storeId}?bill=${previous}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('${SHEET} [data-month-row="${meterId}"]') !== null`, 'the meter row')
-  expect(await app.exists(`${SHEET} [data-month-row="${rent.id}"]`)).toBe(true)
+  expect(await app.exists(`${SHEET} [data-month-row="${rent.id}"]`)).toBe(false)
   await app.click(`${SHEET} [data-month-move-on] [role="switch"]`)
   await app.waitFor(
     `return document.querySelector('${SHEET} [data-month-move-readings]') !== null`,

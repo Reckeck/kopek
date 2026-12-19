@@ -483,7 +483,7 @@ fn the_rent_is_a_line_of_the_bill_but_not_of_its_average() {
                 deposit: None,
                 due_day: 5,
                 automation_id: None,
-                contract_from: None,
+                contract_from: Some("2026-01-01".into()),
                 contract_to: None,
                 remind_days: 30,
                 contact_id: None,
@@ -1598,4 +1598,70 @@ fn a_bill_is_due_on_the_given_day() {
     let now = crate::time::unix_secs("2026-03-17T08:00:00Z").unwrap();
     let bill = utility_bill(&vault.books(), &item.property_id, "2026-03", "UTC", now).unwrap();
     assert!(bill.due_at.starts_with("2026-03-17"), "{}", bill.due_at);
+}
+
+#[test]
+fn a_rent_without_a_contract_owes_nothing_before_it_was_added_or_first_paid() {
+    let (_dir, mut vault) = empty_vault();
+    let (flat, _meter, _internet, card) = flat_with_bills(&mut vault);
+    let rent = crate::usecases::household::utilities::create_utility_item(
+        &mut vault,
+        UtilityDraft {
+            name: "Rent".into(),
+            active: true,
+            kind: UtilityKind::Housing {
+                amount: amount("45000"),
+                deposit: None,
+                due_day: 5,
+                automation_id: None,
+                contract_from: None,
+                contract_to: None,
+                remind_days: 30,
+                contact_id: None,
+                deposit_settled: false,
+            },
+            currency: "rub".into(),
+            property_id: flat.clone(),
+            store_id: Some(card.clone()),
+            category: "rent_mortgage".into(),
+        },
+    )
+    .unwrap();
+    let now = now_secs();
+    let today = crate::calendar::Calendar::new("UTC").date_of(now);
+    let current = crate::calendar::month_key(today);
+    let before = crate::calendar::month_key(
+        crate::calendar::first_of_month(today) - chrono::Duration::days(1),
+    );
+    let has_rent = |vault: &Session, period: &str| {
+        utility_bill(&vault.books(), &flat, period, "UTC", now)
+            .unwrap()
+            .lines
+            .iter()
+            .any(|line| line.item.id == rent.id)
+    };
+    assert!(has_rent(&vault, &current));
+    assert!(!has_rent(&vault, &before));
+    crate::usecases::household::utilities::pay_utility_bill(
+        &mut vault,
+        PayUtilityBillInput {
+            property_id: flat.clone(),
+            period: "2026-03".into(),
+            store_id: card,
+            timestamp: Some("2026-03-05T12:00:00Z".into()),
+            lines: vec![PayUtilityLine {
+                item_id: rent.id.clone(),
+                amount: amount("45000"),
+                reading: None,
+                reading_day: None,
+                zone_readings: Vec::new(),
+                move_split: None,
+                formula: None,
+            }],
+        },
+        "UTC",
+    )
+    .unwrap();
+    assert!(has_rent(&vault, "2026-04"));
+    assert!(!has_rent(&vault, "2026-02"));
 }
