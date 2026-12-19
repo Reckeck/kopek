@@ -390,7 +390,11 @@ fn a_bill_payment_gets_the_property_company() {
 fn the_month_bill_lists_the_rent_with_the_other_items() {
     let (_dir, mut vault) = empty_vault();
     let flat = flat(&mut vault);
-    let rent = utility(&mut vault, &flat.id, "Rent", rent_kind(None));
+    let mut kind = rent_kind(None);
+    if let UtilityKind::Housing { contract_from, .. } = &mut kind {
+        *contract_from = Some("2026-01-01".into());
+    }
+    let rent = utility(&mut vault, &flat.id, "Rent", kind);
     utility(
         &mut vault,
         &flat.id,

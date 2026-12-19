@@ -90,7 +90,12 @@ fn stamp_automation_company(doc: &mut VaultDoc, item: &UtilityItem) {
 }
 
 pub fn create_utility_item(vault: &mut Session, draft: UtilityDraft) -> Result<UtilityItem> {
-    let item = plan_create_utility(&vault.doc, draft, &automation_known(vault))?;
+    let mut item = plan_create_utility(&vault.doc, draft, &automation_known(vault))?;
+    item.added_on = Some(
+        calendar::Calendar::new("UTC")
+            .date_of(calendar::now_secs())
+            .to_string(),
+    );
     vault.transact(|tx| {
         tx.collection::<UtilityItem>().insert(item.clone())?;
         stamp_automation_company(tx.doc_mut(), &item);

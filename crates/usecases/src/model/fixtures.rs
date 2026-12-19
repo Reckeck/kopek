@@ -510,6 +510,7 @@ pub fn full_doc() -> VaultDoc {
             credit_formula: None,
             move_credit: None,
             archived_with_property: None,
+            added_on: None,
         })
         .collect();
     doc.meter_readings = vec![MeterReading {

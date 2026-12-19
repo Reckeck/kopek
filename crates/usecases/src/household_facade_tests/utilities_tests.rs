@@ -1356,6 +1356,7 @@ fn the_items_are_listed_by_name_on_a_bare_document() {
             credit_formula: None,
             move_credit: None,
             archived_with_property: None,
+            added_on: None,
         });
     }
     let names: Vec<String> = utility_items(&doc)
@@ -1612,7 +1613,7 @@ fn a_rent_without_a_contract_owes_nothing_before_it_was_added_or_first_paid() {
             kind: UtilityKind::Housing {
                 amount: amount("45000"),
                 deposit: None,
-                due_day: 5,
+                due_day: 31,
                 automation_id: None,
                 contract_from: None,
                 contract_to: None,
@@ -1664,4 +1665,68 @@ fn a_rent_without_a_contract_owes_nothing_before_it_was_added_or_first_paid() {
     .unwrap();
     assert!(has_rent(&vault, "2026-04"));
     assert!(!has_rent(&vault, "2026-02"));
+}
+
+fn rent_added_on(day: &str, due_day: u8) -> (tempfile::TempDir, Session, String, String) {
+    let (dir, mut vault) = empty_vault();
+    let (flat, _meter, _internet, card) = flat_with_bills(&mut vault);
+    let rent = crate::usecases::household::utilities::create_utility_item(
+        &mut vault,
+        UtilityDraft {
+            name: "Rent".into(),
+            active: true,
+            kind: UtilityKind::Housing {
+                amount: amount("45000"),
+                deposit: None,
+                due_day,
+                automation_id: None,
+                contract_from: None,
+                contract_to: None,
+                remind_days: 30,
+                contact_id: None,
+                deposit_settled: false,
+            },
+            currency: "rub".into(),
+            property_id: flat.clone(),
+            store_id: Some(card),
+            category: "rent_mortgage".into(),
+        },
+    )
+    .unwrap();
+    vault
+        .doc
+        .utility_items
+        .iter_mut()
+        .find(|item| item.id == rent.id)
+        .unwrap()
+        .added_on = Some(day.into());
+    (dir, vault, flat, rent.id)
+}
+
+fn owes_rent(vault: &Session, flat: &str, rent: &str, period: &str) -> bool {
+    utility_bill(&vault.books(), flat, period, "UTC", now_secs())
+        .unwrap()
+        .lines
+        .iter()
+        .any(|line| line.item.id == rent)
+}
+
+#[test]
+fn a_rent_added_after_its_pay_day_is_owed_from_the_next_month() {
+    let (_dir, vault, flat, rent) = rent_added_on("2026-12-19", 5);
+    assert!(!owes_rent(&vault, &flat, &rent, "2026-12"));
+    assert!(owes_rent(&vault, &flat, &rent, "2027-01"));
+}
+
+#[test]
+fn a_rent_added_before_its_pay_day_is_owed_this_month() {
+    let (_dir, vault, flat, rent) = rent_added_on("2026-12-03", 5);
+    assert!(owes_rent(&vault, &flat, &rent, "2026-12"));
+    assert!(!owes_rent(&vault, &flat, &rent, "2026-11"));
+}
+
+#[test]
+fn a_rent_added_on_its_pay_day_is_owed_this_month() {
+    let (_dir, vault, flat, rent) = rent_added_on("2026-12-05", 5);
+    assert!(owes_rent(&vault, &flat, &rent, "2026-12"));
 }

@@ -235,6 +235,7 @@ fn item_of(id: String, mut draft: UtilityDraft) -> UtilityItem {
         credit_formula: None,
         move_credit: None,
         archived_with_property: None,
+        added_on: None,
     }
 }
 
@@ -274,6 +275,7 @@ pub fn plan_update_utility_from(
     item.rates = next_rates(stored, &item.kind, from);
     item.credit_formula.clone_from(&stored.credit_formula);
     item.move_credit.clone_from(&stored.move_credit);
+    item.added_on.clone_from(&stored.added_on);
     // Kept off, it stays in the property's archive; switched on (only for a live home, see
     // `check_utility`) it no longer is.
     if !item.active {

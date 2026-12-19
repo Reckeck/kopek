@@ -5,7 +5,7 @@ import { mockImportSettings, mockTerminal } from './catalog'
 import { resolve } from './core'
 import type { MockCommands } from './core'
 import { mockPush, mockStores, priceOf } from './demo'
-import { utilities } from './planning/state'
+import { iso, now, utilities } from './planning/state'
 import { mockArchivePropertyItems, mockForgetPropertyItems } from './property-cascade'
 import { mockOpeningInput } from './opening-balance'
 import { mockRecordPurchase } from './property-purchase'
@@ -116,7 +116,12 @@ export const storeTreeCommands: MockCommands = {
     if (!(terms.due_day >= 1 && terms.due_day <= 31))
       return Promise.reject({ code: 'INVALID_INPUT', message: 'the due day is 1–31' })
     const store = (await storeTreeCommands.create_store({ cmd: 'create_store', args: {}, body: input.store })) as Store
-    const rent: UtilityItem = { id: crypto.randomUUID(), ...input.rent, property_id: store.id }
+    const rent: UtilityItem = {
+      id: crypto.randomUUID(),
+      ...input.rent,
+      property_id: store.id,
+      added_on: iso(now()).slice(0, 10),
+    }
     utilities.push(rent)
     return resolve({ store, rent } satisfies RentedHome)
   },

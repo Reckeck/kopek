@@ -42,7 +42,7 @@ test('a rented flat has no purchase fields, its card reads «Аренда», Cap
   )
   await app.type('#new-property-rent', '45000')
   await app.click('#new-property-rent-day')
-  await app.click('[data-day-grid] [data-day="5"]')
+  await app.click('[data-day-grid] [data-day="31"]')
   // W2: «Залог уже внесён» appears under a typed deposit; a contract that began before today switches it on.
   expect(await app.exists('[data-rent-deposit-settled]')).toBe(false)
   await app.type('#new-property-deposit', '90000')
@@ -63,12 +63,14 @@ test('a rented flat has no purchase fields, its card reads «Аренда», Cap
   )
   expect(store.property?.rented).toBe(true)
   expect(store.property?.purchase_price ?? null).toBeNull()
-  expect(store.property?.utilities_pay_day).toBe(5)
+  expect(store.property?.utilities_pay_day).toBe(31)
   expect(await capital(app)).toBeCloseTo(before, 2)
   const rent = await app.page.eval<UtilityItem>(
     `${IPC} return (await call('list_utility_items')).find((row) => row.property_id === ${JSON.stringify(store.id)})`,
   )
-  expect(rent.kind).toMatchObject({ housing: { amount: '45000', due_day: 5, deposit: '90000', deposit_settled: true } })
+  expect(rent.kind).toMatchObject({
+    housing: { amount: '45000', due_day: 31, deposit: '90000', deposit_settled: true },
+  })
   expect(rent.currency).toBe(store.property?.currency)
 
   await app.at(`/stores/${store.id}`, { width: 1280 })
@@ -135,7 +137,7 @@ test('the first rent payment carries the deposit, then the deposit reads as paid
   await app.click('[data-property-rented] [role="switch"]')
   await app.type('#new-property-rent', '30000')
   await app.click('#new-property-rent-day')
-  await app.click('[data-day-grid] [data-day="5"]')
+  await app.click('[data-day-grid] [data-day="31"]')
   await app.type('#new-property-deposit', '30000')
   await app.waitFor(`return document.querySelector('[data-rent-deposit-settled]') !== null`, 'the settled switch')
   await app.click('[data-new-account-save]')
