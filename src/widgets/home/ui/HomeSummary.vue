@@ -12,6 +12,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 
 import { belowFloor } from '../lib/forecast'
 import { HERO_TONE_CLASS, heroState } from '../lib/hero-tone'
+import { monthPerDay } from '../lib/month-per-day'
 import type { HomeData } from '../model/use-home'
 import HomeTile from './HomeTile.vue'
 
@@ -32,6 +33,7 @@ const burn = computed(() =>
 const state = computed(() => (daily.value ? heroState(daily.value, burn.value, props.home.today) : null))
 /** On pace the tile is a card like the others; only a tight or short day tints it, because the colour then says something. */
 const todayTint = computed(() => (state.value && state.value.tone !== 'pace' ? HERO_TONE_CLASS[state.value.tone].card : ''))
+const perDay = computed(() => monthPerDay(props.home.monthFlow.data.value, props.home.month))
 const capital = computed(() => props.home.capital.value)
 const change = computed(() => {
   const value = capital.value
@@ -42,7 +44,8 @@ const currency = computed(() => props.home.summary.data.value?.currency)
 const next = computed(() => props.home.nextPayment.value)
 /** The next payment leads to its item (a regular payment, a reminder, a loan's account), as its row of «Ближайшие 7 дней». */
 const nextTo = computed(() => {
-  const location = next.value ? upcomingLocation(next.value, route.query) : null
+  if (next.value?.to) return next.value.to
+  const location = next.value?.item ? upcomingLocation(next.value.item, route.query) : null
   const named = location && typeof location === 'object' && 'name' in location ? location : null
   return named && !areas.shown(named.name, named.query as LocationQuery | undefined) ? null : location
 })
@@ -68,11 +71,10 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
         <i18n-t v-if="daily && state?.tone === 'short'" keypath="homeScreen.hero.shortPill" tag="p" class="truncate text-sm font-medium text-destructive">
           <template #amount><Money :amount="state.shortfall" :currency="daily.currency" :decimals="0" /></template>
         </i18n-t>
-        <p v-else-if="daily" class="truncate text-sm font-medium text-muted-foreground">
-          {{ t('homeScreen.summary.pace') }} ·
-          <Money :amount="daily.per_day" :currency="daily.currency" :decimals="0" />
-          {{ t('homeScreen.summary.perDay') }}
-        </p>
+        <i18n-t v-else-if="perDay" keypath="homeScreen.summary.untilPerDay" tag="p" class="truncate text-sm font-medium text-muted-foreground" data-home-per-day>
+          <template #date>{{ perDay.until }}</template>
+          <template #amount><Money :amount="perDay.amount" :currency="perDay.currency" :decimals="0" /></template>
+        </i18n-t>
       </div>
     </HomeTile>
     <HomeTile :to="{ name: 'money-wealth' }" class="p-5" data-home-tile="capital">
@@ -92,11 +94,12 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('homeScreen.summary.next') }}</p>
         <p class="figure">
-          <template v-if="next">≈ <Money :amount="Math.abs(Number(next.amount))" :currency="next.asset?.symbol" :decimals="0" /></template>
+          <template v-if="next && next.amount !== null">≈ <Money :amount="next.amount" :currency="next.currency ?? undefined" :decimals="0" /></template>
+          <template v-else-if="next">—</template>
           <template v-else>{{ t('homeScreen.summary.none') }}</template>
         </p>
-        <p class="truncate text-sm font-medium text-muted-foreground">
-          <template v-if="next">{{ next.title }} · {{ t('homeScreen.summary.until', { date: formatDayMonth(next.date) }) }}</template>
+        <p class="truncate text-sm font-medium" :class="next?.overdue ? 'text-destructive' : 'text-muted-foreground'" data-home-next-line>
+          <template v-if="next">{{ next.title }} · {{ t(next.overdue ? 'homeScreen.summary.overdue' : 'homeScreen.summary.until', { date: formatDayMonth(next.date) }) }}</template>
           <template v-else>{{ t('homeScreen.summary.noPayments') }}</template>
         </p>
       </div>

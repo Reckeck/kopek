@@ -12,6 +12,7 @@ import { Card } from '@/shared/ui/card'
 import { Interactive } from '@/shared/ui/interactive'
 
 import { HERO_TONE_CLASS, heroState } from '../lib/hero-tone'
+import { monthPerDay } from '../lib/month-per-day'
 import type { HomeData } from '../model/use-home'
 import { useHomeAreas } from '../model/use-home-areas'
 import HomePaceChart from './HomePaceChart.vue'
@@ -28,7 +29,7 @@ const areas = useHomeAreas()
 /** The figure leads to the month: its headline is the same pool. */
 const figureTo = { name: 'money' }
 const daily = computed(() => props.home.daily.data.value)
-const carry = computed(() => Number(daily.value?.carry ?? 0))
+const perDay = computed(() => monthPerDay(props.home.monthFlow.data.value, props.home.month))
 const month = computed(() => props.home.calendar.data.value)
 const burn = computed(() => (month.value?.days ?? []).map((day) => ({ date: day.date, left: Number(day.left ?? 0) })))
 const monthEnd = computed(() => month.value?.days.at(-1)?.date ?? null)
@@ -70,15 +71,11 @@ const endNote = computed(() =>
         <template #date>{{ shortUntil }}</template>
         <template #amount><Money :amount="state.shortfall" :currency="daily.currency" :decimals="0" /></template>
       </i18n-t>
-      <p v-else-if="daily" class="text-sm text-muted-foreground">
-        <Money :amount="daily.per_day" :currency="daily.currency" :decimals="0" /> {{ t('homeScreen.summary.perDay') }}
-        <template v-if="carry > 0">
-          + <Money :amount="carry" :currency="daily.currency" :decimals="0" /> {{ t('homeScreen.summary.carryPlus') }}
-        </template>
-        <template v-else-if="carry < 0">
-          − <Money :amount="-carry" :currency="daily.currency" :decimals="0" /> {{ t('homeScreen.summary.carryMinus') }}
-        </template>
-        <!-- BQ6 «ждём счёт»: a bill of this period paid later is already out of today's figure. -->
+      <p v-else-if="daily && perDay" class="text-sm text-muted-foreground">
+        <i18n-t keypath="homeScreen.summary.untilPerDay" tag="span" data-home-per-day>
+          <template #date>{{ perDay.until }}</template>
+          <template #amount><Money :amount="perDay.amount" :currency="perDay.currency" :decimals="0" /></template>
+        </i18n-t>
         <template v-if="Number(daily.waiting_bills) > 0">
           · <Money :amount="daily.waiting_bills" :currency="daily.currency" :decimals="0" />
           <span data-home-waiting-bills>{{ t('expected.waitingBills') }}</span>

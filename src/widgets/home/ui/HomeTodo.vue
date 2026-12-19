@@ -15,7 +15,7 @@ import { SectionState } from '@/shared/ui/section-state'
 
 import { todoShown } from '../lib/home-level'
 import { useHomeAreas } from '../model/use-home-areas'
-import { TODO_ICON, TODO_ROUTE, todoEntity } from '../lib/todo'
+import { TODO_ICON, todoEntity, todoRoute } from '../lib/todo'
 import type { HomeData } from '../model/use-home'
 import HomeCardHeader from './HomeCardHeader.vue'
 import { useTaxDue } from '../model/use-tax-due'
@@ -81,7 +81,7 @@ const checkOpen = computed({
             :title="t(`home.tasks.todo.${todo.kind}`, { name: todo.title })"
             :subtitle="todo.date ? t(todo.kind === 'question' ? 'backdate.forDay' : 'homeScreen.summary.until', { date: formatDayMonth(todo.date) }) : undefined"
             :icon="TODO_ICON[todo.kind]"
-            :to="TODO_ROUTE[todo.kind]"
+            :to="todoRoute(todo)"
             :entity="todoEntity(todo)"
             :open-row="todo.kind !== 'reminder'"
             data-home-todo

@@ -448,7 +448,7 @@ fn booked_by(item: &PlannedItem, flow: &Flow, txs: &Transactions<'_>) -> bool {
             .is_some_and(|id| id == item.id),
         PlannedSource::Loan => flow.stores.contains(&item.id),
         // A rent paid by hand carries no link to its item.
-        PlannedSource::Utility => false,
+        PlannedSource::Utility | PlannedSource::UtilityBill => false,
     }
 }
 
@@ -473,6 +473,10 @@ fn planned_rows(
                 PlannedSource::Automation => (FlowSource::Automation, automation_key(item)),
                 PlannedSource::Utility => (FlowSource::Utility, format!("utility:{}", item.id)),
                 PlannedSource::Loan => (FlowSource::Loan, format!("loan:{}", item.id)),
+                PlannedSource::UtilityBill => (
+                    FlowSource::Utility,
+                    format!("utility:{}:{}", item.id, calendar::month_key(scope.first)),
+                ),
             };
             let own = booked
                 .and_then(|flow| txs.get(flow.tx_id.as_str()))

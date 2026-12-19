@@ -35,6 +35,8 @@ mod budget_overview_tests;
 #[cfg(test)]
 mod capital_change_tests;
 #[cfg(test)]
+mod month_flow_bill_tests;
+#[cfg(test)]
 mod month_flow_tests;
 #[cfg(test)]
 mod where_went_tests;

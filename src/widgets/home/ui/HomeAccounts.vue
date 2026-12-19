@@ -5,7 +5,7 @@ import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 
 import { Money } from '@/entities/currency'
-import { rentedFigureLabel, StoreRowLink } from '@/entities/store'
+import { StoreRowLink } from '@/entities/store'
 import { useIsPhone } from '@/shared/lib/phone'
 import { storeIcon } from '@/shared/lib/store-icons'
 import { storeColor, tintStyle } from '@/shared/lib/store-tint'
@@ -36,7 +36,7 @@ function singleAsset(node: StoreTreeNode) {
   // «2 354 USDT», «260 500 ₽» whole; a small holding like «0,04 BTC» keeps its digits.
   return { amount: only.quantity, code, decimals: Math.abs(Number(only.quantity)) >= 100 ? 0 : undefined }
 }
-const rows = computed(() => props.home.accounts.value.map((node) => ({ node, single: singleAsset(node), rent: rentedFigureLabel(node.store, t) })))
+const rows = computed(() => props.home.accounts.value.map((node) => ({ node, single: singleAsset(node) })))
 </script>
 
 <template>
@@ -62,7 +62,7 @@ const rows = computed(() => props.home.accounts.value.map((node) => ({ node, sin
       @retry="query.refetch()"
     >
       <Scroller orientation="horizontal" class="flex snap-x gap-2" data-home-accounts-scroll>
-        <EntityMenu v-for="{ node, rent } in rows" :key="node.store.id" :target="{ kind: 'store', id: node.store.id }" :title="node.store.name">
+        <EntityMenu v-for="{ node } in rows" :key="node.store.id" :target="{ kind: 'store', id: node.store.id }" :title="node.store.name">
         <Interactive as-child kind="row">
         <RouterLink
           :to="{ name: 'wallet', params: { id: node.store.id } }"
@@ -79,8 +79,7 @@ const rows = computed(() => props.home.accounts.value.map((node) => ({ node, sin
             <span class="truncate">{{ node.store.name }}</span>
           </span>
           <span class="truncate text-base font-medium tabular-nums">
-            <span v-if="rent" class="font-normal text-muted-foreground">{{ rent }}</span>
-            <Money v-else :amount="node.subtree_base" :currency="currency" :decimals="0" />
+            <Money :amount="node.subtree_base" :currency="currency" :decimals="0" />
           </span>
         </RouterLink>
         </Interactive>
@@ -107,13 +106,12 @@ const rows = computed(() => props.home.accounts.value.map((node) => ({ node, sin
       @retry="query.refetch()"
     >
       <div class="divide-y divide-border">
-        <StoreRowLink v-for="{ node, single, rent } in rows" :key="node.store.id" :node="node" size="large">
+        <StoreRowLink v-for="{ node, single } in rows" :key="node.store.id" :node="node" size="large">
           <template #value>
             <span v-if="single" class="grid justify-items-end">
               <Money :amount="single.amount" :currency="single.code" :decimals="single.decimals" />
               <span class="text-xs font-normal text-muted-foreground">≈ <Money :amount="node.subtree_base" :currency="currency" :decimals="0" /></span>
             </span>
-            <span v-else-if="rent" class="font-normal text-muted-foreground">{{ rent }}</span>
             <Money v-else :amount="node.subtree_base" :currency="currency" :decimals="0" />
           </template>
         </StoreRowLink>

@@ -158,11 +158,27 @@ function reservedInTransit(currency: string): number {
     .reduce((sum, item) => sum + Number(item.amount), 0)
 }
 
-export function dailyBudget(ctx: PlanningMockContext, mode: DailyBudgetMode, savingsRate: number): DailyBudget {
+export interface MockAllowance {
+  income: number
+  fixed: number
+  savings: number
+}
+
+export function dailyBudget(
+  ctx: PlanningMockContext,
+  mode: DailyBudgetMode,
+  savingsRate: number,
+  allowance: MockAllowance | null = null,
+): DailyBudget {
   const today = iso(now()).slice(0, 10)
   const totals = monthTotals(ctx, currentMonth())
   const days = new Date(now().getFullYear(), now().getMonth() + 1, 0).getDate()
-  const perDay = (totals.income - totals.fixed - totals.income * savingsRate) / days
+  const plan = allowance ?? {
+    income: totals.income,
+    fixed: totals.fixed,
+    savings: totals.income * savingsRate,
+  }
+  const perDay = (plan.income - plan.fixed - plan.savings) / days
   let carry = 0
   for (let day = 1; day < now().getDate(); day++) {
     const key = `${currentMonth()}-${String(day).padStart(2, '0')}`
@@ -180,9 +196,9 @@ export function dailyBudget(ctx: PlanningMockContext, mode: DailyBudgetMode, sav
     available: money(available),
     spent_today: money(spent),
     left_today: money(available - spent),
-    income: money(totals.income),
-    fixed: money(totals.fixed),
-    savings_plan: money(totals.income * savingsRate),
+    income: money(plan.income),
+    fixed: money(plan.fixed),
+    savings_plan: money(plan.savings),
     free: '0',
     days,
     next_income: null,
