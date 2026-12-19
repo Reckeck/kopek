@@ -4265,6 +4265,23 @@ usual_low: Amount | null,
 usual_high: Amount | null, };
 
 /**
+ * One account's money in one currency.
+ */
+type CurrencyAccount = { store_id: string, 
+/**
+ * The account's name after its parents' («Тинькофф · Основной»).
+ */
+name: string, 
+/**
+ * In the currency itself.
+ */
+amount: Amount, 
+/**
+ * In the budget currency; `None` without a rate.
+ */
+value: Amount | null, };
+
+/**
  * Catalog of currencies the base/favourite pickers may offer.
  */
 type CurrencyCatalogOutput = { catalog: SupportedCurrencies, 
@@ -4275,6 +4292,32 @@ type CurrencyCatalogOutput = { catalog: SupportedCurrencies,
  * providers answered just now.
  */
 notice: string | null, };
+
+/**
+ * One currency: what is held in it, what that is worth and its share of the whole.
+ */
+type CurrencyHolding = { 
+/**
+ * Lower-case code (`thb`).
+ */
+currency: string, 
+/**
+ * In the currency itself.
+ */
+amount: Amount, 
+/**
+ * In the budget currency; `None` without a rate.
+ */
+value: Amount | null, 
+/**
+ * Share of what the currencies above zero are worth together, 0–1 (four places): the bars add up to the whole even
+ * when an overdrawn currency lowers `total`. `None` without a rate or for a currency at or below zero.
+ */
+share: Amount | null, 
+/**
+ * Biggest amount first.
+ */
+accounts: Array<CurrencyAccount>, };
 
 type CurrencySum = { currency: string, amount: Amount, };
 
@@ -7274,6 +7317,24 @@ type MissingField = { party: Party, field: RequisiteField, why: string, };
  * модули»: switching such a module off hides real data.
  */
 type ModuleData = { business: boolean, property: boolean, };
+
+type MoneyByCurrency = { 
+/**
+ * The budget currency, lower case.
+ */
+currency: string, 
+/**
+ * Every priced currency together, in the budget currency; an overdrawn one lowers it.
+ */
+total: Amount, 
+/**
+ * Biggest value first; the currencies without a rate last, by code.
+ */
+rows: Array<CurrencyHolding>, 
+/**
+ * Only everyday accounts were read.
+ */
+everyday_only: boolean, };
 
 /**
  * The months of a period with what each left and what carried over.

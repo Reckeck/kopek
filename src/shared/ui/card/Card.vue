@@ -18,7 +18,17 @@ const rest = computed(() => {
 </script>
 
 <template>
-  <div data-slot="card" :class="cn('rounded-lg border border-border bg-card text-card-foreground', cls)" v-bind="rest">
+  <!-- A card of one section lays its content out itself: the frame is the section, so a `grid gap-3` or `divide-y`
+       given to the card reaches its children (they used to sit glued in a wrapper the classes never touched). -->
+  <div
+    v-if="!$slots.header && !$slots.footer"
+    data-slot="card"
+    :class="cn('rounded-lg border border-border bg-card text-card-foreground', pad.section, cls)"
+    v-bind="rest"
+  >
+    <slot />
+  </div>
+  <div v-else data-slot="card" :class="cn('rounded-lg border border-border bg-card text-card-foreground', cls)" v-bind="rest">
     <div v-if="$slots.header" data-slot="card-header" data-card-header :class="cn('flex flex-col gap-1', pad.section, pad.header)">
       <slot name="header" />
     </div>

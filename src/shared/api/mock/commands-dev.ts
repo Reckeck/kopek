@@ -7,6 +7,7 @@ import {
   mockCapitalChange,
   mockFlowRowDays,
   mockMonthBalance,
+  mockMoneyByCurrency,
   mockMonthPace,
   mockNetWorthTrend,
   mockOverview,
@@ -110,6 +111,9 @@ export const devReportCommands: MockCommands = {
   get_spending_by_account: ({ args }) => {
     const basis = (args?.basis as MockBasis | null | undefined) ?? 'period'
     return resolve(mockSpendingByAccount(String(args?.from), String(args?.to), basis, analyticsContext()))
+  },
+  get_money_by_currency: ({ args }) => {
+    return resolve(mockMoneyByCurrency(analyticsContext().currency, args?.everydayOnly === true))
   },
   get_capital_change: ({ args }) => {
     return resolve(mockCapitalChange(String(args?.from), String(args?.to), analyticsContext()))

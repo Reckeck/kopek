@@ -21,6 +21,7 @@ use kopek_reports::dashboard_tiles::{MonthPace, NetWorthTrend};
 use kopek_reports::dashboard_today::{DashboardToday, ScenarioStatus};
 use kopek_reports::health::HealthReport;
 use kopek_reports::insights::ReportOverview;
+use kopek_reports::money_by_currency::{self, MoneyByCurrency};
 use kopek_reports::month_flow::{self, CumDay, MonthFlow};
 use kopek_reports::overview::{CalendarMonth, Report, ReportFilter, ReportKind, report_csv};
 use kopek_reports::spending_by_account::{self, SpendingByAccount};
@@ -285,6 +286,22 @@ pub async fn get_spending_by_account(
     })
 }
 
+/// The money held now per fiat currency (budget rework Q7, «По валютам»): each currency's amount, its worth in the
+/// budget currency and share, its accounts; `everyday_only` reads only the everyday accounts.
+#[tauri::command]
+pub async fn get_money_by_currency(
+    everyday_only: Option<bool>,
+    state: State<'_, AppState>,
+) -> Result<MoneyByCurrency, IpcError> {
+    with_vault(&state, |vault| {
+        Ok(money_by_currency::money_by_currency(
+            &vault.books(),
+            everyday_only.unwrap_or(false),
+            now_secs(),
+        ))
+    })
+}
+
 fn parse_day(label: &str, value: &str) -> Result<NaiveDate, IpcError> {
     NaiveDate::parse_from_str(value, "%Y-%m-%d").map_err(|_| {
         IpcError::from(kopek_base::Error::InvalidInput(format!(
@@ -468,4 +485,4 @@ pub async fn set_pinned(
     })
 }
 
-ipc_commands!(analytics_commands, ANALYTICS_NAMES, commands::analytics: [get_report, get_report_overview, capital_health, health_settings_set, export_report_csv, get_month_balance, set_carry_over, get_calendar, get_spending_overview, get_month_pace, get_budget_overview, get_month_flow, get_flow_row_days, get_spending_by_account, get_capital_change, get_budget_actions, dismiss_budget_action, get_net_worth_trend, get_dashboard_today, get_scenario_status, get_entity_card, get_search_index, search_transactions, get_pinned, set_pinned]);
+ipc_commands!(analytics_commands, ANALYTICS_NAMES, commands::analytics: [get_report, get_report_overview, capital_health, health_settings_set, export_report_csv, get_month_balance, set_carry_over, get_calendar, get_spending_overview, get_month_pace, get_budget_overview, get_month_flow, get_flow_row_days, get_spending_by_account, get_money_by_currency, get_capital_change, get_budget_actions, dismiss_budget_action, get_net_worth_trend, get_dashboard_today, get_scenario_status, get_entity_card, get_search_index, search_transactions, get_pinned, set_pinned]);

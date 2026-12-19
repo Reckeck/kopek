@@ -1,0 +1,22 @@
+{
+  "monthBudget.currencies.title": "По валютам",
+  "monthBudget.currencies.total": "всего ≈ {total}",
+  "monthBudget.currencies.scope": "Какие счета считать",
+  "monthBudget.currencies.all": "Все",
+  "monthBudget.currencies.everyday": "Повседневные",
+  "monthBudget.currencies.noRate": "нет курса",
+  "monthBudget.currencies.share": "{pct} %",
+  "monthBudget.currencies.accounts": "Счета в {currency}",
+  "monthBudget.currencies.empty": "На счетах пока нет денег.",
+  "monthBudget.currencies.spent": "Потрачено за месяц:",
+  "monthBudget.currencies.detail.title": "Деньги в {currency}",
+  "monthBudget.currencies.detail.hint": "Счета с этой валютой и операции в ней.",
+  "monthBudget.currencies.detail.accounts": "Счета",
+  "monthBudget.currencies.detail.operations": "Операции в {currency}",
+  "monthBudget.currencies.detail.noOperations": "Операций в этой валюте нет.",
+  "tour.monthBudget.currencies.title": "По валютам",
+  "tour.monthBudget.currencies.body": "Сколько денег у вас в каждой валюте и какая это доля в валюте бюджета. Валюта открывает свои счета и операции.",
+  "whatsNew.moneyByCurrency.title": "Деньги по валютам",
+  "whatsNew.moneyByCurrency.list": "На странице месяца появился список «По валютам»: сколько денег в рублях, долларах, батах, их доля и сумма в валюте бюджета. Переключатель «Повседневные / Все» выбирает, какие счета считать.",
+  "whatsNew.moneyByCurrency.panel": "Валюта открывает свои счета и операции в ней; ниже — траты месяца по валюте, в которой платили."
+}

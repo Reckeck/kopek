@@ -14,6 +14,9 @@ pub mod dashboard_tiles;
 pub mod dashboard_today;
 pub mod health;
 pub mod insights;
+pub mod money_by_currency;
+#[cfg(test)]
+mod money_by_currency_tests;
 pub mod month_flow;
 pub mod net_worth_now;
 pub mod notify_snapshot;

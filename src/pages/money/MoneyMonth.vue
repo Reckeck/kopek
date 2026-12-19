@@ -19,8 +19,11 @@ import { provideBasisFlip } from './model/use-basis-was'
 import { useBudgetPage } from './model/use-budget-page'
 import { usePaymentKit } from './model/payment-kit'
 import { useMonthView } from './model/use-month-view'
+import { currencyOfKey, useCurrencyBlock } from './model/use-currency-block'
 import BasisNote from './ui/BasisNote.vue'
 import BudgetHeader from './ui/BudgetHeader.vue'
+import CurrencyPanel from './ui/currency/CurrencyPanel.vue'
+import MonthCurrencies from './ui/currency/MonthCurrencies.vue'
 import FlowPanel from './ui/flow/FlowPanel.vue'
 import MonthChart from './ui/month/MonthChart.vue'
 import MonthHero from './ui/month/MonthHero.vue'
@@ -35,7 +38,8 @@ import MonthSkipped from './ui/month/MonthSkipped.vue'
  * container the blocks under the chart stand in two columns: non-mandatory and savings left, mandatory right (D7).
  * A row opens its detail in the page's panel (a sheet on a phone), a payment its editor there (`?edit=` / `?new=regular`,
  * D11). A closed month (any before the running one) reads
- * without what is still expected.
+ * without what is still expected. Under the blocks, «По валютам» (Q7): the money held now per currency; a currency opens
+ * its accounts and operations in the same panel.
  */
 const { t } = useI18n()
 const page = useBudgetPage()
@@ -48,6 +52,8 @@ provideBasisFlip(page.shown.month)
 const movedOpen = computed(() => page.selected.value === MOVED_KEY)
 const view = useMonthView(page)
 const paymentKit = usePaymentKit()
+const currencies = useCurrencyBlock()
+const currencyOpen = computed(() => currencyOfKey(page.selected.value) !== null)
 </script>
 
 <template>
@@ -105,14 +111,17 @@ const paymentKit = usePaymentKit()
           />
         </div>
       </div>
+      <MonthCurrencies :page="page" :flow="data" :block="currencies" />
       <MonthSkipped :flow="data" />
     </template>
     <FlowPanel v-if="phone && data" phone :page="page" :flow="data" />
+    <CurrencyPanel v-if="phone && data" phone :page="page" :block="currencies" :budget-currency="data.currency" />
     <AutomationEditorHost v-if="phone" :kit="paymentKit" :account="null" phone />
     <template v-if="!phone" #panel>
       <TxCardHost>
         <CryptoOpPanelHost>
           <FlowPanel v-if="data && (page.picked.value || movedOpen)" :phone="false" :page="page" :flow="data" />
+          <CurrencyPanel v-else-if="data && currencyOpen" :phone="false" :page="page" :block="currencies" :budget-currency="data.currency" />
           <AutomationEditorHost :kit="paymentKit" :account="null" :phone="false" />
         </CryptoOpPanelHost>
       </TxCardHost>
