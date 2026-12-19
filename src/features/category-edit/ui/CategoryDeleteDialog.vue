@@ -10,9 +10,8 @@ import { categoryLabel, categoryOptions } from '@/shared/lib/categories'
 import { formatList, pluralForm } from '@/shared/lib/format'
 import { required, useFormValidation } from '@/shared/lib/form'
 import { Button } from '@/shared/ui/button'
+import { ChoiceCard, ChoiceCards } from '@/shared/ui/choice-card'
 import { Dialog } from '@/shared/ui/dialog'
-import { Label } from '@/shared/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
 
 import { useCategoryMutations } from '../model/use-category-mutations'
 import { useCategoryOperations } from '../model/use-category-uses'
@@ -76,6 +75,10 @@ const ways = computed(() => [
   { value: 'merge' as const, title: t('categoriesScreen.delete.merge', { name: name.value }), hint: t('categoriesScreen.delete.mergeHint', { name: name.value }) },
 ])
 
+function pick(value: string | null) {
+  if (value === 'lift' || value === 'merge') way.value = value
+}
+
 function confirm() {
   const category = props.category
   if (!category || operations.value === undefined) return
@@ -103,21 +106,18 @@ function confirm() {
   <Dialog v-model:open="open" overlay="category-delete" size="sm" plain :title="t('categoriesScreen.delete.title', { name })">
     <div class="grid grid-cols-[minmax(0,1fr)] gap-3" data-category-delete-body>
       <p class="text-sm text-muted-foreground" data-category-delete-lead>{{ lead }}</p>
-      <RadioGroup v-if="hasKids" v-model="way" class="gap-0" data-category-delete-ways>
-        <Label
+      <ChoiceCards v-if="hasKids" :model-value="way" stacked :label="t('categoriesScreen.delete.title', { name })" data-category-delete-ways @update:model-value="pick">
+        <ChoiceCard
           v-for="item in ways"
+          :id="`category-delete-${item.value}`"
           :key="item.value"
-          :for="`category-delete-${item.value}`"
-          class="flex cursor-pointer items-center justify-between gap-3 border-b border-border py-3 font-normal"
+          :value="item.value"
+          variant="option"
+          :title="item.title"
+          :description="item.hint"
           :data-category-delete-way="item.value"
-        >
-          <span class="grid min-w-0 gap-0.5">
-            <span class="text-base font-medium">{{ item.title }}</span>
-            <span class="text-sm text-muted-foreground">{{ item.hint }}</span>
-          </span>
-          <RadioGroupItem :id="`category-delete-${item.value}`" :value="item.value" class="size-6" />
-        </Label>
-      </RadioGroup>
+        />
+      </ChoiceCards>
       <div v-if="needsTarget" data-category-delete-target :data-invalid="form.invalidAttr('target')">
         <div class="border-b" :class="form.error('target') ? 'border-destructive' : 'border-border'">
           <CategorySelect v-model="target" :options="options" :row-label="targetLabel" />

@@ -2,9 +2,8 @@
 import { useI18n } from 'vue-i18n'
 
 import { formatMonthKey } from '@/shared/lib/format'
-import { Label } from '@/shared/ui/label'
+import { ChoiceCard, ChoiceCards } from '@/shared/ui/choice-card'
 import { MonthPicker } from '@/shared/ui/month-picker'
-import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
 
 import type { RatesFrom, RatesFromMode } from '../../model/use-rates-from'
 
@@ -13,21 +12,27 @@ const props = defineProps<{ state: RatesFrom }>()
 const { t } = useI18n()
 const { mode, picked, fallback } = props.state
 const MODES: RatesFromMode[] = ['next', 'pick']
-const ROW = 'flex min-h-11 cursor-pointer items-center justify-between gap-3 py-1.5'
+
+function pick(value: string | null) {
+  const next = MODES.find((entry) => entry === value)
+  if (next) mode.value = next
+}
 </script>
 
 <template>
   <div class="grid border-b border-border py-2" data-rates-from>
     <p class="text-body font-medium">{{ t('utilityRates.question') }}</p>
     <p class="text-sm text-muted-foreground">{{ t('utilityRates.hint') }}</p>
-    <RadioGroup v-model="mode" class="grid gap-0" :aria-label="t('utilityRates.question')">
-      <Label v-for="entry in MODES" :key="entry" :for="`rates-from-${entry}`" :class="ROW">
-        <span class="text-body font-normal">
-          {{ entry === 'next' ? t('utilityRates.next', { month: formatMonthKey(fallback) }) : t('utilityRates.pick') }}
-        </span>
-        <RadioGroupItem :id="`rates-from-${entry}`" :value="entry" class="size-6" />
-      </Label>
-    </RadioGroup>
+    <ChoiceCards :model-value="mode" stacked class="py-2" :label="t('utilityRates.question')" @update:model-value="pick">
+      <ChoiceCard
+        v-for="entry in MODES"
+        :id="`rates-from-${entry}`"
+        :key="entry"
+        :value="entry"
+        variant="option"
+        :title="entry === 'next' ? t('utilityRates.next', { month: formatMonthKey(fallback) }) : t('utilityRates.pick')"
+      />
+    </ChoiceCards>
     <div v-if="mode === 'pick'" class="flex justify-end">
       <MonthPicker v-model="picked" :label="formatMonthKey(picked)" :title="t('utilityRates.pick')" />
     </div>

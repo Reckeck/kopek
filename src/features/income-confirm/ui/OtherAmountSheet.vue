@@ -9,8 +9,7 @@ import { Alert } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { FormField } from '@/shared/ui/form-field'
-import { Label } from '@/shared/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
+import { ChoiceCard, ChoiceCards } from '@/shared/ui/choice-card'
 
 import { differenceOf } from '../lib/difference'
 import { type IncomeAsk, useConfirmIncome } from '../model/use-income-confirm'
@@ -26,6 +25,11 @@ const { t } = useI18n()
 const MODES = ['shrink_remainder', 'shrink_all'] as const
 const amount = ref('')
 const mode = ref<(typeof MODES)[number]>('shrink_remainder')
+
+function pickMode(value: string | null) {
+  const next = MODES.find((entry) => entry === value)
+  if (next) mode.value = next
+}
 watch(open, (isOpen) => {
   if (!isOpen) return
   amount.value = props.ask.amount
@@ -66,20 +70,17 @@ function save() {
       </Alert>
       <template v-if="difference?.side === 'less'">
         <p class="text-sm text-muted-foreground">{{ t('incomeConfirm.whereFrom') }}</p>
-        <RadioGroup v-model="mode" class="grid gap-0" :aria-label="t('incomeConfirm.whereFrom')" data-income-mode>
-          <Label
+        <ChoiceCards :model-value="mode" stacked :label="t('incomeConfirm.whereFrom')" data-income-mode @update:model-value="pickMode">
+          <ChoiceCard
             v-for="entry in MODES"
+            :id="`income-mode-${entry}`"
             :key="entry"
-            :for="`income-mode-${entry}`"
-            class="flex min-h-12 cursor-pointer items-center justify-between gap-3 border-b border-border py-2.5"
-          >
-            <span class="grid gap-0.5">
-              <span class="text-base font-medium">{{ t(`incomeConfirm.mode.${entry}`) }}</span>
-              <span class="text-sm font-normal text-muted-foreground">{{ t(`incomeConfirm.modeHint.${entry}`) }}</span>
-            </span>
-            <RadioGroupItem :id="`income-mode-${entry}`" :value="entry" class="size-6" />
-          </Label>
-        </RadioGroup>
+            :value="entry"
+            variant="option"
+            :title="t(`incomeConfirm.mode.${entry}`)"
+            :description="t(`incomeConfirm.modeHint.${entry}`)"
+          />
+        </ChoiceCards>
       </template>
     </form>
     <template #footer>

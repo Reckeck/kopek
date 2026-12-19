@@ -5,8 +5,7 @@ import { useI18n } from 'vue-i18n'
 
 import { formatDayMonth } from '@/shared/lib/format'
 import { Dialog } from '@/shared/ui/dialog'
-import { Label } from '@/shared/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
+import { ChoiceCard, ChoiceCards } from '@/shared/ui/choice-card'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
 import { taxDateIso } from '../../lib/tax-dates'
@@ -55,26 +54,24 @@ const rows = computed(() => [
       </div>
       <div v-if="personal.crypto" class="grid gap-1" data-settings-tax-method>
         <p class="text-base font-medium">{{ t('taxSettings.personalSheet.method') }}</p>
-        <RadioGroup
+        <ChoiceCards
           :model-value="personal.crypto_method"
-          class="grid gap-0"
-          :aria-label="t('taxSettings.personalSheet.method')"
+          stacked
+          :label="t('taxSettings.personalSheet.method')"
           :disabled="pending"
           @update:model-value="(next) => emit('change', { ...personal, crypto_method: next as CryptoMethod })"
         >
-          <Label
+          <ChoiceCard
             v-for="method in METHODS"
+            :id="`tax-method-${method}`"
             :key="method"
-            :for="`tax-method-${method}`"
-            class="flex min-h-12 cursor-pointer items-center justify-between gap-3 border-b border-border py-2.5 last:border-b-0"
-          >
-            <span class="grid gap-0.5">
-              <span class="text-base font-medium">{{ t(`taxSettings.personalSheet.method.${method}`) }}</span>
-              <span class="text-sm font-normal text-muted-foreground">{{ t(`taxSettings.personalSheet.method.${method}Hint`) }}</span>
-            </span>
-            <RadioGroupItem :id="`tax-method-${method}`" :value="method" class="size-6" :data-tax-method="method" />
-          </Label>
-        </RadioGroup>
+            :value="method"
+            variant="option"
+            :title="t(`taxSettings.personalSheet.method.${method}`)"
+            :description="t(`taxSettings.personalSheet.method.${method}Hint`)"
+            :data-tax-method="method"
+          />
+        </ChoiceCards>
         <p v-if="personal.crypto_method === 'average_cost'" class="rounded-md bg-muted px-4 py-3 text-sm" data-settings-tax-average-warning>
           {{ t('taxSettings.personalSheet.averageWarning') }}
         </p>
