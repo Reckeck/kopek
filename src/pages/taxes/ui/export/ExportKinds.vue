@@ -2,34 +2,35 @@
 import { useI18n } from 'vue-i18n'
 
 import { Card } from '@/shared/ui/card'
-import { Label } from '@/shared/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
+import { ChoiceCard, ChoiceCards } from '@/shared/ui/choice-card'
 
 import TaxCardHead from '../TaxCardHead.vue'
 
 /** «Что выгрузить» (board «Tax export»): one export at a time — its files are made after its preview. */
-defineProps<{ kinds: TaxExportKind[] }>()
+const props = defineProps<{ kinds: TaxExportKind[] }>()
 const picked = defineModel<TaxExportKind>({ required: true })
+
+function pick(value: string | null) {
+  const kind = props.kinds.find((entry) => entry === value)
+  if (kind) picked.value = kind
+}
 const { t } = useI18n()
 </script>
 
 <template>
   <Card flush class="overflow-hidden" data-tax-export-kinds data-tour="tax-export-kinds">
     <TaxCardHead :title="t('taxExport.what')" />
-    <RadioGroup v-model="picked" class="gap-0 px-4">
-      <Label
+    <ChoiceCards :model-value="picked" stacked class="p-4" :label="t('taxExport.what')" @update:model-value="pick">
+      <ChoiceCard
         v-for="kind in kinds"
+        :id="`tax-export-${kind}`"
         :key="kind"
-        :for="`tax-export-${kind}`"
-        class="flex min-h-13 cursor-pointer items-center justify-between gap-3 border-b border-border py-3 font-normal last:border-b-0"
+        :value="kind"
+        variant="option"
+        :title="t(`taxExport.kind.${kind}`)"
+        :description="t(`taxExport.kindHint.${kind}`)"
         :data-tax-export-kind="kind"
-      >
-        <span class="grid min-w-0 gap-0.5">
-          <span class="text-base font-medium">{{ t(`taxExport.kind.${kind}`) }}</span>
-          <span class="text-sm text-muted-foreground">{{ t(`taxExport.kindHint.${kind}`) }}</span>
-        </span>
-        <RadioGroupItem :id="`tax-export-${kind}`" :value="kind" class="size-6" />
-      </Label>
-    </RadioGroup>
+      />
+    </ChoiceCards>
   </Card>
 </template>

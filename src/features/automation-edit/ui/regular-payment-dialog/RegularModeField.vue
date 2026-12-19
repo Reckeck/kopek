@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 
+import { ChoiceCard, ChoiceCards } from '@/shared/ui/choice-card'
 import { Label } from '@/shared/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
 import { Switch } from '@/shared/ui/switch'
 
 import type { RegularMode } from '../../lib/regular-payment'
@@ -12,22 +12,28 @@ const mode = defineModel<RegularMode>('mode', { required: true })
 const varies = defineModel<boolean>('varies', { required: true })
 const { t } = useI18n()
 const MODES: RegularMode[] = ['self', 'asks', 'remind']
-const LAST_ROW = 'flex min-h-12 cursor-pointer items-center justify-between gap-3 py-2.5'
-const ROW = `${LAST_ROW} border-b border-border`
+const ROW = 'flex min-h-12 cursor-pointer items-center justify-between gap-3 py-2.5'
+
+function pick(value: string | null) {
+  const next = MODES.find((entry) => entry === value)
+  if (next) mode.value = next
+}
 </script>
 
 <template>
   <div class="grid" data-regular-mode>
-    <RadioGroup v-model="mode" class="grid gap-0" :aria-label="t('regularPayment.mode')">
-      <Label v-for="entry in MODES" :key="entry" :for="`regular-mode-${entry}`" :class="ROW">
-        <span class="grid gap-0.5">
-          <span class="text-base font-medium">{{ t(`regularPayment.modes.${entry}`) }}</span>
-          <span v-if="entry === 'asks'" class="text-sm font-normal text-muted-foreground">{{ t('regularPayment.asksHint') }}</span>
-        </span>
-        <RadioGroupItem :id="`regular-mode-${entry}`" :value="entry" class="size-6" />
-      </Label>
-    </RadioGroup>
-    <Label for="regular-varies" :class="LAST_ROW">
+    <ChoiceCards :model-value="mode" stacked class="pb-2" :label="t('regularPayment.mode')" @update:model-value="pick">
+      <ChoiceCard
+        v-for="entry in MODES"
+        :id="`regular-mode-${entry}`"
+        :key="entry"
+        :value="entry"
+        variant="option"
+        :title="t(`regularPayment.modes.${entry}`)"
+        :description="entry === 'asks' ? t('regularPayment.asksHint') : undefined"
+      />
+    </ChoiceCards>
+    <Label for="regular-varies" :class="ROW">
       <span class="grid gap-0.5">
         <span class="text-base font-medium">{{ t('regularPayment.varies') }}</span>
         <span class="text-sm font-normal text-muted-foreground">{{ t('regularPayment.variesHint') }}</span>

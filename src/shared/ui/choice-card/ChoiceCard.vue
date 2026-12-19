@@ -51,6 +51,7 @@ const classes = computed(() =>
   >
     <ChoiceCardBody :icon="icon" :title="title" :text="text" :hint-id="hintId" :option="option">
       <template v-if="$slots.icon" #icon><slot name="icon" /></template>
+      <template v-if="$slots.title" #title><slot name="title" /></template>
     </ChoiceCardBody>
   </RadioGroupItem>
   <button
@@ -65,6 +66,7 @@ const classes = computed(() =>
   >
     <ChoiceCardBody :icon="icon" :title="title" :text="text" :hint-id="hintId" :option="option">
       <template v-if="$slots.icon" #icon><slot name="icon" /></template>
+      <template v-if="$slots.title" #title><slot name="title" /></template>
     </ChoiceCardBody>
   </button>
 </template>

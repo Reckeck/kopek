@@ -6,9 +6,8 @@ import { Info } from 'lucide-vue-next'
 import { formatMoney } from '@/shared/lib/format'
 import { Alert, AlertDescription } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
+import { ChoiceCard, ChoiceCards } from '@/shared/ui/choice-card'
 import { Dialog } from '@/shared/ui/dialog'
-import { Label } from '@/shared/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
 
 import { budgetInputOf } from './lib/budget-fields'
 import { type LimitCandidate, pickDonor } from './lib/limit-move'
@@ -70,6 +69,10 @@ const ways = computed(() => {
   ].filter((item) => Boolean(item)) as { value: Way; title: string; hint: string }[]
 })
 
+function pick(value: string | null) {
+  if (value === 'move' || value === 'raise' || value === 'keep') way.value = value
+}
+
 const close = () => {
   open.value = false
   emit('done')
@@ -92,21 +95,18 @@ function apply() {
   <Dialog overlay="overspend" v-model:open="open" plain size="sheet" :title="t('budgetCategory.overspend.title', { name: props.target.name, amount: money(over) })">
     <div class="grid gap-3" data-overspend>
       <p class="text-sm text-muted-foreground">{{ t('budgetCategory.overspend.lead', { count: props.daysLeft }) }}</p>
-      <RadioGroup v-model="way" class="gap-0">
-        <Label
+      <ChoiceCards :model-value="way" stacked :label="t('budgetCategory.overspend.lead', { count: props.daysLeft })" @update:model-value="pick">
+        <ChoiceCard
           v-for="item in ways"
+          :id="`overspend-${item.value}`"
           :key="item.value"
-          :for="`overspend-${item.value}`"
-          class="flex cursor-pointer items-center justify-between gap-3 border-b border-border py-3 font-normal last:border-b-0"
+          :value="item.value"
+          variant="option"
+          :title="item.title"
+          :description="item.hint || undefined"
           :data-overspend-way="item.value"
-        >
-          <span class="grid min-w-0 gap-0.5">
-            <span class="text-base font-medium">{{ item.title }}</span>
-            <span v-if="item.hint" class="text-sm text-muted-foreground">{{ item.hint }}</span>
-          </span>
-          <RadioGroupItem :id="`overspend-${item.value}`" :value="item.value" class="size-6" />
-        </Label>
-      </RadioGroup>
+        />
+      </ChoiceCards>
       <Alert v-if="way === 'move' && props.left !== null" variant="muted" data-overspend-note>
         <Info />
         <AlertDescription class="text-foreground">{{ t('budgetCategory.overspend.note', { amount: money(props.left, props.poolCurrency) }) }}</AlertDescription>

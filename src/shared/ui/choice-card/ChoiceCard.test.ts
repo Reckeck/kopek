@@ -92,6 +92,20 @@ describe('ChoiceCards', () => {
   })
 })
 
+describe('ChoiceCards stacked and the title slot', () => {
+  it('stacked puts the cards one under another', () => {
+    const wrapper = mount(ChoiceCards, { props: { stacked: true, label: 'Way' } })
+    expect(wrapper.classes()).toContain('grid-cols-1')
+    expect(wrapper.classes().join(' ')).not.toContain('minmax')
+  })
+
+  it('the title slot replaces the title text', () => {
+    const wrapper = mount(ChoiceCard, { props: { title: 'Plain' }, slots: { title: '<b data-rich>Rich</b>' } })
+    expect(wrapper.find('[data-rich]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Plain')
+  })
+})
+
 describe('ChoiceCard option variant', () => {
   it('is left-aligned with a radio dot, and keeps the title and the line', () => {
     const wrapper = mount(ChoiceCard, {

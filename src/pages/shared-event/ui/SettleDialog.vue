@@ -6,10 +6,9 @@ import { Money } from '@/entities/currency'
 import { formatDayMonth } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Checkbox } from '@/shared/ui/checkbox'
+import { ChoiceCard, ChoiceCards } from '@/shared/ui/choice-card'
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { Dialog } from '@/shared/ui/dialog'
-import { Label } from '@/shared/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
 
 import { ME, settleSide, type TransferRow } from '../lib/event-rows'
 import { useCloseEvent } from '../model/use-settle'
@@ -50,6 +49,10 @@ watch(open, (now) => {
   due.value = ''
 })
 
+function pickRest(value: string | null) {
+  if (value === 'write_off' || value === 'reassign') restKind.value = value
+}
+
 const close = useCloseEvent(() => (open.value = false))
 function submit() {
   const current = view.value
@@ -85,18 +88,14 @@ const ROW = 'flex min-h-16 items-center gap-3 py-2'
       </div>
       <template v-if="rest.length">
         <p class="pt-3 text-xs text-muted-foreground">{{ t('eventScreen.close.rest') }}</p>
-        <RadioGroup v-model="restKind" class="gap-0 divide-y divide-border" :class="waiting.length > 0 ? 'border-b border-border' : ''">
-          <div class="flex min-h-13 items-center justify-between gap-3">
-            <Label for="event-rest-off" class="text-base font-medium">
+        <ChoiceCards :model-value="restKind" stacked class="pt-1" :label="t('eventScreen.close.rest')" @update:model-value="pickRest">
+          <ChoiceCard id="event-rest-off" value="write_off" variant="option" :title="t('eventScreen.close.writeOff')">
+            <template #title>
               {{ t('eventScreen.close.writeOff') }} <Money :amount="restAmount" :currency="props.data.currency.value" :decimals="0" />
-            </Label>
-            <RadioGroupItem id="event-rest-off" value="write_off" />
-          </div>
-          <div class="flex min-h-13 items-center justify-between gap-3">
-            <Label for="event-rest-move" class="text-base font-medium">{{ t('eventScreen.close.reassign') }}</Label>
-            <RadioGroupItem id="event-rest-move" value="reassign" />
-          </div>
-        </RadioGroup>
+            </template>
+          </ChoiceCard>
+          <ChoiceCard id="event-rest-move" value="reassign" variant="option" :title="t('eventScreen.close.reassign')" />
+        </ChoiceCards>
       </template>
       <DateTimePicker
         v-if="waiting.length"

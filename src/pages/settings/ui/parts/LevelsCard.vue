@@ -43,7 +43,7 @@ const picked = computed({
 
 <template>
   <SettingsCard :title="title" data-tour="settings-levels">
-    <ChoiceList v-model="picked" name="security-level" :choices="choices" class="[&>label:last-child]:border-b-0" />
+    <ChoiceList v-model="picked" name="security-level" :choices="choices" />
     <slot />
     <RaiseDialog v-model:open="raiseOpen" />
   </SettingsCard>

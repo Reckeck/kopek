@@ -22,6 +22,8 @@ export interface ChoiceCardProps {
 export interface ChoiceCardsProps {
   /** Accessible name of the group. */
   label?: string
+  /** One card under another at every width (a list of ways with long lines), instead of the fluid tracks. */
+  stacked?: boolean
   disabled?: boolean
   class?: HTMLAttributes['class']
 }

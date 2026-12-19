@@ -8,7 +8,7 @@ test('the export sheet saves the printable report by the list’s filter', async
   await app.click('[data-tx-export]')
   await app.waitFor(`return Boolean(document.querySelector('#tx-export-pdf'))`, 'the sheet')
   expect(await app.page.eval<boolean>(`return document.querySelector('#tx-export-pdf').disabled`)).toBe(false)
-  expect(await app.text('label[for="tx-export-pdf"]')).toContain('Отчёт для печати')
+  expect(await app.text('#tx-export-pdf')).toContain('Отчёт для печати')
   await app.click('#tx-export-pdf')
   await app.waitFor(
     `return document.querySelector('#tx-export-pdf')?.getAttribute('data-state') === 'checked'`,

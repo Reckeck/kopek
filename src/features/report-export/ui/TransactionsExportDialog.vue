@@ -10,8 +10,7 @@ import { categoryLabel } from '@/shared/lib/categories'
 import { pluralForm } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
-import { Label } from '@/shared/ui/label'
-import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
+import { ChoiceCard, ChoiceCards } from '@/shared/ui/choice-card'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
 import type { ExportFormat } from './report-export.types'
@@ -27,6 +26,10 @@ const open = defineModel<boolean>('open', { required: true })
 const { t, locale } = useI18n()
 
 const format = ref<ExportFormat>('operations')
+
+function pickFormat(value: string | null) {
+  if (value === 'operations' || value === 'categories' || value === 'xlsx' || value === 'pdf') format.value = value
+}
 /** «Приложить файлы операций»: the list and the operations' files in one ZIP (board 374518). */
 const withFiles = ref(false)
 const formats = computed(() => [
@@ -80,21 +83,18 @@ const save = useMutation({
 <template>
   <Dialog :open="open" :title="t('report.export')" overlay="tx-export" plain @update:open="open = $event">
     <p class="pb-1 text-sm text-muted-foreground" data-export-intro>{{ intro }}</p>
-    <RadioGroup v-model="format" class="gap-0">
-      <Label
+    <ChoiceCards :model-value="format" stacked :label="t('report.export')" @update:model-value="pickFormat">
+      <ChoiceCard
         v-for="item in formats"
+        :id="`tx-export-${item.value}`"
         :key="item.value"
-        :for="`tx-export-${item.value}`"
-        :class="item.disabled ? 'cursor-default opacity-60' : 'cursor-pointer'"
-        class="flex min-h-16 items-center justify-between gap-3 border-b border-border py-2.5 font-normal last:border-b-0"
-      >
-        <span class="grid min-w-0 gap-0.5">
-          <span class="text-base font-medium">{{ item.title }}</span>
-          <span class="text-sm text-muted-foreground">{{ item.hint }}</span>
-        </span>
-        <RadioGroupItem :id="`tx-export-${item.value}`" :value="item.value" :disabled="item.disabled" class="size-6 disabled:opacity-100" />
-      </Label>
-    </RadioGroup>
+        :value="item.value"
+        variant="option"
+        :title="item.title"
+        :description="item.hint"
+        :disabled="item.disabled"
+      />
+    </ChoiceCards>
     <SwitchRow
       id="tx-export-files"
       v-model="withFiles"
