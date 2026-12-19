@@ -65,5 +65,7 @@
   "homeScreen.firstRun.limits": "Поставить лимиты",
   "homeScreen.firstRun.limitsHint": "подскажем по первым тратам",
   "homeScreen.firstRun.addAccount": "Добавить счёт",
-  "homeScreen.firstRun.done": "сделано"
+  "homeScreen.firstRun.done": "сделано",
+  "homeScreen.summary.overdue": "просрочен с {date}",
+  "homeScreen.summary.untilPerDay": "до {date} · {amount} в день"
 }

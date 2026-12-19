@@ -13,6 +13,7 @@ use crate::flows::{classify, flow_value, native_amount};
 use kopek_base::Amount;
 use kopek_base::calendar::workdays::{WorkdayRules, WorkdayShift};
 use kopek_base::calendar::{self, AUTOMATION_HOUR, Calendar, first_of_month};
+use kopek_household::utilities::utility_bill;
 use kopek_model::{
     Automation, StoreKind, Transaction, TxOrigin, UtilityKind, VaultDoc, draft_to_transaction,
 };
@@ -75,6 +76,7 @@ pub enum PlannedSource {
     Utility,
     /// A loan's monthly payment no automation pays.
     Loan,
+    UtilityBill,
 }
 
 /// One planned income or payment of a month.
@@ -200,6 +202,7 @@ pub fn month_plan_items(
             &mut out,
         ));
     }
+    out.extend(bill_items(books, cal, first, currency));
     let mut fixed =
         |source, (id, name): (&str, &str), amount: Amount, code: &str, day, category| {
             let value = book.convert(amount, code, currency, at);
@@ -257,6 +260,71 @@ pub fn month_plan_items(
                 Vec::new(),
             );
         }
+    }
+    out
+}
+
+fn bill_items(
+    books: &Books<'_>,
+    cal: &Calendar,
+    first: NaiveDate,
+    currency: &str,
+) -> Vec<PlannedItem> {
+    let book = books.rate_book();
+    let at = cal.start_of(first);
+    let period = calendar::month_key(first);
+    let mut out = Vec::new();
+    for store in books
+        .doc()
+        .stores
+        .iter()
+        .filter(|store| !store.archived && store.property.is_some())
+    {
+        let Ok(bill) = utility_bill(books, &store.id, &period, cal.zone_name(), at) else {
+            continue;
+        };
+        let mut value = Amount::ZERO;
+        let mut no_rate = false;
+        let mut natives: Vec<(Amount, String)> = Vec::new();
+        let mut categories: Vec<String> = Vec::new();
+        for line in bill
+            .lines
+            .iter()
+            .filter(|line| !matches!(line.item.kind, UtilityKind::Housing { .. }))
+        {
+            let left = line.amount.or(line.estimate).unwrap_or(Amount::ZERO) - line.paid;
+            if left <= Amount::ZERO {
+                continue;
+            }
+            match book.convert(left, &line.item.currency, currency, at) {
+                Some(converted) => value += converted,
+                None => no_rate = true,
+            }
+            let code = line.item.currency.to_uppercase();
+            match natives.iter_mut().find(|(_, known)| *known == code) {
+                Some((sum, _)) => *sum += left,
+                None => natives.push((left, code)),
+            }
+            if !categories.contains(&line.item.category) {
+                categories.push(line.item.category.clone());
+            }
+        }
+        if natives.is_empty() {
+            continue;
+        }
+        out.push(PlannedItem {
+            source: PlannedSource::UtilityBill,
+            id: store.id.clone(),
+            name: store.name.clone(),
+            class: FlowClass::Fixed,
+            value,
+            no_rate,
+            date: bill.pay_day.map(|day| calendar::clamp_day(first, day)),
+            planned_date: None,
+            native: (natives.len() == 1).then(|| natives.remove(0)),
+            categories,
+            into: None,
+        });
     }
     out
 }

@@ -18,7 +18,7 @@ import {
 /** Where a Home to-do leads and its mark (board 459404, «Нужно сделать»). */
 export const TODO_ROUTE: Record<TodayTodoKind, RouteLocationRaw> = {
   shortfall: { name: 'money' },
-  utility_overdue: { name: 'money' },
+  utility_overdue: { name: 'money-bills', query: { view: 'utilities' } },
   rejected_run: { name: 'automations-journal' },
   unconfirmed_run: { name: 'automations-journal' },
   queued_workflow: { name: 'automations' },
@@ -29,6 +29,13 @@ export const TODO_ROUTE: Record<TodayTodoKind, RouteLocationRaw> = {
   insurance_ends: { name: 'money' },
   interest_check: { name: 'money' },
   distribution: { name: 'automations-journal' },
+}
+
+export function todoRoute(todo: TodayTodo): RouteLocationRaw {
+  if (todo.kind === 'utility_overdue' && todo.source_id && todo.date) {
+    return { name: 'money-bills', query: { view: 'utilities', property: todo.source_id, bill: todo.date.slice(0, 7) } }
+  }
+  return TODO_ROUTE[todo.kind]
 }
 
 export const TODO_ICON: Record<TodayTodoKind, Component> = {

@@ -65,5 +65,7 @@
   "homeScreen.firstRun.limits": "Set limits",
   "homeScreen.firstRun.limitsHint": "we will suggest them from the first spending",
   "homeScreen.firstRun.addAccount": "Add an account",
-  "homeScreen.firstRun.done": "done"
+  "homeScreen.firstRun.done": "done",
+  "homeScreen.summary.overdue": "overdue since {date}",
+  "homeScreen.summary.untilPerDay": "{amount} a day until {date}"
 }

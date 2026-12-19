@@ -3,7 +3,8 @@
 import { mockNetWorthTrend } from '../analytics/dashboard-tiles'
 import { MOCK_PER_USD } from '../fx-rates'
 import { analyticsContext } from '../market'
-import { dailyBudget, money } from './budget-calc'
+import { currentMonth, dailyBudget, money } from './budget-calc'
+import { mockMonthAllowance } from '../month-flow-now'
 import { upcoming } from './upcoming'
 import { scenarios } from './calculator'
 import { capitalHealth } from './health'
@@ -130,7 +131,12 @@ function todos(ctx: PlanningMockContext, settings: Settings, currency: string): 
 
 function dashboardToday(ctx: PlanningMockContext, settings: Settings, period: DashPeriod): DashboardToday {
   const trend = mockNetWorthTrend(period, analyticsContext())
-  const budget = dailyBudget(ctx, settings.daily_budget_mode, Number(settings.savings_rate))
+  const budget = dailyBudget(
+    ctx,
+    settings.daily_budget_mode,
+    Number(settings.savings_rate),
+    mockMonthAllowance(currentMonth()),
+  )
   const all = todos(ctx, settings, budget.currency)
   return {
     period,

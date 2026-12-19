@@ -9,6 +9,7 @@ import { monthKeyOf } from './budget-overview'
 import { mockCalendar } from './entry'
 import { flows, money } from './flows'
 import type { AnalyticsMockContext, MockFlow } from './flows'
+import { billRows, blank, type MockBillDue } from './flow-rows'
 
 const USUAL_MONTHS = 6
 const MIN_USUAL_MONTHS = 2
@@ -102,24 +103,6 @@ function cumulative(scope: Scope, pick: Pick): CumDay[] {
   })
 }
 
-const blank = (key: string, name: string, source: FlowSource): FlowRow => ({
-  key,
-  name,
-  source,
-  planned: null,
-  actual: '0',
-  native: null,
-  day: null,
-  status: 'unplanned',
-  occurrence: null,
-  limit: null,
-  months: [],
-  usual: null,
-  usual_to_date: null,
-  forecast: null,
-  tx_ids: [],
-})
-
 function categoryRows(
   scope: Scope,
   kind: FlowGroupKind,
@@ -202,6 +185,7 @@ export function mockMonthFlow(
   limits: ReadonlyMap<string, number> = new Map(),
   /** The running month's put-aside under the stored plan (the number `list_savings` and the plan dialog show) and its split by the rule. */
   plan: { putAside: number; pots: (pool: number) => { key: string; name: string; amount: number }[] } | null = null,
+  bills: MockBillDue[] = [],
 ): MonthFlow {
   const scope = scopeOf(month, basis, ctx)
   const of = (kind: FlowGroupKind) => scope.shown.filter((flow) => kindOf(flow) === kind)
@@ -218,7 +202,11 @@ export function mockMonthFlow(
     })),
     ...plannedRows(month, ctx, true),
   ].sort((left, right) => (left.day ?? 0) - (right.day ?? 0))
-  const fixedRows = [...plannedRows(month, ctx, false), ...categoryRows(scope, 'fixed', ctx, limits)]
+  const fixedRows = [
+    ...plannedRows(month, ctx, false),
+    ...billRows(month, ctx, bills, scope.days, scope.elapsed),
+    ...categoryRows(scope, 'fixed', ctx, limits),
+  ]
   const flexibleRows = categoryRows(scope, 'flexible', ctx, limits)
 
   const actual = (kind: FlowGroupKind) => total(of(kind))

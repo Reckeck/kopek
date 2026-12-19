@@ -2,8 +2,8 @@ import { computed } from 'vue'
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 
 import { useConversions } from '@/entities/currency'
-import { useReport } from '@/entities/report'
-import { liveRoots, purposeGroup } from '@/entities/store'
+import { useMonthFlow, useReport } from '@/entities/report'
+import { isRentedHome, liveRoots, purposeGroup } from '@/entities/store'
 import { call } from '@/shared/api/ipc'
 import { useStoreTree } from '@/shared/api/queries'
 import { localDate } from '@/shared/lib/planning'
@@ -16,6 +16,7 @@ import { expectedLine, useExpectedList } from '@/entities/expected'
 import { formatDayMonthShort } from '@/shared/lib/format'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { expectedThisWeek, expectedTodos } from '../lib/expected-home'
+import { agendaPayment, overdueBill } from '../lib/next-payment'
 
 /** How many days «Ближайшие 7 дней» and the money forecast look ahead. */
 export const UPCOMING_DAYS = 7
@@ -38,6 +39,7 @@ export function useHome() {
     queryKey: ['upcoming', FORECAST_DAYS],
     queryFn: () => call<UpcomingItem[]>('get_upcoming', { days: FORECAST_DAYS }),
   })
+  const monthFlow = useMonthFlow(month)
   const budgets = useQuery({ queryKey: ['budget-status'], queryFn: () => call<BudgetStatus[]>('get_budget_status') })
   const calendar = useQuery({
     queryKey: ['calendar', month],
@@ -73,7 +75,7 @@ export function useHome() {
   const settings = useSettingsStore()
   const fx = useConversions()
 
-  const accounts = computed(() => liveRoots(tree.data.value ?? []))
+  const accounts = computed(() => liveRoots(tree.data.value ?? []).filter((node) => !isRentedHome(node.store)))
   const capital = computed(() => summary.data.value?.net_worth ?? null)
 
   const expected = useExpectedList()
@@ -97,8 +99,12 @@ export function useHome() {
     const last = addDays(today, UPCOMING_DAYS)
     return (upcoming.data.value ?? []).filter((item) => item.date >= today && item.date <= last)
   })
-  /** The next payment going out: the «Ближайший платёж» tile. */
-  const nextPayment = computed(() => week.value.find((item) => item.amount !== null && Number(item.amount) < 0) ?? null)
+  const nextPayment = computed(() => {
+    const overdue = summary.data.value?.todos.find((todo) => todo.kind === 'utility_overdue') ?? null
+    if (overdue) return overdueBill(overdue, summary.data.value?.budget_currency ?? null, t)
+    const item = week.value.find((entry) => entry.amount !== null && Number(entry.amount) < 0)
+    return item ? agendaPayment(item) : null
+  })
 
   /**
    * The everyday money stepped by the plan: the line of «Деньги на 30 дней». The accounts are summed
@@ -131,6 +137,7 @@ export function useHome() {
     summary,
     upcoming,
     budgets,
+    monthFlow,
     calendar,
     recent,
     uncategorized,

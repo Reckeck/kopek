@@ -3,6 +3,7 @@
 import { txMeta } from '@/shared/lib/transactions'
 import type { MockBasis } from '../period'
 import { categorySpent, currentMonth, dailyBudget, goalProgress, money, monthSummary, monthTotals } from './budget-calc'
+import { mockMonthAllowance } from '../month-flow-now'
 import { mockApplyPlan, mockPlanPreview, mockPutAside } from './plan-preview'
 import { mockSavings } from './savings'
 import { dropWorkflow, listed, mainOf, syncWorkflow } from './automation-workflow'
@@ -186,7 +187,7 @@ export function planAutomations(
         })
     }
     case 'get_daily_budget':
-      return dailyBudget(ctx, settings.daily_budget_mode, rate)
+      return dailyBudget(ctx, settings.daily_budget_mode, rate, mockMonthAllowance(currentMonth()))
     case 'preview_month_plan':
       return mockPlanPreview(
         ctx,
