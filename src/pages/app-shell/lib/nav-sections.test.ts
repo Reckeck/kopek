@@ -29,11 +29,16 @@ describe('nav sections', () => {
 
   it('lists the pages of «Бюджет» for the sidebar and the phone row, the root first (budget rework W2, revised)', () => {
     const budget = NAV_SECTIONS.find((section) => section.id === 'budget')
-    expect(budget?.pages?.map((page) => page.name)).toEqual(['money', 'money-operations', 'money-review'])
+    expect(budget?.pages?.map((page) => page.name)).toEqual([
+      'money',
+      'money-operations',
+      'money-upcoming',
+      'money-review',
+    ])
     expect(budget?.pages?.[0].name).toBe(budget?.root)
     expect(sectionOfPage('money-review')?.id).toBe('budget')
-    expect(sectionOfRoute('money-bills')?.id).toBe('budget')
-    expect(sectionOfPage('money-bills')).toBeUndefined()
+    expect(sectionOfRoute('money-upcoming')?.id).toBe('budget')
+    expect(sectionOfPage('money-upcoming')?.id).toBe('budget')
     expect(sectionOfPage('money-category')).toBeUndefined()
     expect(sectionOfPage('dashboard')).toBeUndefined()
   })

@@ -2,7 +2,7 @@ import { isAdvancedLocation } from '@/shared/lib/app-level'
 
 /** The menu's sections, in the order they show; inside a section the rows are in the order they show. */
 export const MENU_GROUPS = [
-  { id: 'sections', rows: ['planned', 'notifications', 'tools'] },
+  { id: 'sections', rows: ['notifications', 'tools'] },
   { id: 'vault', rows: ['sync', 'backup', 'raise', 'switch', 'forget', 'lock'] },
   { id: 'app', rows: ['settings', 'help'] },
 ] as const
@@ -23,7 +23,7 @@ export interface MenuRowContext {
   inHistory: boolean
   /** Below the top protection level the menu offers the move up. */
   canRaise: boolean
-  /** The advanced level shows: the rows of its screens (planned) wait for it. */
+  /** The advanced level shows: the rows of its screens wait for it. */
   advanced: boolean
 }
 
@@ -34,7 +34,7 @@ const VAULT_ROWS: readonly MenuRowId[] = ['backup', 'raise', 'switch', 'forget']
 function shows(id: MenuRowId, context: MenuRowContext): boolean {
   if (!context.phone && SIDEBAR_ROWS.includes(id)) return false
   if (context.sandbox && VAULT_ROWS.includes(id)) return false
-  // A row named like a route of the advanced level («Автоматизации», «Запланировано») leads there: it waits for the level.
+  // A row named like a route of the advanced level («Автоматизации») leads there: it waits for the level.
   if (!context.advanced && isAdvancedLocation(id)) return false
   if (id === 'raise') return context.canRaise
   if (id === 'switch' || id === 'lock') return context.encrypted

@@ -4,7 +4,6 @@ import { UserRound } from 'lucide-vue-next'
 
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
-import { NotificationList } from '@/widgets/notification-list'
 
 import ProfileMenuList from './ProfileMenuList.vue'
 import { useProfileMenu } from './use-profile-menu'
@@ -15,7 +14,7 @@ import { useProfileMenu } from './use-profile-menu'
  * of one style in labelled sections, one line each, the live fact at the row's end. A dot on the button: sync in trouble.
  */
 const { t } = useI18n()
-const { open, notificationsOpen, unread, attention, vaultName, vaultLevel, groups } = useProfileMenu()
+const { open, unread, attention, vaultName, vaultLevel, groups } = useProfileMenu()
 </script>
 
 <template>
@@ -43,5 +42,4 @@ const { open, notificationsOpen, unread, attention, vaultName, vaultLevel, group
   >
     <ProfileMenuList :groups="groups" />
   </Dialog>
-  <NotificationList v-model:open="notificationsOpen" />
 </template>

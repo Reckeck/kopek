@@ -4,7 +4,7 @@ const page = (name: string) => () => import('@/pages/automations').then((module)
 
 /**
  * «Automations» = «Правила и схемы» (Q33): the rules and the schemes on one page, the templates a sheet of it; the journal,
- * the alerts, a rule and a source each under its own title. The reminders and the sources left for «Регулярные» and Settings.
+ * a rule and a source each under its own title. The reminders and the price alerts live in «Уведомления», the sources in Settings.
  */
 export const automationsRoutes: RouteRecordRaw[] = [
   {
@@ -22,12 +22,6 @@ export const automationsRoutes: RouteRecordRaw[] = [
         name: 'automations-journal',
         component: page('AutomationsJournal'),
         meta: { i18n: 'automations.tab.journal' },
-      },
-      {
-        path: 'alerts',
-        name: 'automations-alerts',
-        component: page('AutomationsAlerts'),
-        meta: { i18n: 'automations.tab.alerts' },
       },
       {
         path: 'sources/:id',

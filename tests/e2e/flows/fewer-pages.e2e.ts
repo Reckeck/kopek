@@ -81,17 +81,14 @@ test('the data sources of rules live in Settings › «Источники дан
   expect(await app.exists('[data-settings-sources]')).toBe(true)
 })
 
-test('«Счета и напоминания» is one page: both parts, no tabs, an old ?view= stays an address of the same page', async ({
-  app,
-}) => {
+test('«Скоро» holds the utilities: no tabs, ?view=utilities stays an address of the same page', async ({ app }) => {
   await app.unlock()
   for (const width of [1280, 390] as const) {
-    for (const query of ['', '?view=utilities', '?view=reminders']) {
-      await app.at(`/money/bills${query}`, { width })
+    for (const query of ['', '?view=utilities']) {
+      await app.at(`/money/upcoming${query}`, { width })
       await app.waitFor(`return document.querySelector('[data-bills-utilities]') !== null`, 'the utilities')
-      await app.waitFor(`return document.querySelector('[data-reminders-soon]') !== null`, 'the reminders')
       expect(await app.exists('[data-regular-views] [role="tablist"]')).toBe(false)
-      expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money/bills')
+      expect(await app.page.eval<string>(`return location.pathname`)).toBe('/money/upcoming')
     }
     expect(
       await app.page.eval<boolean>(

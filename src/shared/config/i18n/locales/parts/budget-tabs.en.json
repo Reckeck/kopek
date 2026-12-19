@@ -25,7 +25,7 @@
   "budgetReports.kind.label": "Report",
   "opsViews.backToList": "List",
   "tour.budgetTabs.tabs.title": "Pages of the budget",
-  "tour.budgetTabs.tabs.body": "“Month”, “Operations” and “Totals” are pages of one section: under “Budget” in the sidebar, one row over the page on a phone.",
+  "tour.budgetTabs.tabs.body": "“Month”, “Operations”, “Upcoming” and “Totals” are pages of one section: under “Budget” in the sidebar, one row over the page on a phone.",
   "whatsNew.budgetTabs.title": "Budget and operations in one section",
   "whatsNew.budgetTabs.tabs": "Four sections in the menu instead of five: “Operations” is now a page of “Budget” next to “Month”, “Payments” and “Reports” — under “Budget” in the sidebar, one row over the page on a phone. Old links in notices open the new page; Alt 2–4 are Budget, People, Capital.",
   "whatsNew.budgetTabs.payments": "“Regular” is now called “Payments”: the month’s payments by day as a list or a calendar (the two icons on the left) and “New payment”; utilities, reminders and automations are in “More” under them.",

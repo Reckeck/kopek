@@ -10,7 +10,7 @@ for (const width of [1280, 390] as const) {
   const TEXT = `Платить за зал ${width}`
   test(`a repeating reminder is finished at ${width}`, async ({ app }) => {
     await app.unlock({ locale: 'ru' })
-    await app.at('/money/bills?view=reminders', { width })
+    await app.at('/notifications?view=reminders', { width })
     await app.page.eval(`${CALL}
       const due = new Date(Date.now() + 2 * 86400000).toISOString()
       await call('create_reminder', { input: { text: ${JSON.stringify(TEXT)}, due_at: due, repeat: { every: 1, unit: 'month' }, pay: null } })

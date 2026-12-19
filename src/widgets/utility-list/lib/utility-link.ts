@@ -6,7 +6,7 @@ import type { LocationQuery, RouteLocationRaw } from 'vue-router'
  */
 export function utilityLink(sheet: Record<string, string>, propertyId?: string): RouteLocationRaw {
   return {
-    name: 'money-bills',
+    name: 'money-upcoming',
     query: { view: 'utilities', ...(propertyId ? { property: propertyId } : {}), ...sheet },
   }
 }

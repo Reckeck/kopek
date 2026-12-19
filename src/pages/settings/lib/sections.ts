@@ -24,7 +24,6 @@ export const SETTINGS_SUBSECTIONS = {
   agents: 'vault',
   backups: 'vault',
   'sync-history': 'sync',
-  notifications: 'accounting',
   sources: 'accounting',
 } as const satisfies Record<string, SettingsListSection>
 
@@ -46,7 +45,6 @@ export const SECTION_TITLE: Readonly<Record<SettingsSectionId, string>> = {
   agents: 'agents.title',
   backups: 'settingsScreen.backups',
   'sync-history': 'settingsScreen.syncHistory',
-  notifications: 'settingsScreen.notifications',
   sources: 'settingsScreen.sources',
 }
 

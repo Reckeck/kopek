@@ -106,7 +106,7 @@ test('a rent added after its pay day is not overdue and its first payment is nex
   expect(periods.current).toBe(0)
   expect(periods.next).toBe(1)
 
-  await app.at('/money/bills', { width: 1280 })
+  await app.at('/money/upcoming', { width: 1280 })
   await app.waitFor(`return document.body.textContent.includes('${home.name}')`, 'the home on the Bills page')
   const overdue = await app.page.eval<boolean>(
     `return [...document.querySelectorAll('[data-utility-bill-card]')].some((node) => node.textContent.includes('${home.name}') && node.querySelector('[data-overdue]') !== null)`,
@@ -118,22 +118,20 @@ test('a past due bill reads «просрочено» with the same date on the B
   await app.unlock({ locale: 'ru' })
   const home = await rentedHome(app, 'late', { dueDay: 5, contractMonthsAgo: 3, water: true })
 
-  await app.at('/money/bills', { width: 1280 })
+  await app.at('/money/upcoming', { width: 1280 })
   const card = `[data-utility-bill-card]:has([data-utility-bill-note])`
   await app.waitFor(
     `return [...document.querySelectorAll('${card}')].some((node) => node.textContent.includes('${home.name}') && node.querySelector('[data-utility-bill-due]'))`,
     'the home bill card with its due date',
   )
-  const bills = await app.page.eval<{ due: string; overdue: boolean; readings: boolean; reminder: boolean }>(`
+  const bills = await app.page.eval<{ due: string; overdue: boolean; readings: boolean }>(`
     const node = [...document.querySelectorAll('${card}')].find((item) => item.textContent.includes('${home.name}'))
     const due = node.querySelector('[data-utility-bill-due]')
     return { due: due?.textContent.trim() ?? '', overdue: due?.hasAttribute('data-overdue') ?? false,
-      readings: node.querySelector('[data-utility-readings]') !== null,
-      reminder: document.querySelector('[data-bills-reminders]').textContent.includes('Оплатить ЖКХ: ${home.name}') }`)
+      readings: node.querySelector('[data-utility-readings]') !== null }`)
   expect(bills.due).toBe(`просрочен с ${home.dueLabel}`)
   expect(bills.overdue).toBe(true)
   expect(bills.readings).toBe(false)
-  expect(bills.reminder).toBe(false)
   const reminders = await app.page.eval<string[]>(
     `${CALL} return (await call('list_reminders')).map((row) => row.text)`,
   )
@@ -164,7 +162,7 @@ test('the bill pages fit 360, 390 and 1440 without sideways scroll', async ({ ap
     [390, 844, true],
     [1440, 900, false],
   ] as const) {
-    for (const route of ['/money/bills', `/stores/${home.id}`]) {
+    for (const route of ['/money/upcoming', `/stores/${home.id}`]) {
       await app.at(route, { width: touch ? 390 : 1280 })
       await app.page.viewport(width, height, touch)
       await app.waitFor(

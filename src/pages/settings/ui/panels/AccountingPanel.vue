@@ -32,7 +32,7 @@ const areas = useAreas()
     <SettingsRow
       :label="t('settingsScreen.notifications')"
       :value="summary.notifications.value"
-      :to="{ name: 'settings', query: { section: 'notifications' } }"
+      :to="{ name: 'notifications', query: { view: 'settings' } }"
     />
     <SettingsRow
       v-if="areas.on.value.business"

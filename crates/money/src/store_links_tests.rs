@@ -381,7 +381,7 @@ fn records_the_user_can_open_are_named_and_a_service_collection_stays_other() {
         .unwrap();
     assert_eq!(
         rent.link.as_deref(),
-        Some("money-bills?view=utilities&item=u&property=home")
+        Some("money-upcoming?view=utilities&item=u&property=home")
     );
     assert_eq!(by(LinkKind::Alert).link.as_deref(), Some("open:alert:a"));
     assert_eq!(by(LinkKind::PendingImport).count, 2);

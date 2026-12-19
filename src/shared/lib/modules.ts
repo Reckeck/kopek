@@ -31,7 +31,7 @@ export const BUSINESS_MODULE_VIEWS: readonly GatedView[] = []
  */
 export const PROPERTY_MODULE_ROUTES: readonly string[] = []
 export const PROPERTY_MODULE_VIEWS: readonly GatedView[] = [
-  { route: 'money-bills', key: 'view', value: 'utilities', tour: 'money-utilities' },
+  { route: 'money-upcoming', key: 'view', value: 'utilities', tour: 'money-utilities' },
 ]
 
 export const MODULE_AREAS: Record<ModuleName, GatedArea> = {

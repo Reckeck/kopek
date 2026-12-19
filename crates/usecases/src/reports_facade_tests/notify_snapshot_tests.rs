@@ -138,7 +138,10 @@ fn an_old_snapshot_link_leads_to_the_merged_page() {
     value["notices"][0]["link"] = serde_json::json!("automations-reminders");
     let old: NotificationSnapshot = serde_json::from_value(value).unwrap();
     let due = old.due(secs_or_now("2026-03-05T10:00:00Z"), &HashSet::new());
-    assert_eq!(due[0].link.as_deref(), Some(crate::routes::BILLS_REMINDERS));
+    assert_eq!(
+        due[0].link.as_deref(),
+        Some(crate::routes::NOTIFICATIONS_REMINDERS)
+    );
 }
 
 #[test]

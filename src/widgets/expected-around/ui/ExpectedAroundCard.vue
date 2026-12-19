@@ -24,7 +24,7 @@ const heading = computed(() => props.title ?? t('expected.account.title', { coun
     <div class="flex min-h-14 items-center justify-between gap-3 px-4 pt-2">
       <h3 class="min-w-0 truncate text-base font-medium">{{ heading }}</h3>
       <RouterLink
-        :to="{ name: 'planned' }"
+        :to="{ name: 'money-upcoming' }"
         :class="[CARD_HEAD_LINK, 'font-medium']"
         data-expected-all
       >

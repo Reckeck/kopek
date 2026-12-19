@@ -1,2 +1,2 @@
-export { default as NotificationList } from './ui/NotificationList.vue'
+export { default as NotificationJournal } from './ui/NotificationJournal.vue'
 export { useUnreadNotices } from './model/use-unread-notices'

@@ -49,7 +49,7 @@ test('price alert: create from the asset page, edit, delete', async ({ app }) =>
   expect(created).toMatchObject({ condition: 'above', repeats: true })
   expect((await alerts(app)).length).toBe(before + 1)
 
-  await app.at('/automations/alerts', { width: 1280 })
+  await app.at('/notifications?view=alerts', { width: 1280 })
   await app.click(`[data-alert="${created?.id}"] button[aria-label="Изменить алерт"]`)
   await app.waitFor(`return document.querySelector('[data-price-alert]') !== null`, 'the edit dialog')
   expect(await app.text('[data-alert-save]')).toBe('Сохранить')

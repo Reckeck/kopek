@@ -48,8 +48,6 @@ export const TOURS: Record<string, TourStep[]> = {
   ...SETTINGS_TOURS,
   ...TAX_TOURS,
   ...CATEGORIES_TOURS,
-  // v3.4 «Запланировано и в пути».
-  planned: [{ target: 'planned-filter', key: 'planned.filter', side: 'bottom' }],
   ...DOCUMENT_TOURS,
   // Home: the figures, the to-dos, where the money went; then the shell around it.
   dashboard: [
@@ -271,9 +269,13 @@ export const VIEW_TOURS: Record<string, { key: string; tours: Record<string, str
     key: 'view',
     tours: OPERATIONS_VIEW_TOURS,
   },
-  'money-bills': {
+  'money-upcoming': {
     key: 'view',
-    tours: { utilities: 'money-utilities', reminders: 'automations-reminders' },
+    tours: { utilities: 'money-utilities' },
+  },
+  notifications: {
+    key: 'view',
+    tours: { reminders: 'automations-reminders', alerts: 'notifications-alerts', settings: 'settings-notifications' },
   },
   settings: {
     key: 'section',

@@ -37,7 +37,7 @@ test('the account lists what it waits for and what it will hold after each', asy
     await app.page.eval<string>(
       `return document.querySelector('[data-expected-around] [data-expected-all]')?.getAttribute('href') ?? ''`,
     ),
-  ).toBe('/planned')
+  ).toBe('/money/upcoming')
   expect(steps).toMatch(/326990/)
   await app.page.eval(`document.querySelector('[data-expected-around]').scrollIntoView(); return true`)
   await app.screenshot('t110-account-390')

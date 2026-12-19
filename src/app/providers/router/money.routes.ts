@@ -48,12 +48,12 @@ export const moneyRoutes: RouteRecordRaw = {
           meta: { i18n: 'budgetReview.title', group: 'month' },
         },
         {
-          // «Счета и напоминания» (budget v2, D12): the utilities' bills and the reminders on a page of their own, no tabs; the
-          // utility row of «Обязательные» and «Ещё» lead here.
-          path: 'bills',
-          name: 'money-bills',
-          component: () => import('@/pages/regular').then((page) => page.RegularPage),
-          meta: { i18n: 'budgetBills.title', group: 'plan' },
+          // «Скоро» (soon-notices A): one feed by date of what comes and what leaves, the money in transit on top and the
+          // homes' utilities under it (`?view=utilities`); it took the place of «Счета и напоминания» and «Запланировано».
+          path: 'upcoming',
+          name: 'money-upcoming',
+          component: () => import('@/pages/upcoming').then((page) => page.UpcomingPage),
+          meta: { i18n: 'upcoming.title', group: 'plan' },
         },
         {
           // «Категории» (boards 528789, 994844; the rules live in a category's panel): Settings › «Категории» leads here; it sits in the Budget.

@@ -976,7 +976,7 @@ fn alerts_tick(app: &AppHandle, memory: &mut Memory) {
                     alert.price,
                     alert.currency.to_uppercase()
                 ),
-                Some(kopek_base::routes::AUTOMATIONS_ALERTS.into()),
+                Some(kopek_base::routes::NOTIFICATIONS_ALERTS.into()),
                 kopek_model::now_iso(),
             )
         })

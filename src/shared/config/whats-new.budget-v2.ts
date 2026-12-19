@@ -8,7 +8,7 @@ export const WHATS_NEW_BUDGET_V2: WhatsNewEntry[] = [
     points: [
       { key: 'tabs', route: 'money-review' },
       { key: 'payment', route: 'money' },
-      { key: 'bills', route: 'money-bills' },
+      { key: 'bills', route: 'money-upcoming' },
       { key: 'optional', route: 'money' },
     ],
   },

@@ -180,7 +180,7 @@ fn link_of(
                 name,
                 Some(format!(
                     "{}&item={own}&property={}",
-                    routes::BILLS_UTILITIES,
+                    routes::UPCOMING_UTILITIES,
                     text(record, "property_id")
                 )),
             )
