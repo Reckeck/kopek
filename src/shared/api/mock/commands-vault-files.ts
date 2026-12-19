@@ -21,9 +21,9 @@ export interface MockRecent {
 
 const DAY = 86400
 
-/** Recent vaults of the mock, newest first (Full-New-Recents: «vault», «семья», «old-2024»). */
+/** Recent vaults of the mock, newest first (Full-New-Recents: «Бюджет», «семья», «old-2024»). */
 export const mockRecents: MockRecent[] = [
-  { path: '/home/anna/Документы/vault.wallet', opened: Math.floor(Date.now() / 1000), exists: true, encrypted: true },
+  { path: '/home/anna/Документы/Бюджет.wallet', opened: Math.floor(Date.now() / 1000), exists: true, encrypted: true },
   {
     path: '/home/anna/Документы/Семья/семья.wallet',
     opened: Math.floor(Date.now() / 1000) - 13 * DAY,

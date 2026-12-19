@@ -49,7 +49,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     :class="
       cn(
         'group/toggle-group flex w-fit items-center gap-[--spacing(var(--gap))] rounded-md',
-        'data-[variant=segmented]:rounded-lg data-[variant=segmented]:bg-muted data-[variant=segmented]:p-1',
+        'data-[variant=segmented]:rounded-lg data-[variant=segmented]:bg-muted data-[variant=segmented]:p-1 data-[variant=segmented]:pointer-coarse:p-0',
         // The track is the control: it has the scale's height, its items fill it (a segmented row beside an input lines up).
         props.variant === 'segmented' && CONTROL_HEIGHT[props.size ?? 'default'],
         // `sm` is still 40 px on touch (rule 16), like a `sm` button: the segments inside keep a ≥ 40 px touch target.

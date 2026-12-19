@@ -23,7 +23,7 @@ const search = defineModel<string>({ default: '' })
       :aria-label="props.label"
       :placeholder="props.label"
       autocomplete="off"
-      class="h-9 flex-1 rounded-none border-0 bg-transparent px-0 text-sm text-foreground shadow-none dark:bg-transparent"
+      class="h-9 flex-1 pointer-coarse:h-10 rounded-none border-0 bg-transparent px-0 text-sm text-foreground shadow-none dark:bg-transparent"
       :class="'focus-visible:border-0 focus-visible:ring-0 focus-visible:ring-offset-0'"
     />
   </div>
