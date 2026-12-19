@@ -1,0 +1,22 @@
+{
+  "monthBudget.currencies.title": "By currency",
+  "monthBudget.currencies.total": "total ≈ {total}",
+  "monthBudget.currencies.scope": "Which accounts to count",
+  "monthBudget.currencies.all": "All",
+  "monthBudget.currencies.everyday": "Everyday",
+  "monthBudget.currencies.noRate": "no rate",
+  "monthBudget.currencies.share": "{pct} %",
+  "monthBudget.currencies.accounts": "Accounts in {currency}",
+  "monthBudget.currencies.empty": "No money on the accounts yet.",
+  "monthBudget.currencies.spent": "Spent this month:",
+  "monthBudget.currencies.detail.title": "Money in {currency}",
+  "monthBudget.currencies.detail.hint": "The accounts holding this currency and the operations in it.",
+  "monthBudget.currencies.detail.accounts": "Accounts",
+  "monthBudget.currencies.detail.operations": "Operations in {currency}",
+  "monthBudget.currencies.detail.noOperations": "No operations in this currency.",
+  "tour.monthBudget.currencies.title": "By currency",
+  "tour.monthBudget.currencies.body": "How much money you hold in each currency and its share in the budget currency. A currency opens its accounts and operations.",
+  "whatsNew.moneyByCurrency.title": "Money by currency",
+  "whatsNew.moneyByCurrency.list": "The month page now lists your money «By currency»: how much is in roubles, dollars, baht, their share and their worth in the budget currency. The «Everyday / All» switch picks which accounts count.",
+  "whatsNew.moneyByCurrency.panel": "A currency opens its accounts and the operations in it; under the list, the month's spending by the currency it was paid in."
+}

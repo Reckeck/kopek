@@ -15,6 +15,7 @@ export const PRICED_KEYS = [
   ['fx-table'],
   ['net-worth'],
   ['contacts', 'summaries'],
+  ['report', 'money-by-currency'],
 ]
 
 /**

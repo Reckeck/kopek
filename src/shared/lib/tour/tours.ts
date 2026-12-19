@@ -35,6 +35,7 @@ const MONTH_STEPS: TourStep[] = [
   { target: 'flow-limits', key: 'monthFlow.limits', side: 'left' },
   { target: 'month-mandatory', key: 'budgetV2.mandatory', side: 'left' },
   { target: 'month-savings', key: 'budgetV2.savings', side: 'top' },
+  { target: 'month-currencies', key: 'monthBudget.currencies', side: 'top' },
   // Shown only while a row's panel is open.
   { target: 'flow-chart', key: 'monthFlow.chart', side: 'left' },
   { target: 'flow-feed', key: 'monthFlow.feed', side: 'left' },

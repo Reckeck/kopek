@@ -388,6 +388,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     read("get_last_purchase_list", Operations).also_reads(&[Contacts]),
     read("get_meter_trend", Property),
     read("get_module_data", Settings),
+    read("get_money_by_currency", Reports),
     read("get_month_balance", Reports),
     read("get_month_flow", Reports).also_reads(&[Contacts]),
     read("get_month_pace", Reports),
