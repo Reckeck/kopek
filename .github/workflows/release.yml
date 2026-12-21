@@ -71,7 +71,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Rust as mise.toml pins it (no version in this file).
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install_args: rust
           cache: false
@@ -114,7 +114,7 @@ jobs:
         with:
           persist-credentials: false
       # Rust as mise.toml pins it (no version in this file).
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install_args: rust
           cache: false
@@ -309,12 +309,12 @@ jobs:
 
       # ---- windows
       # Rust, node and pnpm as mise.toml pins them. MSVC is on the runner image (xtask checks it).
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         if: matrix.name == 'windows'
         with:
           install_args: rust node pnpm
           cache: false
-      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         if: matrix.name == 'windows' && env.USE_CACHE == 'true'
         with:
           tool: sccache@${{ env.SCCACHE_PIN }}
@@ -387,7 +387,7 @@ jobs:
         with:
           name: dist
           path: dist
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install_args: rust
           cache: false
