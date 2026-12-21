@@ -26,7 +26,7 @@ time.workspace = true
 base64 = "0.23"
 sha2.workspace = true
 # Document PDFs (ADR 08, T142): the typst project's writer, font parser and subsetter (MIT OR Apache-2.0).
-pdf-writer = "0.15"
+pdf-writer = "0.16"
 subsetter = { version = "0.2.6", default-features = false }
 ttf-parser = "0.25"
 miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
