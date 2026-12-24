@@ -14,8 +14,6 @@ const props = defineProps<{
   label: string
   /** The ring around today's dot: the card's own fill. */
   ring: string
-  /** Red, in place of the last day: «деньги закончатся 24-го» (board 399395). */
-  endNote?: string
 }>()
 
 const { locale } = useI18n()
@@ -99,8 +97,7 @@ const last = computed(() => props.days.at(-1)?.date)
     </div>
     <figcaption class="flex justify-between text-2xs font-medium text-muted-foreground">
       <span>{{ first ? formatDayAbbr(first, locale) : '' }}</span>
-      <span v-if="endNote" class="text-destructive">{{ endNote }}</span>
-      <span v-else>{{ last ? formatDayAbbr(last, locale) : '' }}</span>
+      <span>{{ last ? formatDayAbbr(last, locale) : '' }}</span>
     </figcaption>
   </figure>
 </template>

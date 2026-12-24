@@ -12,7 +12,6 @@ import { Skeleton } from '@/shared/ui/skeleton'
 
 import { belowFloor } from '../lib/forecast'
 import { HERO_TONE_CLASS, heroState } from '../lib/hero-tone'
-import { monthPerDay } from '../lib/month-per-day'
 import type { HomeData } from '../model/use-home'
 import HomeTile from './HomeTile.vue'
 
@@ -25,15 +24,11 @@ const advanced = computed(() => areas.on.value.advanced)
 /** Until the settings arrive the row keeps four places, the fourth a skeleton, so nothing moves when they do (rule 17). */
 const simple = computed(() => areas.known.value && !advanced.value)
 
-const daily = computed(() => props.home.daily.data.value)
-const burn = computed(() =>
-  (props.home.calendar.data.value?.days ?? []).map((day) => ({ date: day.date, left: Number(day.left ?? 0) })),
-)
-/** The same green / amber / red as the phone's hero (boards 1049287, 1049541). */
-const state = computed(() => (daily.value ? heroState(daily.value, burn.value, props.home.today) : null))
+/** The same figures and the same green / amber / red as the phone's hero (boards 1049287, 1049541): the month flow's. */
+const state = computed(() => heroState(props.home.monthFlow.data.value, props.home.month))
 /** On pace the tile is a card like the others; only a tight or short day tints it, because the colour then says something. */
 const todayTint = computed(() => (state.value && state.value.tone !== 'pace' ? HERO_TONE_CLASS[state.value.tone].card : ''))
-const perDay = computed(() => monthPerDay(props.home.monthFlow.data.value, props.home.month))
+const until = computed(() => (state.value ? formatDayMonth(`${state.value.until}T12:00:00`) : ''))
 const capital = computed(() => props.home.capital.value)
 const change = computed(() => {
   const value = capital.value
@@ -61,19 +56,19 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
 <template>
   <!-- Four in a row only where each tile keeps its figure on one line (content ≥ 56rem); 2×2 below. -->
   <div class="grid grid-cols-2 gap-3 lg:gap-6" :class="simple ? '@4xl:grid-cols-3' : '@4xl:grid-cols-4'" data-tour="home-figures">
-    <HomeTile :to="paceTo" class="p-5" :class="todayTint" data-home-tile="today">
+    <HomeTile :to="paceTo" class="p-5" :class="todayTint" data-home-tile="today" :data-hero-tone="state?.tone">
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('home.figures.leftToday') }}</p>
-        <p class="figure">
-          <Money v-if="daily && state" :amount="state.today" :currency="daily.currency" :decimals="0" />
+        <p class="figure" data-home-today-figure>
+          <Money v-if="state" :amount="state.today" :currency="state.currency" :decimals="0" />
           <template v-else>—</template>
         </p>
-        <i18n-t v-if="daily && state?.tone === 'short'" keypath="homeScreen.hero.shortPill" tag="p" class="truncate text-sm font-medium text-destructive">
-          <template #amount><Money :amount="state.shortfall" :currency="daily.currency" :decimals="0" /></template>
+        <i18n-t v-if="state?.tone === 'short'" keypath="homeScreen.hero.shortPill" tag="p" class="truncate text-sm font-medium text-destructive" data-home-total>
+          <template #amount><Money :amount="state.shortfall" :currency="state.currency" :decimals="0" /></template>
         </i18n-t>
-        <i18n-t v-else-if="perDay" keypath="homeScreen.summary.untilPerDay" tag="p" class="truncate text-sm font-medium text-muted-foreground" data-home-per-day>
-          <template #date>{{ perDay.until }}</template>
-          <template #amount><Money :amount="perDay.amount" :currency="perDay.currency" :decimals="0" /></template>
+        <i18n-t v-else-if="state" keypath="homeScreen.summary.totalUntil" tag="p" class="truncate text-sm font-medium text-muted-foreground" data-home-total>
+          <template #date>{{ until }}</template>
+          <template #amount><Money :amount="state.left" :currency="state.currency" :decimals="0" /></template>
         </i18n-t>
       </div>
     </HomeTile>
