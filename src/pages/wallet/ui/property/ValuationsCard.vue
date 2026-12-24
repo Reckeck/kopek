@@ -42,6 +42,11 @@ function show(row: Valuation | null) {
 
 <template>
   <SettingsCard :title="t('valuations.title')" data-account-valuations data-tour="account-valuations">
+    <template #action>
+      <Button type="button" variant="outline" size="sm" class="shrink-0" data-valuation-new @click="show(null)">
+        <TrendingUp class="size-4" />{{ t('revalue.title') }}
+      </Button>
+    </template>
     <SettingsRow v-if="worth && valued" :label="t('valuations.now')" fixed data-valuation-now>
       <template #value><Money :amount="worth" :currency="valued.currency" :decimals="0" /></template>
     </SettingsRow>
@@ -51,11 +56,6 @@ function show(row: Valuation | null) {
         <span v-if="entry.row.note" data-valuation-note> · {{ entry.row.note }}</span>
       </template>
     </SettingsRow>
-    <div class="py-3">
-      <Button type="button" variant="outline" class="w-full" data-valuation-new @click="show(null)">
-        <TrendingUp class="size-4" />{{ t('revalue.title') }}
-      </Button>
-    </div>
     <RevalueDialog v-model:open="open" :store-id="props.store.id" :valuation="picked" />
   </SettingsCard>
 </template>

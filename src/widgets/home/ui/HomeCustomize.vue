@@ -3,6 +3,8 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowDown, ArrowUp, SlidersHorizontal } from 'lucide-vue-next'
 
+import { HEADER_ACTIONS_ID } from '@/shared/lib/header-actions'
+import { useIsPhone } from '@/shared/lib/phone'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
 import { SwitchRow } from '@/shared/ui/switch-row'
@@ -12,19 +14,28 @@ import { useHomeLayout } from '../model/use-home-layout'
 /**
  * «Настроить» of Home (spec redesign A, 04 Home; D13): every drawn block with a switch to show it and ↑ ↓ to move it,
  * in the order this device shows them; each change shows at once and is kept in this browser. «Сбросить» brings back
- * the drawn order with every block on.
+ * the drawn order with every block on. The button sits in the top bar (a phone shows only its icon), so it costs Home no line.
  */
 const { t } = useI18n()
 const layout = useHomeLayout()
 const open = ref(false)
+const phone = useIsPhone()
 </script>
 
 <template>
-  <div class="flex justify-end">
-    <Button variant="ghost" size="sm" class="gap-1.5 text-muted-foreground" data-home-customize data-tour="home-customize" @click="open = true">
-      <SlidersHorizontal class="size-4" aria-hidden="true" />{{ t('homeLayout.open') }}
+  <Teleport defer :to="`#${HEADER_ACTIONS_ID}`">
+    <Button
+      variant="ghost"
+      :size="phone ? 'icon' : 'sm'"
+      class="gap-1.5 text-muted-foreground"
+      :aria-label="phone ? t('homeLayout.open') : undefined"
+      data-home-customize
+      data-tour="home-customize"
+      @click="open = true"
+    >
+      <SlidersHorizontal class="size-4" aria-hidden="true" /><span v-if="!phone">{{ t('homeLayout.open') }}</span>
     </Button>
-  </div>
+  </Teleport>
   <Dialog v-model:open="open" :title="t('homeLayout.title')" :description="t('homeLayout.hint')" size="sheet" plain overlay="home-customize">
     <ul class="grid divide-y divide-border" data-home-layout>
       <li v-for="(block, index) in layout.order.value" :key="block" class="flex items-center gap-2" :data-home-layout-block="block">

@@ -41,7 +41,7 @@ function create(limit: string) {
         </i18n-t>
       </p>
     </div>
-    <Button v-if="props.row.usual" variant="outline" class="col-span-2 w-full px-2" :loading="save.isPending.value" data-limit-set @click="create(String(props.row.usual))">
+    <Button v-if="props.row.usual" variant="outline" class="col-span-2 justify-self-end" :loading="save.isPending.value" data-limit-set @click="create(String(props.row.usual))">
       <i18n-t keypath="budgetSheets.limits.setTo" tag="span">
         <template #amount><Money :amount="String(props.row.usual)" :currency="props.currency" :decimals="0" /></template>
       </i18n-t>

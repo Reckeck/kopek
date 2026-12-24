@@ -73,10 +73,10 @@ function show(entry: RequisitesEntry) {
       <Info class="mt-0.5 size-4 shrink-0" />
       <AlertDescription>{{ t('requisitesHistory.note') }}</AlertDescription>
     </Alert>
-    <template v-if="contact?.kind === 'company'">
-      <Button variant="outline" class="w-full bg-card" data-requisites-edit @click="editing = true">{{ t('requisitesHistory.edit') }}</Button>
-      <p class="text-xs text-muted-foreground">{{ t('requisitesHistory.footnote') }}</p>
-    </template>
+    <div v-if="contact?.kind === 'company'" class="flex items-center justify-between gap-3">
+      <p class="min-w-0 text-xs text-muted-foreground">{{ t('requisitesHistory.footnote') }}</p>
+      <Button variant="outline" class="shrink-0 bg-card" data-requisites-edit @click="editing = true">{{ t('requisitesHistory.edit') }}</Button>
+    </div>
     <RequisitesSnapshotDialog
       v-model:open="snapshotOpen"
       :contact-id="contact?.id ?? ''"

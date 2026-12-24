@@ -35,19 +35,19 @@ const own = computed(() =>
 
 <template>
   <div class="grid grid-cols-[minmax(0,1fr)] gap-4 py-4" data-report-detail :data-report-pick="props.pick.kind">
-    <header class="grid gap-1 px-6 pe-14">
-      <h2 class="heading-section min-w-0 truncate" data-report-detail-title>{{ title }}</h2>
-      <p class="text-sm text-muted-foreground">
-        {{ props.pick.kind === 'month' ? t('budgetReports.panel.month') : t('budgetReports.panel.category', { range }) }}
-      </p>
-    </header>
-    <div class="px-6">
-      <Button as-child variant="outline" class="w-full">
+    <header class="flex items-start gap-3 px-6 pe-14">
+      <div class="grid min-w-0 flex-1 gap-1">
+        <h2 class="heading-section min-w-0 truncate" data-report-detail-title>{{ title }}</h2>
+        <p class="text-sm text-muted-foreground">
+          {{ props.pick.kind === 'month' ? t('budgetReports.panel.month') : t('budgetReports.panel.category', { range }) }}
+        </p>
+      </div>
+      <Button as-child variant="outline" size="sm" class="shrink-0">
         <RouterLink :to="own" data-report-detail-open>
           {{ t(props.pick.kind === 'month' ? 'budgetReports.flow.open' : 'budgetReports.panel.openCategory') }}
         </RouterLink>
       </Button>
-    </div>
+    </header>
     <OperationsFeed
       :title="t('budgetReports.panel.operations')"
       :locked="scope"

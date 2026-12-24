@@ -77,16 +77,16 @@ const ROW = 'flex items-center justify-between gap-3 border-b border-border py-3
           <span v-else class="font-medium">{{ row.text }}</span>
         </div>
         <DepositPds v-if="data.pds" :pds="data.pds" :currency="data.currency" />
-        <div v-if="closingId" class="grid gap-2 pt-3">
-          <p class="text-sm text-muted-foreground" data-deposit-closing>{{ t('depositClose.closing') }}</p>
-          <Button variant="outline" class="w-full" data-deposit-return-open data-tour="deposit-return" @click="returnOpen = true">
+        <div v-if="closingId" class="flex items-center justify-between gap-3 pt-3">
+          <p class="min-w-0 text-sm text-muted-foreground" data-deposit-closing>{{ t('depositClose.closing') }}</p>
+          <Button variant="outline" class="shrink-0" data-deposit-return-open data-tour="deposit-return" @click="returnOpen = true">
             {{ t('depositReturn.action') }}
           </Button>
         </div>
         <Button
           v-else-if="closable"
           variant="outline"
-          class="mt-3 w-full"
+          class="mt-3 w-fit"
           data-deposit-close-open
           data-tour="deposit-close"
           @click="closeOpen = true"

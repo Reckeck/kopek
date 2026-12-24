@@ -122,12 +122,14 @@ const CHIP = 'rounded-full px-4 text-sm font-normal'
         {{ t(`taxExport.format.${option}`) }}
       </Button>
     </div>
-    <Button size="lg" class="w-full gap-2" :disabled="save.isPending.value" data-tax-export-save @click="make">
-      <Download class="size-5" />{{ t('taxExport.make') }}
-    </Button>
-    <Button v-if="kind === 'accountant'" variant="outline" class="w-full" :disabled="statement.isPending.value" data-tax-export-1c @click="statement.mutate(year)">
-      {{ t('taxExport.bankStatement') }}
-    </Button>
+    <div class="flex flex-wrap gap-2">
+      <Button class="gap-2" :disabled="save.isPending.value" data-tax-export-save @click="make">
+        <Download class="size-5" />{{ t('taxExport.make') }}
+      </Button>
+      <Button v-if="kind === 'accountant'" variant="outline" :disabled="statement.isPending.value" data-tax-export-1c @click="statement.mutate(year)">
+        {{ t('taxExport.bankStatement') }}
+      </Button>
+    </div>
     <Alert v-if="saved" variant="success" data-tax-export-done>
       <AlertDescription class="text-foreground">{{ t('taxExport.done', { file: saved }) }}</AlertDescription>
     </Alert>

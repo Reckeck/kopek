@@ -33,10 +33,12 @@ function pick(backup: VaultBackup) {
       <Card class="grid gap-1" data-tour="settings-backups-last">
         <p class="text-sm text-muted-foreground">{{ t('settingsScreen.backups.lastCopy') }}</p>
         <p class="text-3xl font-medium">{{ backups.last.value ? backups.when(backups.last.value.modified_at) : t('settingsScreen.backupsNone') }}</p>
-        <p class="text-sm text-muted-foreground">{{ backups.summary.value }}</p>
-        <Button variant="outline" class="mt-3 w-full bg-card" :loading="backups.create.isPending.value" @click="backups.create.mutate()">
-          {{ t('settingsScreen.backups.now') }}
-        </Button>
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <p class="min-w-0 text-sm text-muted-foreground">{{ backups.summary.value }}</p>
+          <Button variant="outline" class="shrink-0 bg-card" :loading="backups.create.isPending.value" @click="backups.create.mutate()">
+            {{ t('settingsScreen.backups.now') }}
+          </Button>
+        </div>
       </Card>
       <SettingsCard>
         <ExternalCopyRow />

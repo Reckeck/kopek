@@ -88,15 +88,17 @@ const CHIP = 'rounded-full px-4 text-sm font-normal'
         </template>
         <p v-else-if="data" class="rounded-md bg-muted px-4 py-3 text-sm" data-tax-regime-soon>{{ t(`taxBoard.soon.${regime}`) }}</p>
       </SectionState>
-      <Button size="lg" class="w-full gap-2" data-tax-export-open @click="router.push({ name: 'money-tax-export' })">
-        <Download class="size-5" />{{ t('taxBoard.export') }}
-      </Button>
-      <Button variant="outline" class="w-full gap-2" data-tax-documents @click="router.push({ name: 'documents' })">
-        <FileText class="size-5" />{{ t('taxBoard.documents') }}
-      </Button>
-      <Button variant="outline" class="w-full gap-2" data-tax-paid-open @click="router.push({ name: 'money-operations', query: { view: 'taxes' } })">
-        <Receipt class="size-5" />{{ t('taxesPaid.fromTaxes') }}
-      </Button>
+      <div class="flex flex-wrap gap-2">
+        <Button class="gap-2" data-tax-export-open @click="router.push({ name: 'money-tax-export' })">
+          <Download class="size-5" />{{ t('taxBoard.export') }}
+        </Button>
+        <Button variant="outline" class="gap-2" data-tax-documents @click="router.push({ name: 'documents' })">
+          <FileText class="size-5" />{{ t('taxBoard.documents') }}
+        </Button>
+        <Button variant="outline" class="gap-2" data-tax-paid-open @click="router.push({ name: 'money-operations', query: { view: 'taxes' } })">
+          <Receipt class="size-5" />{{ t('taxesPaid.fromTaxes') }}
+        </Button>
+      </div>
       <p v-if="data && !data.rates_confirmed" class="rounded-md bg-muted px-4 py-3 text-sm" data-tax-rates-check>
         {{ t('taxBoard.ratesCheck') }}
       </p>
