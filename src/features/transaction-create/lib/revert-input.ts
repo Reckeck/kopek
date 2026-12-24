@@ -26,6 +26,7 @@ function commonOf(tx: Transaction, price: PriceStamp | null, propertyId: string 
     ...(meta.cashback_for ? { cashback_for: meta.cashback_for } : {}),
     // What was bought is replaced by an update like the receipt.
     ...(meta.items?.length ? { items: meta.items } : {}),
+    ...(meta.items?.length && meta.items_discount ? { items_discount: meta.items_discount } : {}),
     // An empty tax side clears one the edit added (the core keeps the stored side when none is sent, ADR 07).
     tax: meta.tax ?? {},
   }

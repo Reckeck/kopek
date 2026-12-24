@@ -96,6 +96,7 @@ fn payment() -> PaymentTx {
         price: amount("20"),
         quantity: Some(amount("2")),
         product_id: None,
+        discount: None,
     }];
     PaymentTx {
         meta,

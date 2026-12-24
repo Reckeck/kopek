@@ -8,7 +8,7 @@ import { pluralForm } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { interactiveVariants, PICKER_ROW } from '@/shared/ui/interactive'
 
-import { filledItems, itemsSum } from '../../lib/purchase-items'
+import { filledItems, itemsTotal } from '../../lib/purchase-items'
 import { itemNames } from '../../lib/purchase-items-fill'
 import type { QuickFormState } from '../../lib/quick-form'
 import { QUICK_FOREIGN } from '../../model/use-quick-foreign'
@@ -28,7 +28,7 @@ const names = computed(() => itemNames(lines.value))
 const count = computed(() =>
   t(`quickItems.count.${pluralForm(lines.value.length, locale.value)}`, { count: lines.value.length }),
 )
-const sum = computed(() => itemsSum(lines.value))
+const sum = computed(() => itemsTotal(form.value))
 const PLATE = [interactiveVariants({ kind: 'card' }), 'h-12 w-full md:h-13 justify-start gap-3 rounded-xl bg-muted px-3.5 text-left font-normal']
 </script>
 

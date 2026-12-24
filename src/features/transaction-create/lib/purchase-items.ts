@@ -2,6 +2,7 @@ import { decimalAdd, decimalCmp, decimalMul, decimalShare, decimalSub, parseDeci
 import { type FieldError, required } from '@/shared/lib/form'
 import { i18n } from '@/shared/config/i18n'
 
+import { discountAmount, lineDiscount, linePaid, listTotal, receiptDiscount } from './purchase-items-discount'
 import type { QuickFormState } from './quick-form'
 
 /**
@@ -18,6 +19,9 @@ export interface QuickItem {
   quantity?: string
   /** The product of the directory the name was picked from (W2.2); absent — a plain title. */
   productId?: string
+  /** What came off this line (item-discount), as typed; `discountPct` — in percent of the price. */
+  discount?: string
+  discountPct?: boolean
 }
 
 /** The core's limits (`kopek-money::purchase_items`). */
@@ -30,16 +34,27 @@ export const emptyItem = (): QuickItem => ({ title: '', price: '' })
 export const filledItems = (items: readonly QuickItem[]): QuickItem[] =>
   items.filter((item) => item.title.trim() !== '' || item.price.trim() !== '')
 
-/** The sum of the tags' prices; `null` while a price is unreadable, `''` when no line has one. */
+/** What the tags paid, each after its own discount; `null` while a figure is unreadable, `''` when no line has a price. */
 export function itemsSum(items: readonly QuickItem[]): string | null {
   let sum: string | null = ''
   for (const item of filledItems(items)) {
     if (item.price.trim() === '') continue
-    const price = parseDecimal(item.price)
+    const price = linePaid(item)
     if (price === null || sum === null) return null
     sum = sum === '' ? price : decimalAdd(sum, price)
   }
   return sum
+}
+
+/** The total of the list: what the tags paid less the receipt's discount (item-discount). */
+export const itemsTotal = (form: Pick<QuickFormState, 'items' | 'itemsDiscount' | 'itemsDiscountPct'>) =>
+  listTotal(itemsSum(form.items), form)
+
+/** The receipt's discount the backend takes (`TxCommonInput.items_discount`): an amount, nothing without one. */
+export function itemsDiscountInput(form: QuickFormState): { items_discount?: string } {
+  if (form.kind !== 'payment' || !filledItems(form.items).length) return {}
+  const off = receiptDiscount(form, itemsSum(form.items))
+  return off && decimalCmp(off, '0') === 1 ? { items_discount: off } : {}
 }
 
 /** The lines the backend takes (`TxCommonInput.items`): the filled ones, names trimmed, prices as numbers. */
@@ -52,6 +67,7 @@ export function itemsInput(form: Pick<QuickFormState, 'kind' | 'items'>): Purcha
       price: parseDecimal(item.price) ?? item.price.trim(),
       ...(quantity && decimalCmp(quantity, '0') === 1 ? { quantity } : {}),
       ...(item.productId ? { product_id: item.productId } : {}),
+      ...(lineDiscount(item) ? { discount: lineDiscount(item) as string } : {}),
     }
   })
 }
@@ -63,6 +79,7 @@ export const itemsOfStored = (items: readonly PurchaseItem[] | undefined): Quick
     price: item.price,
     ...(item.quantity ? { quantity: item.quantity } : {}),
     ...(item.product_id ? { productId: item.product_id } : {}),
+    ...(item.discount ? { discount: item.discount } : {}),
   }))
 
 /** What the tags are measured against: the price of a foreign payment, else the amount. */
@@ -83,17 +100,26 @@ export function itemsError(form: QuickFormState): FieldError {
     const price = parseDecimal(line.price)
     if (price === null || decimalCmp(price, '0') !== 1) return t('quickItems.error.price')
     if (line.title.trim().length > MAX_ITEM_TITLE) return t('quickItems.error.title', { max: MAX_ITEM_TITLE })
+    if (!fitsUnder(discountAmount(line.discount, line.discountPct, price), price)) return t('quickItems.error.discount')
   }
   if (form.paidFirst && !lines.length) return required('', 'enterItemPrice')
-  const sum = itemsSum(form.items)
+  const paid = itemsSum(form.items)
+  if (paid && !fitsUnder(receiptDiscount(form, paid), paid)) return t('quickItems.error.receiptDiscount')
+  const sum = itemsTotal(form)
   const price = parseDecimal(priceOf(form))
   if (!form.paidFirst && sum && price && decimalCmp(sum, price) === 1) return t('quickItems.error.overPrice')
   return null
 }
 
+/** A discount is blank, or above zero and at most what it comes off. */
+function fitsUnder(off: string | null, base: string): boolean {
+  if (off === '') return true
+  return off !== null && decimalCmp(off, '0') === 1 && decimalCmp(off, base) !== 1
+}
+
 /** «Остальное»: the part of the price no tag names; `null` without tags, a price or when nothing is left. */
 export function itemsRest(form: QuickFormState): string | null {
-  const sum = itemsSum(form.items)
+  const sum = itemsTotal(form)
   const price = parseDecimal(priceOf(form))
   if (!sum || !price || form.paidFirst) return null
   const rest = decimalSub(price, sum)
@@ -122,7 +148,7 @@ export function leavePaidFirst(form: QuickFormState): QuickFormState {
 export function withItemsPrice(form: QuickFormState): QuickFormState {
   const empty = form.kind === 'payment' && (form.amountFromItems || form.amount.trim() === '')
   if (!form.paidFirst && !empty) return form
-  const sum = itemsSum(form.items)
+  const sum = itemsTotal(form)
   if (sum === null) return form
   const amountFromItems = !form.paidFirst && sum !== ''
   if (sum === form.amount && amountFromItems === Boolean(form.amountFromItems)) return form
@@ -165,7 +191,11 @@ export function removeItem(form: QuickFormState, index: number): QuickFormState 
 /** Another kind takes no tags: they go, and a charge typed first stays as the amount. */
 export function itemsForKind(form: QuickFormState): QuickFormState {
   if (form.kind === 'payment' || (!form.items.length && !form.paidFirst)) return form
-  return { ...leavePaidFirst({ ...form, amount: typedAmount(form), amountFromItems: false }), items: [] }
+  return {
+    ...leavePaidFirst({ ...form, amount: typedAmount(form), amountFromItems: false }),
+    items: [],
+    itemsDiscount: '',
+  }
 }
 
 /**

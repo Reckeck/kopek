@@ -45,5 +45,20 @@
   "quickItems.count.one": "{count} product",
   "quickItems.count.few": "{count} products",
   "quickItems.count.many": "{count} products",
-  "quickItems.count.other": "{count} products"
+  "quickItems.count.other": "{count} products",
+  "quickItems.discount.add": "Discount",
+  "quickItems.discount.line": "Item discount",
+  "quickItems.discount.receipt": "Receipt discount",
+  "quickItems.discount.receiptAdd": "Receipt discount",
+  "quickItems.discount.remove": "Remove the receipt discount",
+  "quickItems.discount.inPercent": "Enter in percent",
+  "quickItems.discount.inAmount": "Enter as an amount",
+  "quickItems.discount.saved": "Saved",
+  "quickItems.error.discount": "An item discount is above zero and at most its price",
+  "quickItems.error.receiptDiscount": "A receipt discount is above zero and at most the items' sum",
+  "opCard.items.discount": "Receipt discount",
+  "opCard.items.saved": "Saved",
+  "whatsNew.itemsDiscount.title": "Discounts in purchases",
+  "whatsNew.itemsDiscount.line": "In “What was bought” an item has “Discount” and the list has “Receipt discount”: as an amount or in percent. The total and the purchase sum are counted after the discounts, and the saving shows below.",
+  "whatsNew.itemsDiscount.stats": "Product prices and “My inflation” take the price after discounts, so a sale does not look like a price rise."
 }

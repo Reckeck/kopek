@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight } from 'lucide-vue-next'
+import { ChevronRight, Percent } from 'lucide-vue-next'
 
 import { Money, MoneyInput } from '@/entities/currency'
 import { needsQuantity, useProducts } from '@/entities/product'
@@ -13,8 +13,10 @@ import { FormField } from '@/shared/ui/form-field'
 import { KeypadAmount } from '@/shared/ui/keypad-amount'
 
 import type { QuickItem } from '../../lib/purchase-items'
+import { lineDiscount } from '../../lib/purchase-items-discount'
 import { unitPrice } from '../../lib/purchase-items-fill'
 import { QUICK_FOREIGN } from '../../model/use-quick-foreign'
+import QuickDiscountInput from './QuickDiscountInput.vue'
 
 /**
  * One line of «Что купили» (purchase-items W4.4): the product (a tap changes it), how much with its unit and what was
@@ -42,9 +44,27 @@ const quantity = computed({
 const each = computed(() => unitPrice(item.value))
 const lacking = computed(() => needsQuantity(unit.value) && !(Number(quantity.value) > 0))
 
-type Target = 'quantity' | 'price'
+const discount = computed({
+  get: () => item.value.discount ?? '',
+  set: (next: string) => (item.value.discount = next),
+})
+const discountPct = computed({
+  get: () => item.value.discountPct ?? false,
+  set: (next: boolean) => (item.value.discountPct = next),
+})
+/** «Скидка» is rare: the field shows once asked for, or when the line has one. */
+const discountOpen = ref(Boolean(item.value.discount))
+const discountOff = computed(() => lineDiscount(item.value))
+
+type Target = 'quantity' | 'price' | 'discount'
 const typing = ref<Target>('price')
-const fields = ref<Record<Target, { press: (key: PadKey) => void } | null>>({ quantity: null, price: null })
+const fields = ref<Record<Target, { press: (key: PadKey) => void } | null>>({ quantity: null, price: null, discount: null })
+async function openDiscount() {
+  discountOpen.value = true
+  typing.value = 'discount'
+  await nextTick()
+  document.querySelector<HTMLInputElement>('#quick-item-discount')?.focus()
+}
 const press = (key: PadKey) => fields.value[typing.value]?.press(key)
 /** A product sold by weight without its quantity starts there, any other line at the price. */
 onMounted(async () => {
@@ -96,6 +116,20 @@ onMounted(async () => {
         />
       </FormField>
     </div>
+    <FormField v-if="discountOpen" for="quick-item-discount" :label="t('quickItems.discount.line')">
+      <QuickDiscountInput
+        id="quick-item-discount"
+        :ref="(el) => (fields.discount = el as never)"
+        v-model:amount="discount"
+        v-model:pct="discountPct"
+        :code="code"
+        keypad
+        :label="t('quickItems.discount.line')"
+        :invalid="Boolean(props.error) && Boolean(discount) && !discountOff"
+        data-quick-item-discount
+        @focusin="typing = 'discount'"
+      />
+    </FormField>
     <!-- One line of a fixed height, so the keypad stays put while the unit price comes and goes (rule 17). -->
     <p class="min-h-4 truncate text-xs leading-4 text-muted-foreground tabular-nums" data-quick-item-each>
       <template v-if="lacking">{{ t('quickItems.quantityHint') }}</template>
@@ -104,6 +138,17 @@ onMounted(async () => {
         <template #unit>{{ unit }}</template>
       </i18n-t>
     </p>
+    <Button
+      v-if="!discountOpen"
+      type="button"
+      variant="ghost"
+      size="sm"
+      class="-mt-2 justify-self-start text-muted-foreground"
+      data-quick-item-discount-open
+      @click="openDiscount"
+    >
+      <Percent class="size-4" aria-hidden="true" />{{ t('quickItems.discount.add') }}
+    </Button>
     <AmountKeypad
       :decimal-mark="decimalMark()"
       @digit="press({ kind: 'digit', value: $event })"

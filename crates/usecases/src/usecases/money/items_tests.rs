@@ -12,6 +12,7 @@ fn tag(title: &str, price: &str) -> PurchaseItem {
         price: amount(price),
         quantity: None,
         product_id: None,
+        discount: None,
     }
 }
 
@@ -119,5 +120,67 @@ fn items_the_input_trims_the_names() {
     assert_eq!(
         input.to_transaction().meta().items,
         vec![tag("Rice", "800")]
+    );
+}
+
+#[test]
+fn items_discounts_are_stored_and_the_list_is_measured_after_them() {
+    let (_dir, mut vault) = empty_vault();
+    let card = store(&mut vault, "Card", StoreKind::Bank, None);
+    add_transaction(&mut vault, income(&card, "100", "top up")).unwrap();
+    let lines = vec![
+        PurchaseItem {
+            discount: Some(amount("10")),
+            ..tag("Rice", "30")
+        },
+        tag("Milk", "20"),
+    ];
+    let mut full = priced(payment(&card, "35", "market"), None, lines.clone());
+    assert!(
+        add_transaction(&mut vault, full.clone()).is_err(),
+        "40 of lines is above 35"
+    );
+    full.meta_mut().items_discount = Some(amount("5"));
+    let saved = add_transaction(&mut vault, full).unwrap();
+    assert_eq!(saved.meta().items, lines);
+    assert_eq!(saved.meta().items_discount, Some(amount("5")));
+    assert_eq!(holding_of(&vault, &card, &usd()), amount("65"));
+}
+
+#[test]
+fn items_the_input_keeps_a_receipt_discount_only_beside_lines() {
+    let card = "card".to_string();
+    let Transaction::Payment(stored) = payment(&card, "36.80", "market") else {
+        unreachable!()
+    };
+    let input = |items: Vec<PurchaseItem>| TransactionInput::Payment {
+        common: TxCommonInput {
+            items,
+            items_discount: Some(amount("3")),
+            ..TxCommonInput::default()
+        },
+        store_id: card.clone(),
+        asset: AssetIdent {
+            symbol: stored.asset.symbol.clone(),
+            name: stored.asset.name.clone(),
+            coingecko_id: stored.asset.coingecko_id.clone(),
+            chain: stored.asset.chain,
+            contract: stored.asset.contract.clone(),
+        },
+        amount: amount("36.80"),
+        fee: None,
+        to: None,
+        details: Default::default(),
+    };
+    assert_eq!(
+        input(vec![tag("Rice", "10")])
+            .to_transaction()
+            .meta()
+            .items_discount,
+        Some(amount("3"))
+    );
+    assert_eq!(
+        input(Vec::new()).to_transaction().meta().items_discount,
+        None
     );
 }

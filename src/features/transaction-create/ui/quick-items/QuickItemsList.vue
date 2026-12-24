@@ -10,9 +10,11 @@ import { Button } from '@/shared/ui/button'
 import { PICKER_ROW } from '@/shared/ui/interactive'
 
 import type { QuickItem } from '../../lib/purchase-items'
+import { lineDiscount, linePaid } from '../../lib/purchase-items-discount'
 import { unitPrice } from '../../lib/purchase-items-fill'
 import type { QuickFormState } from '../../lib/quick-form'
 import { QUICK_FOREIGN } from '../../model/use-quick-foreign'
+import QuickItemsDiscount from './QuickItemsDiscount.vue'
 import QuickItemsTotal from './QuickItemsTotal.vue'
 import QuickItemsTypical from './QuickItemsTypical.vue'
 
@@ -61,9 +63,12 @@ const howMuch = (item: QuickItem) => {
               {{ howMuch(item) }}<template v-if="unitPrice(item)"> × <Money :amount="unitPrice(item)" :currency="code" /></template>
             </span>
           </span>
-          <span class="shrink-0 text-right text-sm font-medium tabular-nums" data-quick-item-sum>
-            <Money v-if="Number(item.price) > 0" :amount="item.price" :currency="code" />
+          <span class="grid shrink-0 text-right text-sm font-medium tabular-nums" data-quick-item-sum>
+            <Money v-if="Number(item.price) > 0" :amount="linePaid(item) ?? item.price" :currency="code" />
             <span v-else class="text-destructive">{{ t('quickItems.noPrice') }}</span>
+            <s v-if="lineDiscount(item)" class="text-xs font-normal text-muted-foreground" data-quick-item-full-price>
+              <Money :amount="item.price" :currency="code" />
+            </s>
           </span>
         </Button>
         <Button
@@ -84,6 +89,7 @@ const howMuch = (item: QuickItem) => {
       <Plus class="size-4" aria-hidden="true" />{{ t('quickItems.add') }}
     </Button>
     <QuickItemsTypical v-model:form="form" v-model:code="code" />
+    <QuickItemsDiscount v-if="form.items.length" v-model:form="form" :code="code" />
     <QuickItemsTotal v-if="form.items.length" v-model:form="form" :error="props.error" />
   </div>
 </template>

@@ -235,6 +235,11 @@ pub struct TxMeta {
         ts(as = "Option<Vec<crate::purchase_item::PurchaseItem>>", optional)
     )]
     pub items: Vec<crate::purchase_item::PurchaseItem>,
+    /// «Скидка на чек» (item-discount): what came off the whole list after the lines' own discounts, in the price
+    /// currency; split over the lines by their paid sums (`kopek-money::purchase_items::paid_prices`). Lines only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub items_discount: Option<Amount>,
     /// A utility payment of a meter: the bill formula of this one operation, used instead of the item's
     /// when its meter reading is derived from the paid sum.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -261,6 +266,7 @@ impl TxMeta {
             receipt: None,
             cashback_for: None,
             items: Vec::new(),
+            items_discount: None,
             utility_formula: None,
         }
     }

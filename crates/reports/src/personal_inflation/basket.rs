@@ -112,7 +112,7 @@ pub(super) fn collect<'doc>(bought: &[(i32, &Bought<'doc>)]) -> Result<Vec<Baske
     let mut baskets: BTreeMap<&str, Basket<'doc>> = BTreeMap::new();
     for (month, item) in bought {
         let line = item.line;
-        let Some(product) = item.product.filter(|_| line.price.is_positive()) else {
+        let Some(product) = item.product.filter(|_| item.paid.is_positive()) else {
             continue;
         };
         let inside = u32::from(*month >= 0);
@@ -129,9 +129,9 @@ pub(super) fn collect<'doc>(bought: &[(i32, &Bought<'doc>)]) -> Result<Vec<Baske
         };
         basket.priced.push(PricedLine {
             month: *month,
-            unit_price: ok(line.price.checked_div(quantity))?,
+            unit_price: ok(item.paid.checked_div(quantity))?,
             quantity,
-            price: line.price,
+            price: item.paid,
         });
     }
     Ok(baskets

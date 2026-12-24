@@ -24,6 +24,11 @@ pub struct PurchaseItem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub product_id: Option<String>,
+    /// What came off this line (item-discount): an amount in the price currency, at most the price. The line paid
+    /// `price - discount`; none for a line without a discount.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub discount: Option<Amount>,
 }
 
 #[cfg(test)]
@@ -38,7 +43,47 @@ mod tests {
             price: Amount::parse(price).unwrap(),
             quantity: None,
             product_id: None,
+            discount: None,
         }
+    }
+
+    #[test]
+    fn a_line_discount_round_trips_and_an_old_line_reads_without_one() {
+        let line = PurchaseItem {
+            discount: Some(Amount::parse("50").unwrap()),
+            ..tag("Rice", "800")
+        };
+        let json = serde_json::to_value(&line).unwrap();
+        assert_eq!(json["discount"], "50");
+        assert_eq!(serde_json::from_value::<PurchaseItem>(json).unwrap(), line);
+        let packed = rmp_serde::to_vec_named(&line).unwrap();
+        assert_eq!(
+            rmp_serde::from_slice::<PurchaseItem>(&packed).unwrap(),
+            line
+        );
+        let plain = serde_json::to_value(tag("Rice", "800")).unwrap();
+        assert!(plain.get("discount").is_none());
+        let old = rmp_serde::to_vec_named(&tag("Rice", "800")).unwrap();
+        assert_eq!(
+            rmp_serde::from_slice::<PurchaseItem>(&old)
+                .unwrap()
+                .discount,
+            None
+        );
+    }
+
+    #[test]
+    fn a_receipt_discount_round_trips_and_is_not_written_when_absent() {
+        let plain = serde_json::to_value(TxMeta::new("lunch")).unwrap();
+        assert!(plain.get("items_discount").is_none());
+        let mut meta = TxMeta::new("market");
+        meta.items = vec![tag("Rice", "800")];
+        meta.items_discount = Some(Amount::parse("80").unwrap());
+        let json = serde_json::to_value(&meta).unwrap();
+        assert_eq!(json["items_discount"], "80");
+        assert_eq!(serde_json::from_value::<TxMeta>(json).unwrap(), meta);
+        let packed = rmp_serde::to_vec_named(&meta).unwrap();
+        assert_eq!(rmp_serde::from_slice::<TxMeta>(&packed).unwrap(), meta);
     }
 
     #[test]

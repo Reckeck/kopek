@@ -51,6 +51,8 @@ export function meta(common: TxCommonInput, id?: string, origin?: TxOrigin): TxM
     ...(common.items?.length
       ? { items: common.items.map((item) => linkTypedProduct({ ...item, title: item.title.trim() })) }
       : {}),
+    // «Скидка на чек» stays only beside lines and above zero, as `TxCommonInput::meta` keeps it (item-discount).
+    ...(common.items?.length && Number(common.items_discount) > 0 ? { items_discount: common.items_discount } : {}),
   }
 }
 

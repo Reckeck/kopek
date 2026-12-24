@@ -9137,7 +9137,7 @@ type ProductPricePoint = {
  */
 date: string, 
 /**
- * The sum of the line.
+ * What the line paid, after its own and the receipt's discount.
  */
 price: Amount, quantity: Amount | null, 
 /**
@@ -9491,7 +9491,12 @@ quantity?: Amount,
 /**
  * The product of the directory this line is (purchase-items W2.1); the title stays as typed.
  */
-product_id?: string, };
+product_id?: string, 
+/**
+ * What came off this line (item-discount): an amount in the price currency, at most the price. The line paid
+ * `price - discount`; none for a line without a discount.
+ */
+discount?: Amount, };
 
 /**
  * Where a fact of the purchase comes from.
@@ -12711,7 +12716,11 @@ cashback_for?: string,
  * What was bought (purchase-items W1.1): the price tags of an expense in the price currency; names are trimmed,
  * an empty list clears them on `update_transaction`.
  */
-items?: Array<PurchaseItem>, };
+items?: Array<PurchaseItem>, 
+/**
+ * «Скидка на чек» (item-discount): what came off the whole list, in the price currency; only beside `items`.
+ */
+items_discount?: Amount, };
 
 /**
  * The moment of one operation (RFC3339 UTC): the new one on the way in, the old one back.
@@ -12941,6 +12950,11 @@ cashback_for?: string,
  * the paid asset). An annotation: never money; their sum is at most the price (`kopek-money::purchase_items`).
  */
 items?: Array<PurchaseItem>, 
+/**
+ * «Скидка на чек» (item-discount): what came off the whole list after the lines' own discounts, in the price
+ * currency; split over the lines by their paid sums (`kopek-money::purchase_items::paid_prices`). Lines only.
+ */
+items_discount?: Amount, 
 /**
  * A utility payment of a meter: the bill formula of this one operation, used instead of the item's
  * when its meter reading is derived from the paid sum.

@@ -4,8 +4,9 @@
 //! The numbers come from the same flows the Budget page reads (`flows_for_basis`, the same category attribution as
 //! `budget_overview::fold_flows`), so the category total here is the category's `spent` there. A line is valued as its
 //! share of what its operation's flow is worth: the principal's part of the flow (the fee stays in the rest) times
-//! the line's share of the price. The principal is valued exactly as the budget values it (the receipt amount when it
-//! is in the budget currency, else the leg at its stamped or cached price). The lines never change a limit or a total.
+//! the share of the price the line paid after its discounts (item-discount). The principal is valued exactly as the
+//! budget values it (the receipt amount when it is in the budget currency, else the leg at its stamped or cached
+//! price). The lines never change a limit or a total.
 
 use std::collections::BTreeMap;
 
@@ -18,7 +19,7 @@ use kopek_base::time::secs_or_now;
 use kopek_model::{CategoryTree, LegRole, Transaction};
 use kopek_money::books::Books;
 use kopek_money::products::{ProductIndex, normalize_name};
-use kopek_money::purchase_items::items_total;
+use kopek_money::purchase_items::{items_total, paid_prices};
 use kopek_money::rates::RateBook;
 use kopek_money::receipt::receipt_override;
 use kopek_money::worth::FlowClass;
@@ -148,8 +149,9 @@ pub fn products_spending(
         if !price.is_positive() {
             continue;
         }
-        for line in &tx.meta().items {
-            let value = (part * line.price / price).round(2);
+        let paid = paid_prices(&tx.meta().items, tx.meta().items_discount);
+        for (line, line_paid) in tx.meta().items.iter().zip(paid) {
+            let value = (part * line_paid / price).round(2);
             let product = index.product_of(line);
             let key = match product {
                 Some(product) => format!("product:{}", product.id),

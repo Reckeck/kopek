@@ -17,7 +17,7 @@ export { expect } from 'vitest'
 const ROOT = new URL('../../..', import.meta.url).pathname
 export const SCREENSHOTS = join(ROOT, '.cache/e2e')
 
-const VIEWPORTS = { 1280: [1280, 720, false], 390: [390, 844, true] } as const
+const VIEWPORTS = { 1280: [1280, 720, false], 390: [390, 844, true], 360: [360, 800, true] } as const
 export type Width = keyof typeof VIEWPORTS
 
 const NO_MOTION = `(() => {

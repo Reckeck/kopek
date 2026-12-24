@@ -7,7 +7,7 @@ import { positiveAmount, required, type FieldError } from '@/shared/lib/form'
 
 import { type QuickPart, partErrors, partsInput, partsValid } from './exchange-parts'
 import { foreignReceipt, isForeignPayment, paidAmount } from './foreign-charge'
-import { type QuickItem, itemsError, itemsInput, leavePaidFirst } from './purchase-items'
+import { type QuickItem, itemsDiscountInput, itemsError, itemsInput, leavePaidFirst } from './purchase-items'
 import type { QuickExpected } from './quick-expected'
 import type { QuickTemplatePick } from './quick-template'
 import { identOf } from './reconcile'
@@ -62,6 +62,9 @@ export interface QuickFormState {
   chargedCode: string
   /** «Что купили» (purchase-items W1.3); `paidFirst`: the charge is on top, the tags in `priceCode` make `amount`. */
   items: QuickItem[]
+  /** «Скидка на чек» (item-discount), as typed; `itemsDiscountPct` — in percent of what the lines paid. */
+  itemsDiscount?: string
+  itemsDiscountPct?: boolean
   paidFirst: boolean
   /** An exchange's own rate, given for one got (Q81); blank = the market's, which is not stored. */
   rate: string
@@ -121,6 +124,8 @@ export function emptyQuickForm(kind: QuickKind = 'payment', storeId = ''): Quick
     chargedOwn: false,
     chargedCode: '',
     items: [],
+    itemsDiscount: '',
+    itemsDiscountPct: false,
     paidFirst: false,
     rate: '',
     toParts: [],
@@ -214,6 +219,8 @@ export function nextInSeries(form: QuickFormState): QuickFormState {
     charged: '',
     chargedOwn: false,
     items: [],
+    itemsDiscount: '',
+    itemsDiscountPct: false,
     toAmount: '',
     toParts: form.toParts.map((part) => ({ ...part, amount: '' })),
   }
@@ -252,6 +259,7 @@ export function quickFormToInput(
     ...(form.tax && hasPeriod(form.kind) ? { tax: form.tax } : {}),
     ...(receipt ? { receipt } : {}),
     ...(itemsInput(form).length ? { items: itemsInput(form) } : {}),
+    ...itemsDiscountInput(form),
   }
   const ident = identOf(asset)
   const amount = paidAmount(form).trim()

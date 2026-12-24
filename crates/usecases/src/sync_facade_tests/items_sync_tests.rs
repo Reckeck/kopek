@@ -36,9 +36,11 @@ fn items_sync_merge_keeps_the_lines_and_the_other_edit() {
         price: amount("20"),
         quantity: None,
         product_id: None,
+        discount: Some(amount("2")),
     }];
     let mut listed = purchase.clone();
     listed.meta_mut().items = lines.clone();
+    listed.meta_mut().items_discount = Some(amount("1"));
     update_transaction(&mut left, &purchase.meta().id, listed).unwrap();
     let mut noted = purchase.clone();
     noted.meta_mut().comment = "dinner".into();
@@ -66,6 +68,11 @@ fn items_sync_merge_keeps_the_lines_and_the_other_edit() {
         kept.meta().items,
         lines,
         "the lines of the other device arrive"
+    );
+    assert_eq!(
+        kept.meta().items_discount,
+        Some(amount("1")),
+        "the receipt's discount travels with them"
     );
     assert_eq!(kept.meta().comment, "dinner", "this device's edit stays");
 }
@@ -114,6 +121,7 @@ fn items_sync_a_product_deleted_or_merged_and_its_undo_reach_the_other_device() 
             price: amount("20"),
             quantity: None,
             product_id: Some(id.clone()),
+            discount: None,
         }];
         add_transaction(&mut left, purchase).unwrap();
     }

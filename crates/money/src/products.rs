@@ -13,7 +13,7 @@ use kopek_base::error::{Error, Result};
 use kopek_base::time::unix_secs;
 use kopek_model::{AccountRef, CategoryTree, Product, PurchaseItem, Transaction, VaultDoc};
 
-use crate::purchase_items::MAX_TITLE_CHARS;
+use crate::purchase_items::{MAX_TITLE_CHARS, paid_prices};
 
 /// Most suggestions one request returns.
 pub const SUGGEST_CAP: usize = 50;
@@ -209,6 +209,8 @@ pub struct Bought<'doc> {
     /// The price currency of the purchase, lower case.
     pub currency: String,
     pub secs: i64,
+    /// What the line paid after its own and the receipt's discount (item-discount); the price everything counts.
+    pub paid: Amount,
 }
 
 /// The price currency of a payment's lines: the receipt's, else the paid asset (lower case).
@@ -238,7 +240,8 @@ pub fn purchases(doc: &VaultDoc) -> Vec<Bought<'_>> {
         .filter_map(|tx| Some((tx, price_currency(tx)?)))
         .flat_map(|(tx, currency)| {
             let secs = unix_secs(&tx.meta().timestamp).unwrap_or(0);
-            tx.meta().items.iter().map(move |line| {
+            let paid = paid_prices(&tx.meta().items, tx.meta().items_discount);
+            tx.meta().items.iter().zip(paid).map(move |(line, paid)| {
                 let (product, free_title) = match index.read(line) {
                     Ok(product) => (Some(product), String::new()),
                     Err(title) => (None, title),
@@ -250,6 +253,7 @@ pub fn purchases(doc: &VaultDoc) -> Vec<Bought<'_>> {
                     free_title,
                     currency: currency.clone(),
                     secs,
+                    paid,
                 }
             })
         })
@@ -507,6 +511,7 @@ pub fn last_purchase_list(
             .iter()
             .map(|line| PurchaseItem {
                 product_id: index.product_of(line).map(|product| product.id.clone()),
+                discount: None,
                 ..line.clone()
             })
             .collect(),
@@ -519,7 +524,7 @@ pub fn last_purchase_list(
 pub struct ProductPricePoint {
     /// RFC3339.
     pub date: String,
-    /// The sum of the line.
+    /// What the line paid, after its own and the receipt's discount.
     pub price: Amount,
     pub quantity: Option<Amount>,
     /// `price / quantity` when a quantity was given.
@@ -575,13 +580,13 @@ pub fn product_detail(doc: &VaultDoc, id: &str) -> Result<ProductDetail> {
         let place = place_of(doc, item.tx);
         let point = ProductPricePoint {
             date: item.tx.meta().timestamp.clone(),
-            price: item.line.price,
+            price: item.paid,
             quantity: item.line.quantity,
             unit_price: item
                 .line
                 .quantity
                 .filter(|quantity| quantity.is_positive())
-                .and_then(|quantity| item.line.price.checked_div(quantity))
+                .and_then(|quantity| item.paid.checked_div(quantity))
                 .map(|unit| unit.round(2)),
             tx_id: item.tx.meta().id.clone(),
             place: place.as_ref().map(|place| place.label.clone()),
@@ -600,7 +605,7 @@ pub fn product_detail(doc: &VaultDoc, id: &str) -> Result<ProductDetail> {
             let seen = ProductPlace {
                 label: place.label.clone(),
                 count: 1,
-                last_price: item.line.price,
+                last_price: item.paid,
                 last_currency: item.currency.clone(),
                 last_date: item.tx.meta().timestamp.clone(),
             };
