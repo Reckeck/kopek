@@ -60,9 +60,6 @@ const until = computed(() => (state.value ? formatDayMonth(`${state.value.until}
       </Interactive>
       <template v-else-if="noIncome">
         <p class="text-lg font-medium" data-home-hero-no-income>{{ t('homeScreen.hero.noIncome') }}</p>
-        <Button as-child variant="outline" class="mt-2 w-fit bg-card">
-          <RouterLink :to="SET_INCOME_TO" data-home-set-income>{{ t('homeScreen.hero.setIncome') }}</RouterLink>
-        </Button>
       </template>
       <p v-else class="text-hero">—</p>
       <i18n-t v-if="state?.tone === 'short'" keypath="homeScreen.hero.shortLine" tag="p" class="text-sm text-muted-foreground" data-home-total>
@@ -85,7 +82,10 @@ const until = computed(() => (state.value ? formatDayMonth(`${state.value.until}
       <HomePaceChart v-if="areas.advanced && burn && burn.days.length > 1" class="mt-2" :days="burn.days" :today="burn.today" :label="t('homeScreen.hero.burn')"
         :ring="tone.ring"
       />
-      <div class="flex items-center justify-end pt-2 text-sm">
+      <div class="flex items-center gap-3 pt-2 text-sm" :class="noIncome ? 'justify-between' : 'justify-end'">
+        <Button v-if="noIncome" as-child variant="outline" class="bg-card">
+          <RouterLink :to="SET_INCOME_TO" data-home-set-income>{{ t('homeScreen.hero.setIncome') }}</RouterLink>
+        </Button>
         <RouterLink :to="{ name: 'money' }" class="-my-2.5 flex shrink-0 items-center gap-0.5 py-2.5 font-medium">
           {{ t('homeScreen.links.budget') }}<ChevronRight class="size-4" />
         </RouterLink>
