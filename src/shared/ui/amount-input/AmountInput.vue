@@ -17,7 +17,8 @@ import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 
 import AmountCalculator from './AmountCalculator.vue'
-import { AMOUNT_BOX_SIZE, AMOUNT_SUFFIX_SIZE, AMOUNT_TEXT_SIZE } from './amount-input.constants'
+import { AMOUNT_BOX_SIZE, AMOUNT_SUFFIX_SIZE } from './amount-input.constants'
+import { amountTextSize } from './amount-input.lib'
 import type { AmountExprOutcome, AmountExpression, AmountInputProps } from './amount-input.types'
 import { useAmountExpression } from './use-amount-expression'
 
@@ -195,7 +196,7 @@ const hintText = computed(() => {
         cn(
           'h-full w-0 min-w-0 flex-1 bg-transparent px-3 text-sm tabular-nums outline-none placeholder:text-muted-foreground',
           $slots.prefix && 'pl-1.5',
-          AMOUNT_TEXT_SIZE[props.size ?? 'default'],
+          amountTextSize(props.size ?? 'default', display),
         )
       "
       v-bind="rest"

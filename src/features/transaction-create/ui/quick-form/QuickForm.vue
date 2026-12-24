@@ -238,7 +238,7 @@ function pickTab(value: unknown) {
         <QuickItemsChip v-if="!(phone && charged)" v-model:form="form" @open="itemsWindow?.show($event)" />
       </div>
     </FormField>
-    <AmountKeypad
+    <AmountKeypad class="sticky bottom-0 bg-card pt-2"
       :decimal-mark="decimalMark()"
       @digit="press({ kind: 'digit', value: $event })"
       @decimal="press({ kind: 'decimal' })"
