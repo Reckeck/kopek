@@ -6,7 +6,7 @@ export const MONEY_CURRENCY_WIDTH: Record<MoneyInputSize, string> = {
   sm: 'min-w-18',
   hero: 'min-w-24',
   box: 'min-w-26',
-  inline: 'min-w-20',
+  inline: 'min-w-14',
 }
 
 /** The segment's padding and text per size: it fills the field's height at its right edge, behind a divider. */
@@ -15,5 +15,5 @@ export const MONEY_CURRENCY_CHIP: Record<MoneyInputSize, string> = {
   sm: 'px-2.5 text-xs',
   hero: 'px-4 text-base',
   box: 'px-4 text-base',
-  inline: 'px-2.5 text-sm',
+  inline: 'px-2 text-sm',
 }
