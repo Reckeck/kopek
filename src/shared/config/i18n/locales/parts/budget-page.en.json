@@ -19,7 +19,7 @@
   "budgetPage.todo.forecast.reason": "Still within the limit, but faster than usual: usually {usual} a month.",
   "budgetPage.todo.growing.title": "{name} has grown {months} months in a row, no limit",
   "budgetPage.todo.growing.reason": "{first} → {last} a month. A limit would show it in the month's pace.",
-  "budgetPage.todo.goal.title": "“{name}” is behind: needs {need} a month, {done} put in",
+  "budgetPage.todo.goal.title": "“{name}” is behind: needs {need} a month, {done} came in over the month",
   "budgetPage.todo.goal.reason": "An auto-transfer on payday closes the gap without manual steps.",
   "budgetPage.todo.goal.reasonAutomated": "An auto-transfer exists but falls short: top the goal up by hand.",
   "budgetPage.todo.recurring.title": "{name} {amount} — {months} months in a row, on day {day}",

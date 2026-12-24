@@ -3,15 +3,17 @@ import { describe, expect, it } from 'vitest'
 import { byDay, latestSync } from './sync'
 
 describe('sync', () => {
-  it('finds the latest sync of the paired devices', () => {
+  it('takes the last successful sync from the journal', () => {
     expect(
       latestSync([
-        { last_synced_at: '2026-11-17T10:00:00Z' },
-        { last_synced_at: null },
-        { last_synced_at: '2026-11-18T09:00:00Z' },
+        { at: '2026-11-19T10:00:00Z', outcome: 'failed' },
+        { at: '2026-11-18T09:00:00Z', outcome: 'applied' },
+        { at: '2026-11-18T12:00:00Z', outcome: 'declined' },
+        { at: '2026-11-17T10:00:00Z', outcome: 'sent' },
       ]),
     ).toBe('2026-11-18T09:00:00Z')
-    expect(latestSync([{ last_synced_at: null }])).toBeNull()
+    expect(latestSync([{ at: '2026-11-19T10:00:00Z', outcome: 'failed' }])).toBeNull()
+    expect(latestSync([])).toBeNull()
   })
 
   it('groups the journal by day, newest first', () => {

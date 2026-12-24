@@ -34,7 +34,7 @@ const quickEntry = computed(() => {
   <div class="grid gap-6">
     <LevelsCard :title="t('settingsScreen.protection')">
       <AutolockRow />
-      <SettingsRow :label="t('settingsScreen.security.quickEntry')" :value="quickEntry" muted :to="{ name: 'settings', query: { section: 'security' } }" />
+      <SettingsRow :label="t('settingsScreen.security.quickEntry')" :value="quickEntry" muted wrap :to="{ name: 'settings', query: { section: 'security' } }" />
       <PasswordRows />
     </LevelsCard>
     <SettingsCard :title="t('settingsScreen.backups')" data-tour="settings-backups">

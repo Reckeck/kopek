@@ -36,9 +36,11 @@ function overdueUtilities(ctx: PlanningMockContext, settings: Settings, currency
     const unpaid = bill.lines.filter((line) => Number(line.paid) === 0)
     if (!unpaid.length) return []
     const rate = (code: string) => MOCK_PER_USD[code.toLowerCase()]
-    const known = unpaid.every((line) => line.amount !== null && rate(line.item.currency) && rate(currency))
+    // As the bill card sums its total: an unread meter at its estimate, a line with neither adds nothing.
+    const owed = (line: UtilityBillLine) => line.amount ?? line.estimate
+    const known = Boolean(rate(currency)) && unpaid.every((line) => rate(line.item.currency))
     const sum =
-      unpaid.reduce((total, line) => total + Number(line.amount) / rate(line.item.currency), 0) * rate(currency)
+      unpaid.reduce((total, line) => total + Number(owed(line) ?? 0) / rate(line.item.currency), 0) * rate(currency)
     return [
       {
         kind: 'utility_overdue',

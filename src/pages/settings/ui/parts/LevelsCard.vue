@@ -29,7 +29,7 @@ const choices = computed(() =>
   LEVELS.map((level) => ({
     value: level,
     label: t(`settingsScreen.security.${level}`),
-    hint: t(`settingsScreen.security.${level}Hint`),
+    hint: t(`settingsScreen.security.${level}Hint${level === 'pin' && security.biometric.value === 'unavailable' ? 'Unavailable' : ''}`),
     disabled: level !== security.level.value && level !== 'crypto',
   })),
 )

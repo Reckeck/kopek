@@ -51,6 +51,7 @@
   "settingsScreen.security.ledgerHint": "учёт без крипто-ключей",
   "settingsScreen.security.pin": "2 · PIN и отпечаток",
   "settingsScreen.security.pinHint": "быстрый вход на этом устройстве",
+  "settingsScreen.security.pinHintUnavailable": "быстрый вход недоступен на этом устройстве",
   "settingsScreen.security.crypto": "3 · Ключ устройства",
   "settingsScreen.security.cryptoHint": "нужен для ключей бирж и синхронизации крипто-данных",
   "settingsScreen.security.autolock": "Автоблокировка",

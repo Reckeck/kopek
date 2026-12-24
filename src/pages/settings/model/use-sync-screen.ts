@@ -17,7 +17,7 @@ export function useSyncScreen() {
   const { t } = useI18n()
   const { status, offers } = useSyncStatus()
   const { list: peers } = useSyncPeers()
-  const { rows: journal } = useSyncJournal()
+  const { journal: journalQuery, rows: journal } = useSyncJournal()
   const actions = useSyncActions()
   const ago = useSyncAgo()
   const security = useSecurityState()
@@ -26,7 +26,7 @@ export function useSyncScreen() {
 
   const enabled = computed(() => status.data.value?.enabled ?? false)
   const level = computed(() => security.data.value?.level ?? null)
-  const last = computed(() => latestSync(peers.value))
+  const last = computed(() => latestSync(journalQuery.data.value ?? []))
   const stateLine = computed(() => {
     if (!enabled.value) return t('settingsScreen.sync.off')
     return last.value

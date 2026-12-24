@@ -7,9 +7,11 @@ import { Money } from '@/entities/currency'
 import { formatDateRange } from '@/shared/lib/date-range'
 import { activeLocale } from '@/shared/lib/locale'
 import { useIsPhone } from '@/shared/lib/phone'
+import { localDay } from '@/shared/lib/datetime'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { Interactive } from '@/shared/ui/interactive'
 
+import { eventPhase } from '../lib/event-phase'
 import type { SharedEventData } from '../model/use-shared-event'
 
 /**
@@ -22,6 +24,9 @@ const isPhone = useIsPhone()
 
 const event = computed(() => props.data.event.value)
 const share = computed(() => props.data.view.value?.mine?.share ?? null)
+const phase = computed(() =>
+  props.data.view.value && event.value ? eventPhase({ ...event.value, status: props.data.view.value.status }, localDay()) : null,
+)
 const dates = computed(() => formatDateRange({ start: event.value?.starts_on ?? null, end: event.value?.ends_on ?? null }, activeLocale.value))
 </script>
 
@@ -34,7 +39,7 @@ const dates = computed(() => formatDateRange({ start: event.value?.starts_on ?? 
       data-event-hero
     >
       <p class="truncate text-sm text-muted-foreground">
-        {{ event?.title }}<template v-if="props.data.view.value"> · {{ t(`eventScreen.status.${props.data.view.value.status}`) }}</template>
+        {{ event?.title }}<template v-if="phase"> · {{ t(`eventScreen.status.${phase}`) }}</template>
       </p>
       <p class="figure truncate">
         <Skeleton v-if="!props.data.view.value" class="my-1 h-6.5 w-32" />

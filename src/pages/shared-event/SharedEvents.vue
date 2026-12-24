@@ -16,11 +16,15 @@ import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
 import { interactiveVariants } from '@/shared/ui/interactive'
 
+import { localDay } from '@/shared/lib/datetime'
+
+import { eventGroup, type EventGroup } from './lib/event-phase'
 import { SHARED_EVENTS_KEY } from './model/use-shared-event'
 
 /**
  * All shared events (`/money/together`). The mockup has no board for the full list: it is the «События» card of «Люди»
- * (board 847604) for every event — the running ones, then the closed and archived — with «Новое событие» (850259).
+ * (board 847604) for every event — the running ones, the ended ones still owed («Ждут расчёта»), then the settled and
+ * archived — with «Новое событие» (850259).
  */
 const { t } = useI18n()
 const events = useQuery({
@@ -28,14 +32,14 @@ const events = useQuery({
   queryFn: () => call<SharedEventSummary[]>('list_shared_events', { filter: { include_archived: true } }),
   placeholderData: keepPreviousData,
 })
-const running = computed(() => (events.data.value ?? []).filter((event) => event.status !== 'closed' && !event.archived))
-const closed = computed(() => (events.data.value ?? []).filter((event) => event.status === 'closed' || event.archived))
-const groups = computed(() =>
-  [
-    { key: 'running', rows: running.value },
-    { key: 'closed', rows: closed.value },
-  ].filter((group) => group.rows.length),
-)
+const GROUPS: readonly EventGroup[] = ['running', 'unsettled', 'past']
+const groups = computed(() => {
+  const today = localDay()
+  const rows = events.data.value ?? []
+  return GROUPS.map((key) => ({ key, rows: rows.filter((event) => eventGroup(event, today) === key) })).filter(
+    (group) => group.rows.length,
+  )
+})
 /** `?new=1` (the palette's «Новое событие») opens the new event's sheet at once and is dropped. */
 const route = useRoute()
 const router = useRouter()
