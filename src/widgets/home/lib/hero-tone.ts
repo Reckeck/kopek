@@ -59,6 +59,14 @@ export function heroBurn(flow: MonthFlow | undefined, month: string): HeroBurn |
   }
 }
 
+/** The running month has no income to plan from: the card stays grey and asks for one instead of a figure. */
+export function heroNoIncome(flow: MonthFlow | undefined, month: string): boolean {
+  return Boolean(flow?.running && flow.month === month && flow.free.pool === null)
+}
+
+/** Where «Задать доход» leads: the salary automation the month's income is planned from. */
+export const SET_INCOME_TO = { name: 'automations', query: { new: 'salary' } } as const
+
 /** Card fill, pill text and the ring around today's dot, per tone (tokens, so the dark theme follows). */
 export const HERO_TONE_CLASS: Record<HeroTone, { card: string; pill: string; ring: string }> = {
   pace: { card: 'bg-success-soft', pill: 'text-success', ring: 'ring-success-soft' },

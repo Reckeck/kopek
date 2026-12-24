@@ -8,10 +8,11 @@ import { Money } from '@/entities/currency'
 import { formatDayMonth } from '@/shared/lib/format'
 import { Alert, AlertDescription } from '@/shared/ui/alert'
 import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Interactive } from '@/shared/ui/interactive'
 
-import { HERO_TONE_CLASS, heroBurn, heroState } from '../lib/hero-tone'
+import { HERO_TONE_CLASS, heroBurn, heroNoIncome, heroState, SET_INCOME_TO } from '../lib/hero-tone'
 import type { HomeData } from '../model/use-home'
 import { useHomeAreas } from '../model/use-home-areas'
 import HomePaceChart from './HomePaceChart.vue'
@@ -20,7 +21,7 @@ import HomePaceChart from './HomePaceChart.vue'
  * The phone's first block: today's share of the month's pool, its burn-down, the way to the budget. Every figure
  * and the tone come from the month flow, so the card says what the Budget page's headline says.
  * Board 460443: radius 24, padding 20, gap 4, amount 48/52 Medium, pill on the card colour; amber «впритык» (399160)
- * and red «не хватит» (399395).
+ * and red «перерасход» (399395). A running month without income is a grey card that asks for one.
  */
 const props = defineProps<{ home: HomeData }>()
 const { t } = useI18n()
@@ -32,12 +33,15 @@ const figureTo = { name: 'money' }
 const daily = computed(() => props.home.daily.data.value)
 const state = computed(() => heroState(props.home.monthFlow.data.value, props.home.month))
 const burn = computed(() => heroBurn(props.home.monthFlow.data.value, props.home.month))
+const noIncome = computed(() => heroNoIncome(props.home.monthFlow.data.value, props.home.month))
 const tone = computed(() => HERO_TONE_CLASS[state.value?.tone ?? 'pace'])
 const until = computed(() => (state.value ? formatDayMonth(`${state.value.until}T12:00:00`) : ''))
 </script>
 
 <template>
-  <Card flush class="rounded-xl border-transparent p-5" :class="tone.card" data-tour="home-figures" data-home-hero :data-hero-tone="state?.tone">
+  <Card flush class="rounded-xl border-transparent p-5" :class="noIncome ? 'bg-muted' : tone.card" data-tour="home-figures" data-home-hero
+    :data-hero-tone="noIncome ? 'none' : state?.tone"
+  >
     <div class="grid gap-1">
       <div class="flex items-center justify-between gap-2">
         <p class="text-sm font-medium text-muted-foreground">{{ t('home.figures.leftToday') }}</p>
@@ -54,6 +58,12 @@ const until = computed(() => (state.value ? formatDayMonth(`${state.value.until}
           <Money :amount="state.today" :currency="state.currency" :decimals="0" />
         </RouterLink>
       </Interactive>
+      <template v-else-if="noIncome">
+        <p class="text-lg font-medium" data-home-hero-no-income>{{ t('homeScreen.hero.noIncome') }}</p>
+        <Button as-child variant="outline" class="mt-2 w-fit bg-card">
+          <RouterLink :to="SET_INCOME_TO" data-home-set-income>{{ t('homeScreen.hero.setIncome') }}</RouterLink>
+        </Button>
+      </template>
       <p v-else class="text-hero">—</p>
       <i18n-t v-if="state?.tone === 'short'" keypath="homeScreen.hero.shortLine" tag="p" class="text-sm text-muted-foreground" data-home-total>
         <template #date>{{ until }}</template>

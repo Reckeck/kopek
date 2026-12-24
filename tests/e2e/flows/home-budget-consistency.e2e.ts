@@ -109,7 +109,7 @@ test('Home’s first widget tells the story of the Budget month headline', async
   const tileLine = await app.text('[data-home-tile="today"] [data-home-total]')
   expect(tileLine).not.toContain('−')
   expect(digits(tileLine)).toContain(money(left))
-  expect(tileLine).toContain(over ? 'не хватит' : '31 декабря')
+  expect(tileLine).toContain(over ? 'перерасход' : '31 декабря')
 
   await app.at('/', { width: 390 })
   await app.waitFor(`return Boolean(document.querySelector('[data-home-hero] [data-home-total]'))`, 'the phone hero')
@@ -117,7 +117,7 @@ test('Home’s first widget tells the story of the Budget month headline', async
   expect(digits(await app.text('[data-home-hero-figure]'))).toBe(figure)
   const hero = await app.text('[data-home-hero]')
   expect(hero).not.toContain('−')
-  expect(hero).toContain(over ? 'не хватит' : 'в темпе')
+  expect(hero).toContain(over ? 'перерасход' : 'в темпе')
   const phoneLine = await app.text('[data-home-hero] [data-home-total]')
   expect(phoneLine).toContain('31 декабря')
   expect(digits(phoneLine)).toContain(money(left))
@@ -163,4 +163,36 @@ test('Home, Budget and bills do not scroll sideways at 360, 390 and 1440', async
   for (const route of ['/', '/money', '/money/bills?view=utilities']) {
     expect(await sideways(app, route), route).toEqual([])
   }
+})
+
+test('Home’s first widget asks for income when the month has none to plan from', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  const pool = await app.page.eval<string | null>(`${CALL}
+    for (const automation of await call('list_automations')) await call('delete_automation', { id: automation.id })
+    const flow = await call('get_month_flow', { month: '2026-12', basis: 'period' })
+    const ids = flow.groups.find((group) => group.kind === 'income').rows.flatMap((row) => row.tx_ids ?? [])
+    if (ids.length > 0) await call('delete_transactions', { ids })
+    const after = await call('get_month_flow', { month: '2026-12', basis: 'period' })
+    const { queryClient } = await import('/src/app/providers/query/index.ts')
+    await queryClient.invalidateQueries()
+    return after.free.pool`)
+  expect(pool).toBeNull()
+
+  await app.at('/', { width: 390 })
+  await app.waitFor(`return Boolean(document.querySelector('[data-home-hero] [data-home-set-income]'))`, 'the ask')
+  expect(await app.page.eval<string>(`return document.querySelector('[data-home-hero]').dataset.heroTone`)).toBe('none')
+  expect(await app.text('[data-home-hero-no-income]')).toBe('Доход на месяц не задан')
+  expect(
+    await app.page.eval<string>(`return document.querySelector('[data-home-set-income]').getAttribute('href')`),
+  ).toContain('new=salary')
+  expect(await fitsWidth(app)).toBe(true)
+
+  await app.at('/', { width: 1280 })
+  await app.waitFor(
+    `return Boolean(document.querySelector('[data-home-tile="today"] [data-home-set-income]'))`,
+    'the tile',
+  )
+  expect(
+    await app.page.eval<string>(`return document.querySelector('[data-home-tile="today"]').dataset.heroTone`),
+  ).toBe('none')
 })
