@@ -74,10 +74,10 @@ const here = (sheet: Record<string, string>) => utilityHereLink(sheet, route.que
         <li v-for="index in 3" :key="index" class="py-3" aria-hidden="true"><Skeleton class="h-10 w-full" /></li>
       </template>
     </ul>
-    <Button v-if="billDue" as-child variant="outline" class="w-full">
-      <RouterLink :to="here({ bill: picked })" data-utility-pay data-tour="rent-pay">{{ t('utilityStatus.payBill') }}</RouterLink>
-    </Button>
-    <div class="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+    <div class="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+      <Button v-if="billDue" as-child variant="outline" class="text-foreground">
+        <RouterLink :to="here({ bill: picked })" data-utility-pay data-tour="rent-pay">{{ t('utilityStatus.payBill') }}</RouterLink>
+      </Button>
       <RouterLink v-if="month.hasMeters.value" :to="here({ history: '1' })" :class="[TEXT_LINK, 'touch-hit-xl']" data-utility-history-open>
         {{ t('utilitiesScreen.meters.history') }} ›
       </RouterLink>

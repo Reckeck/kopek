@@ -96,10 +96,6 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
             :actions="groups.actionsOf(section)"
             @toggle="list.toggleGroup(section.group)"
           />
-          <!-- «По группам» has no «Люди · Новый ›» head: the new contact is at the list's end. -->
-          <Button variant="outline" class="w-full bg-card" data-contacts-new @click="creating = true">
-            <Plus class="size-4" />{{ t('contactsScreen.new') }}
-          </Button>
         </template>
         <template v-else>
           <ContactsGroup :title="t('peopleScreen.list.people')" :rows="people" :currency="list.currency.value" :action="t('peopleScreen.list.new')" @action="creating = true" />
@@ -107,9 +103,15 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         </template>
       </div>
     </SectionState>
-    <Button variant="outline" class="w-full bg-card" data-contacts-import data-tour="contacts-import" @click="importing = true">
-      <Upload class="size-4" />{{ t('contactImport.title') }}
-    </Button>
+    <div class="flex flex-wrap gap-2">
+      <!-- «По группам» has no «Люди · Новый ›» head: the new contact is at the list's end, beside the import. -->
+      <Button v-if="grouped && list.rows.value.length" variant="outline" class="bg-card" data-contacts-new @click="creating = true">
+        <Plus class="size-4" />{{ t('contactsScreen.new') }}
+      </Button>
+      <Button variant="outline" class="bg-card" data-contacts-import data-tour="contacts-import" @click="importing = true">
+        <Upload class="size-4" />{{ t('contactImport.title') }}
+      </Button>
+    </div>
     <ContactEditor v-model:open="creating" @saved="created" />
     <ContactImportDialog v-model:open="importing" />
     <ContactGroupDialog v-model:open="groups.dialog.value.open" :mode="groups.dialog.value.mode" :group="groups.dialog.value.group" :contacts="groups.dialog.value.contacts" />

@@ -117,7 +117,7 @@ function openPlain(storeId: string) {
           <PotRow v-for="pot in pots" :key="pot.key" :pot="pot" :currency="list?.currency ?? ''" @top-up="topUp(pot)" @edit="edit(pot)" />
         </div>
       </SectionState>
-      <Button v-if="showFundSetup" variant="ghost" class="mt-2 w-full justify-start px-0" data-pot-fund-setup @click="fundOpen = true">
+      <Button v-if="showFundSetup" variant="ghost" class="mt-2 w-fit px-0" data-pot-fund-setup @click="fundOpen = true">
         {{ t('pots.fundSetup') }}
       </Button>
     </div>

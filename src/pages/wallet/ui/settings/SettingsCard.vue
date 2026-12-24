@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { Card } from '@/shared/ui/card'
 
-/** A card of the account settings (board 1025421): the title, then its rows inside a 16 px inset. */
+/** A card of the account settings (board 1025421): the title (with an optional action on its right), then its rows inside a 16 px inset. */
 defineProps<{ title: string }>()
+defineSlots<{ default?(): unknown; action?(): unknown }>()
 </script>
 
 <template>
   <Card flush class="overflow-hidden">
-    <h3 class="truncate px-4 pt-4 pb-1 text-base font-medium">{{ title }}</h3>
+    <div class="flex items-center justify-between gap-3 px-4 pt-4 pb-1">
+      <h3 class="min-w-0 truncate text-base font-medium">{{ title }}</h3>
+      <slot name="action" />
+    </div>
     <div class="flex flex-col divide-y divide-border px-4 pb-1">
       <slot />
     </div>

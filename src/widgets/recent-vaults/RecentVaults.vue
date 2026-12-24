@@ -130,7 +130,7 @@ function clearHistory() {
         <p class="text-sm text-destructive" data-recents-error>{{ t('auth.recentsFailed') }}</p>
         <Button variant="outline" data-recents-retry @click="load">{{ t('actions.retry') }}</Button>
       </template>
-      <Button variant="outline" class="w-full justify-start gap-2" @click="openUnlock(null)">
+      <Button variant="outline" class="gap-2" @click="openUnlock(null)">
         <FolderOpen class="size-4" />
         {{ t(vault.appStorage ? 'auth.importFile' : 'auth.openOther') }}
       </Button>

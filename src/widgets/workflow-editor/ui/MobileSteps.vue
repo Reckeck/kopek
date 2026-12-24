@@ -101,7 +101,7 @@ const meta = computed(() => {
           </Button>
         </li>
       </ol>
-      <Button variant="outline" class="w-full" data-steps-add @click="emit('add')">
+      <Button variant="outline" class="w-fit" data-steps-add @click="emit('add')">
         <Plus class="size-4" />
         {{ t('workflow.steps.add') }}
       </Button>

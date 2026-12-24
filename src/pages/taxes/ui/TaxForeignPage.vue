@@ -68,17 +68,16 @@ const draft = computed(() => {
       <Info />
       <AlertDescription>{{ t('taxForeign.note') }}</AlertDescription>
     </Alert>
-    <Button v-if="rows.length" size="lg" class="w-full gap-2" data-tax-foreign-copy @click="copyReport">
+    <Button v-if="rows.length" size="lg" class="w-fit gap-2" data-tax-foreign-copy @click="copyReport">
       <Copy class="size-5" />{{ t('taxForeign.copyReport') }}
     </Button>
     <Card v-if="rows.length" flush class="overflow-hidden" data-tax-foreign-draft>
-      <TaxCardHead :title="t('taxForeign.draft')" />
-      <Scroller orientation="horizontal" :fade="false" class="mx-4 rounded-md bg-muted p-3 font-sans text-sm whitespace-pre-wrap">{{ draft }}</Scroller>
-      <div class="p-4">
-        <Button variant="outline" class="w-full gap-2" data-tax-foreign-draft-copy @click="copyText(draft, 'taxForeign.draftCopied')">
+      <TaxCardHead :title="t('taxForeign.draft')">
+        <Button variant="outline" size="sm" class="shrink-0 gap-2" data-tax-foreign-draft-copy @click="copyText(draft, 'taxForeign.draftCopied')">
           <Copy class="size-4" />{{ t('taxForeign.copyDraft') }}
         </Button>
-      </div>
+      </TaxCardHead>
+      <Scroller orientation="horizontal" :fade="false" class="mx-4 mb-4 rounded-md bg-muted p-3 font-sans text-sm whitespace-pre-wrap">{{ draft }}</Scroller>
     </Card>
   </PageColumn>
 </template>

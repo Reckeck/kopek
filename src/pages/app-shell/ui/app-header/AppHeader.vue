@@ -7,6 +7,7 @@ import { ArrowLeft, ChevronRight, WifiOff } from 'lucide-vue-next'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { PageContainer } from '@/shared/ui/page-container'
+import { HEADER_ACTIONS_ID } from '@/shared/lib/header-actions'
 import { useIsPhone } from '@/shared/lib/phone'
 
 import { TEXT_LINK } from '@/shared/ui/interactive'
@@ -89,6 +90,7 @@ const HAIRLINE_CLASS =
       {{ t('app.offline') }}
     </Badge>
 
+    <div :id="HEADER_ACTIONS_ID" class="flex shrink-0 items-center empty:hidden" data-header-actions />
     <slot name="search" />
     <ProfileMenu />
   </PageContainer>

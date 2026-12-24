@@ -43,20 +43,20 @@ const left = computed(() =>
       :to="{ name: 'money-taxes' }"
     />
     <div class="divide-y divide-border">
-      <div v-if="next" data-home-tax-deadline>
-        <HomeRow
-          :title="t(`taxBoard.kind.${next.deadline.kind}`)"
-          :subtitle="`${t('taxBoard.until', { date: formatDayMonth(next.deadline.date) })} · ${t(next.reserved ? 'taxBoard.reserved' : 'taxBoard.notReserved')}`"
-          :icon="CalendarDays"
-          :to="{ name: 'money-tax-calendar' }"
-        >
-          <template #value>
-            <Money :amount="next.left" currency="rub" :decimals="0" :class="!next.reserved && 'text-destructive'" />
-          </template>
-        </HomeRow>
-        <div class="px-4 pb-3">
-          <Button size="sm" data-home-tax-paid @click="paid">{{ t('homeTaxes.paid') }}</Button>
+      <div v-if="next" class="flex items-center gap-2 pr-4" data-home-tax-deadline>
+        <div class="min-w-0 flex-1">
+          <HomeRow
+            :title="t(`taxBoard.kind.${next.deadline.kind}`)"
+            :subtitle="`${t('taxBoard.until', { date: formatDayMonth(next.deadline.date) })} · ${t(next.reserved ? 'taxBoard.reserved' : 'taxBoard.notReserved')}`"
+            :icon="CalendarDays"
+            :to="{ name: 'money-tax-calendar' }"
+          >
+            <template #value>
+              <Money :amount="next.left" currency="rub" :decimals="0" :class="!next.reserved && 'text-destructive'" />
+            </template>
+          </HomeRow>
         </div>
+        <Button size="sm" class="shrink-0" data-home-tax-paid @click="paid">{{ t('homeTaxes.paid') }}</Button>
       </div>
       <HomeIncomeSort :stores="stores" />
       <!-- money: plain — «осталось N» is a line of text under the row; the row's figure is <Money> -->

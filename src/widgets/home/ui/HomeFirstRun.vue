@@ -70,20 +70,17 @@ const doneCount = computed(() => steps.value.filter((step) => step.done).length)
           </li>
         </ul>
       </Card>
-      <Button v-if="!steps[1]?.done" size="lg" class="w-full" @click="router.push({ name: 'money-wealth' })">
-        <Plus class="size-5" aria-hidden="true" />{{ t('homeScreen.firstRun.addAccount') }}
-      </Button>
-      <Button
-        variant="outline"
-        class="w-full"
-        :loading="sandbox.isPending.value"
-        data-home-sandbox
-        data-tour="home-sandbox"
-        @click="sandbox.mutate()"
-      >
-        {{ t('homeLayout.sandbox') }}
-      </Button>
-      <p class="text-center text-xs text-muted-foreground">{{ t('homeLayout.sandboxHint') }}</p>
+      <div class="grid gap-2">
+        <div class="flex flex-wrap gap-2">
+          <Button v-if="!steps[1]?.done" @click="router.push({ name: 'money-wealth' })">
+            <Plus class="size-5" aria-hidden="true" />{{ t('homeScreen.firstRun.addAccount') }}
+          </Button>
+          <Button variant="outline" :loading="sandbox.isPending.value" data-home-sandbox data-tour="home-sandbox" @click="sandbox.mutate()">
+            {{ t('homeLayout.sandbox') }}
+          </Button>
+        </div>
+        <p class="text-xs text-muted-foreground">{{ t('homeLayout.sandboxHint') }}</p>
+      </div>
     </div>
   </div>
 </template>
