@@ -70,9 +70,9 @@ test('«Ближайший платёж» names the overdue bill', async ({ app 
 
 test('Home and Budget show one daily figure from the month flow', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
-  const flow = await app.page.eval<{ perDay: string; currency: string }>(`${CALL}
+  const flow = await app.page.eval<{ perDay: string; left: string; currency: string }>(`${CALL}
     const flow = await call('get_month_flow', { month: '2026-12', basis: 'period' })
-    return { perDay: flow.free.per_day, currency: flow.currency }`)
+    return { perDay: flow.free.per_day, left: flow.free.left, currency: flow.currency }`)
   const daily = await app.page.eval<{ income: string; fixed: string; savings: string }>(`${CALL}
     const daily = await call('get_daily_budget')
     return { income: daily.income, fixed: daily.fixed, savings: daily.savings_plan }`)
@@ -99,9 +99,15 @@ test('Home and Budget show one daily figure from the month flow', async ({ app }
   expect(phoneLine).toContain('31 декабря')
   expect(digits(phoneLine)).toContain(expected)
   await app.at('/money', { width: 1280 })
-  await app.waitFor(`return document.body.textContent.includes('в день')`, 'the Budget daily line')
-  const budgetText = await app.page.eval<string>(`return document.body.textContent`)
-  expect(digits(budgetText)).toContain(expected)
+  const overspent = Number(flow.left) < 0
+  const kind = overspent ? 'over' : 'perDay'
+  await app.waitFor(
+    `return Boolean(document.querySelector('[data-month-hero][data-hero-kind="${kind}"]'))`,
+    `the Budget ${kind} hero`,
+  )
+  const figure = await app.text('[data-month-hero] [data-hero-figure]')
+  const budgetExpected = overspent ? digits(Math.round(-Number(flow.left)).toLocaleString('ru-RU')) : expected
+  expect(digits(figure)).toBe(budgetExpected)
 })
 
 test('unpaid utility bills and rent count as mandatory spending ahead', async ({ app }) => {

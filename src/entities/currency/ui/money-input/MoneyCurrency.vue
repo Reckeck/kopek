@@ -37,9 +37,12 @@ const picked = computed({
     if (code) model.value = upper.value ? code.toUpperCase() : code
   },
 })
-/** «฿ THB»: the symbol and the code; a currency with no symbol of its own reads once («CHF»). */
+/**
+ * «฿ THB»: the symbol and the code; a currency with no symbol of its own reads once («CHF»). The `inline` half of an
+ * exchange row shows the code alone, so a long wallet name beside it leaves room for the amount.
+ */
 const code = computed(() => model.value.toUpperCase())
-const symbol = computed(() => (label.value && label.value !== code.value ? label.value : ''))
+const symbol = computed(() => (props.size !== 'inline' && label.value && label.value !== code.value ? label.value : ''))
 const chip = computed(() =>
   cn(
     'inline-flex h-full shrink-0 items-center justify-center gap-1.5 rounded-none rounded-r-[inherit] border-0 whitespace-nowrap',

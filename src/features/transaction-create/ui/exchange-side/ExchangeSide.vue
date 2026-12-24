@@ -50,7 +50,15 @@ defineExpose({ press: (key: PadKey) => field.value?.press(key) })
     @focusin="emit('activate')"
     @pointerdown="emit('activate')"
   >
-    <AccountRefPicker :id="props.storeId" v-model="wallet" variant="inline" :caption="props.caption" :invalid="props.storeInvalid" :topup-on="props.topupOn" class="max-w-[60%]" />
+    <AccountRefPicker
+      :id="props.storeId"
+      v-model="wallet"
+      variant="inline"
+      :caption="props.caption"
+      :invalid="props.storeInvalid"
+      :topup-on="props.topupOn"
+      class="min-w-0 max-w-[45%] shrink"
+    />
     <MoneyInput
       :id="props.amountId"
       ref="field"
@@ -58,7 +66,7 @@ defineExpose({ press: (key: PadKey) => field.value?.press(key) })
       v-model:currency="shown"
       keypad
       size="inline"
-      class="min-w-0 flex-1"
+      class="min-w-0 flex-1 basis-[55%]"
       :fixed="!props.codes"
       :preferred="props.codes"
       :invalid="props.amountInvalid"
