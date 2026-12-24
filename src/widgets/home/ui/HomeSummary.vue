@@ -11,7 +11,7 @@ import { upcomingLocation } from '@/shared/lib/upcoming-link'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { belowFloor } from '../lib/forecast'
-import { HERO_TONE_CLASS, heroState } from '../lib/hero-tone'
+import { HERO_TONE_CLASS, heroNoIncome, heroState, SET_INCOME_TO } from '../lib/hero-tone'
 import type { HomeData } from '../model/use-home'
 import HomeTile from './HomeTile.vue'
 
@@ -26,6 +26,7 @@ const simple = computed(() => areas.known.value && !advanced.value)
 
 /** The same figures and the same green / amber / red as the phone's hero (boards 1049287, 1049541): the month flow's. */
 const state = computed(() => heroState(props.home.monthFlow.data.value, props.home.month))
+const noIncome = computed(() => heroNoIncome(props.home.monthFlow.data.value, props.home.month))
 /** On pace the tile is a card like the others; only a tight or short day tints it, because the colour then says something. */
 const todayTint = computed(() => (state.value && state.value.tone !== 'pace' ? HERO_TONE_CLASS[state.value.tone].card : ''))
 const until = computed(() => (state.value ? formatDayMonth(`${state.value.until}T12:00:00`) : ''))
@@ -56,7 +57,9 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
 <template>
   <!-- Four in a row only where each tile keeps its figure on one line (content ≥ 56rem); 2×2 below. -->
   <div class="grid grid-cols-2 gap-3 lg:gap-6" :class="simple ? '@4xl:grid-cols-3' : '@4xl:grid-cols-4'" data-tour="home-figures">
-    <HomeTile :to="paceTo" class="p-5" :class="todayTint" data-home-tile="today" :data-hero-tone="state?.tone">
+    <HomeTile :to="noIncome ? SET_INCOME_TO : paceTo" class="p-5" :class="todayTint" data-home-tile="today"
+      :data-hero-tone="noIncome ? 'none' : state?.tone"
+    >
       <div class="grid gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('home.figures.leftToday') }}</p>
         <p class="figure" data-home-today-figure>
@@ -66,6 +69,10 @@ const under = computed(() => (props.home.forecast.value ? belowFloor(props.home.
         <i18n-t v-if="state?.tone === 'short'" keypath="homeScreen.hero.shortPill" tag="p" class="truncate text-sm font-medium text-destructive" data-home-total>
           <template #amount><Money :amount="state.shortfall" :currency="state.currency" :decimals="0" /></template>
         </i18n-t>
+        <template v-else-if="noIncome">
+          <p class="truncate text-sm font-medium" data-home-hero-no-income>{{ t('homeScreen.hero.noIncome') }}</p>
+          <p class="truncate text-sm font-medium text-primary" data-home-set-income>{{ t('homeScreen.hero.setIncome') }}</p>
+        </template>
         <i18n-t v-else-if="state" keypath="homeScreen.summary.totalUntil" tag="p" class="truncate text-sm font-medium text-muted-foreground" data-home-total>
           <template #date>{{ until }}</template>
           <template #amount><Money :amount="state.left" :currency="state.currency" :decimals="0" /></template>

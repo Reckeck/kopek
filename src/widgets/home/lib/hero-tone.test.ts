@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { heroBurn, heroState } from './hero-tone'
+import { heroBurn, heroNoIncome, heroState } from './hero-tone'
 
 interface Free {
   pool: string | null
@@ -94,5 +94,20 @@ describe('heroBurn', () => {
   it('is absent before the first lived day', () => {
     const free = { pool: '500', spent: '0', left: '500', perDay: '16', paceDelta: '0' }
     expect(heroBurn(flow(free, [null, null]), '2026-12')).toBeNull()
+  })
+})
+
+describe('heroNoIncome', () => {
+  const empty = { pool: null, spent: '700', left: null, perDay: null, paceDelta: null }
+
+  it('is true for the running month without income to plan from', () => {
+    expect(heroNoIncome(flow(empty), '2026-12')).toBe(true)
+  })
+
+  it('is false when the month has a pool, is not running or is another month', () => {
+    expect(heroNoIncome(flow({ ...empty, pool: '3100', left: '2400' }), '2026-12')).toBe(false)
+    expect(heroNoIncome(flow(empty, [], false), '2026-12')).toBe(false)
+    expect(heroNoIncome(flow(empty), '2026-11')).toBe(false)
+    expect(heroNoIncome(undefined, '2026-12')).toBe(false)
   })
 })
