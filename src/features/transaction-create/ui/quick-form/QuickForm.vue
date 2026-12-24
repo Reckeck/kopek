@@ -32,8 +32,8 @@ import { TransferSideField } from '../transfer-side'
 /**
  * The body of the quick add (boards 533527, 533927, 531451; a phone drops the templates with «Списано» or lines): three tabs, the amount (a box on a
  * desktop, the hero on a phone), the wallet plate, the category chips, a row of chips for the day,
- * the note and «Ещё», and on a phone the keypad at the bottom. No field labels but the two sides of a
- * transfer. A transfer between wallets of two different assets is an exchange (boards 462813,
+ * the note and «Ещё», and on a phone the keypad pinned to the body's bottom (a tall form scrolls behind it, «Сохранить»
+ * never covers a key). No field labels but the two sides of a transfer. A transfer between wallets of two different assets is an exchange (boards 462813,
  * 460801): two boxes «отдал» and «получил», each a wallet and an amount, and the deal rate under them;
  * the keypad types the box last touched. It only shows the `errors` the owner passes (rule 13). The
  * pieces of sibling features come in through slots: `#category`, `#contact` (the «Люди и компании» part of a transfer side's picker, Q77),
@@ -238,12 +238,12 @@ function pickTab(value: unknown) {
         <QuickItemsChip v-if="!(phone && charged)" v-model:form="form" @open="itemsWindow?.show($event)" />
       </div>
     </FormField>
-    <AmountKeypad
-      :decimal-mark="decimalMark()"
-      @digit="press({ kind: 'digit', value: $event })"
-      @decimal="press({ kind: 'decimal' })"
-      @backspace="press({ kind: 'backspace' })"
-      @operator="press({ kind: 'operator', value: $event })"
-    />
+    <div v-if="phone" class="sticky bottom-0 -mx-4 -mt-2 -mb-4 bg-card px-4 pt-2 pb-4">
+      <AmountKeypad :decimal-mark="decimalMark()"
+        @digit="press({ kind: 'digit', value: $event })"
+        @decimal="press({ kind: 'decimal' })" @backspace="press({ kind: 'backspace' })"
+        @operator="press({ kind: 'operator', value: $event })"
+      />
+    </div>
   </div>
 </template>

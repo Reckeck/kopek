@@ -216,7 +216,8 @@ function submit(how: QuickSaveMode, event?: Event) {
           <template #templates><QuickTemplates v-model:form="form" /></template>
           <template v-if="level.split" #split><QuickIncomeSplit :state="split" :store-id="form.storeId" :amount="form.amount" :currency="asset?.symbol ?? ''" /></template>
           <template #notice>
-            <OverrunAlert v-if="overrun" :overrun="overrun" :left="left" :left-currency="asset?.symbol" />
+            <!-- A phone with «Списано» open has no room for the balance line: the keypad would slide under the save button. -->
+            <OverrunAlert v-if="overrun" :overrun="overrun" :left="phone && form.charged ? null : left" :left-currency="asset?.symbol" :compact="phone" />
             <QuickCashbackChip v-if="level.cashback && cashback.rule.value" :line="cashback.line.value" :store-id="form.storeId"
               :no-rate="cashback.proposal.value?.no_rate" @change="cashback.edit" />
           </template>
