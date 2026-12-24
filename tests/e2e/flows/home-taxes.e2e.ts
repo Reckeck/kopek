@@ -2,6 +2,7 @@
 // entrepreneur's Home has «Налоги» with the nearest deadline; «Оплатил» saves an expense tagged with what it pays.
 import { afterEach } from 'vitest'
 
+import type { App } from '../harness/app'
 import { connect, expect, test } from '../harness/app'
 
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
@@ -19,6 +20,19 @@ afterEach(async () => {
   }
 })
 
+/**
+ * The card's own deadline row with «Оплатил». A deadline within a week is a «Нужно сделать» card instead (the next
+ * test), so on such a day «Позже» puts it back on the card: the test runs on any date.
+ */
+async function taxCard(app: App) {
+  await app.waitFor(
+    `return document.querySelector('[data-home-tax-paid], [data-home-tax-todo]') !== null`,
+    'the taxes card',
+  )
+  if (await app.exists('[data-home-tax-todo]')) await app.click('[data-home-tax-todo-later]')
+  await app.waitFor(`return document.querySelector('[data-home-tax-paid]') !== null`, 'the deadline on the taxes card')
+}
+
 test('Home «Налоги»: the nearest deadline and «Оплатил»', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await app.page.eval(`${CALL}
@@ -34,7 +48,7 @@ test('Home «Налоги»: the nearest deadline and «Оплатил»', async
     await queryClient.invalidateQueries()
     return true`)
   await app.at('/', { width: 390 })
-  await app.waitFor(`return document.querySelector('[data-home-tax-paid]') !== null`, 'the taxes card')
+  await taxCard(app)
   expect(await app.exists('[data-home-tax-year]')).toBe(true)
   expect(await app.text('[data-home-tax-note]')).toMatch(/в сумму на сегодня не входят/)
   await app.waitFor(`return document.querySelector('[data-home-income-sort]') !== null`, 'the sorting question')
@@ -51,7 +65,7 @@ test('Home «Налоги»: the nearest deadline and «Оплатил»', async
     'the taxes among the mandatory payments',
   )
   await app.at('/', { width: 390 })
-  await app.waitFor(`return document.querySelector('[data-home-tax-paid]') !== null`, 'the taxes card again')
+  await taxCard(app)
   await app.screenshot('t135-home-taxes-390')
   await app.click('[data-home-tax-paid]')
   await app.waitFor(`return document.querySelector('${DIALOG} [data-quick-add-submit]') !== null`, 'the quick add')
