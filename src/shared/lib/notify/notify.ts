@@ -30,10 +30,7 @@ export function errorReason(err: unknown): string {
   return anyErrorMessage(err, translate)
 }
 
-/**
- * How long a toast stays (owner, 29.11: 4 s at most, an error excepted — it stays until closed). The toaster
- * draws the same time as a shrinking strip (`--toast-duration`, Sonner.vue).
- */
+/** How long a toast stays (owner, 29.11: 4 s at most, an error excepted — it stays until closed). */
 export const TOAST_MS = 4000
 /** An error stays until it is closed: it says what did not happen and why. */
 export const ERROR_TOAST_MS = Number.POSITIVE_INFINITY

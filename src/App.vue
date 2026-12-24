@@ -4,7 +4,6 @@ import { useEventListener } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 
 import { installLayerFocus } from '@/shared/lib/layer-focus'
-import { installToastClearance } from '@/shared/lib/toast-clearance'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Sonner } from '@/shared/ui/sonner'
 import { TooltipProvider } from '@/shared/ui/tooltip'
@@ -28,14 +27,11 @@ const phone = useIsPhone()
 useLocale()
 // Layers over layers hand the focus back to what is left under them (shared/lib/layer-focus).
 let stopLayerFocus = () => {}
-let stopToastClearance = () => {}
 onMounted(() => {
   stopLayerFocus = installLayerFocus()
-  stopToastClearance = installToastClearance()
 })
 onBeforeUnmount(() => {
   stopLayerFocus()
-  stopToastClearance()
 })
 
 // Loaded before any vault work: the theme and language follow the user, not the
@@ -103,15 +99,14 @@ watch(
 
   <!-- Mounted here, not in AppShell: `/unlock` is a sibling route, and its
        settings dialog reports saves through toasts. -->
-  <!-- Desktop: the toasts sit at the bottom right, above the footer of an open dialog (`--toast-bottom`,
-       shared/lib/toast-clearance). Phone: one toast above the bottom bar or the open sheet's footer, a new
-       one replaces the old, no «×» (board 373011). -->
+  <!-- A compact pill at the top centre (owner, 24.12): under the status bar and the notch, under an open sheet's
+       title row (styles.css). Phone: one toast, a new one replaces the old, swiped up to close; desktop: up to three. -->
   <Sonner
-    :position="phone ? 'bottom-center' : 'bottom-right'"
+    position="top-center"
     :theme="theme"
     rich-colors
     :close-button="!phone"
     :expand="!phone"
-    :visible-toasts="phone ? 1 : 4"
+    :visible-toasts="phone ? 1 : 3"
   />
 </template>

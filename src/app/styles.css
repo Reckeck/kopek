@@ -639,12 +639,7 @@ body .driver-popover,
 body .driver-overlay {
   pointer-events: auto;
 }
-/* Above the bottom bar and the footer of the open layer (shared/lib/toast-clearance); on a phone the
-   library adds the system inset again, which that height already holds. */
-[data-sonner-toaster][data-y-position='bottom'] {
-  bottom: var(--toast-bottom, 1rem) !important;
-}
-/* A phone: the one toast sits at the top, under the status bar and the notch (App.vue). */
+/* The toasts sit at the top centre, under the status bar and the notch (App.vue). */
 [data-sonner-toaster][data-y-position='top'] {
   top: calc(var(--safe-top, 0px) + 0.5rem) !important;
 }
@@ -696,38 +691,73 @@ body:has([data-slot='sheet-content'][data-state='open']) [data-sonner-toaster][d
   animation: none !important;
 }
 
-/* Toasts by kind (owner, 29.11): a stripe on the left and the icon in the kind's colour; the time left runs out as a
-   strip along the bottom (`--toast-duration`), paused while the pointer is over the toasts, as their timer is.
-   An error and a spinner have no strip: an error stays until closed. Both strips are background layers, so nothing
-   in the toast moves. */
+/* Toasts (owner, 24.12): a compact dark pill as wide as its text, centred at the top; the icon in the kind's colour, the
+   title on one line, the reason after it on at most two, an action and on desktop the «×» inline at the end.
+   Centred by margins: sonner animates the toast's `transform`. */
 [data-sonner-toast][data-type='success'] { --toast-accent: var(--toast-success); }
 [data-sonner-toast][data-type='warning'] { --toast-accent: var(--toast-warning); }
 [data-sonner-toast][data-type='error'] { --toast-accent: var(--toast-error); }
 [data-sonner-toast][data-type='info'] { --toast-accent: var(--toast-info); }
-[data-sonner-toast][data-styled='true'] {
-  --toast-accent-on: var(--toast-accent, var(--inverse-foreground));
-  box-shadow: inset 4px 0 0 var(--toast-accent-on);
-  background-image: linear-gradient(var(--toast-accent-on), var(--toast-accent-on));
-  background-repeat: no-repeat;
-  background-position: left bottom;
-  background-size: 100% 3px;
-  animation: toast-time-left var(--toast-duration, 4000ms) linear forwards;
+[data-sonner-toaster] {
+  --width: min(30rem, calc(100vw - 2rem));
+}
+/* A narrow window: sonner spans the toaster between its side offsets but keeps `width: 100%`, off by one offset. */
+@media (max-width: 600px) {
+  [data-sonner-toaster][data-x-position='center'] {
+    width: auto;
+  }
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+  left: 0;
+  right: 0;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 2.5rem;
+  margin-inline: auto;
+  padding: 0.375rem 0.5rem 0.375rem 0.875rem;
+  gap: 0.5rem;
+  border-radius: 1.25rem;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.22);
 }
 [data-sonner-toast][data-styled='true'] [data-icon] {
-  color: var(--toast-accent-on);
+  margin: 0;
+  color: var(--toast-accent, var(--inverse-foreground));
 }
-[data-sonner-toast][data-type='error'],
-[data-sonner-toast][data-type='loading'],
-[data-sonner-toast][data-promise='true'] {
-  background-image: none;
-  animation: none;
+[data-sonner-toast][data-styled='true'] [data-content] {
+  min-width: 0;
+  padding-block: 0.125rem;
 }
-[data-sonner-toaster]:hover [data-sonner-toast] {
-  animation-play-state: paused;
+[data-sonner-toast][data-styled='true'] [data-title] {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-@keyframes toast-time-left {
-  from { background-size: 100% 3px; }
-  to { background-size: 0% 3px; }
+[data-sonner-toast][data-styled='true'] [data-description] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+[data-sonner-toast][data-styled='true']:not(:has([data-close-button])) {
+  padding-right: 0.875rem;
+}
+[data-sonner-toast][data-styled='true'] [data-close-button] {
+  position: static;
+  order: 9;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  transform: none;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  opacity: 0.7;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-close-button]:hover {
+  border: 0;
+  opacity: 1;
+  background: rgb(255 255 255 / 0.12);
 }
 
 
