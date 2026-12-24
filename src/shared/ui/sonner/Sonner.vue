@@ -1,12 +1,10 @@
 <script lang="ts" setup>
 /**
- * The app's toasts (owner, 29.11): each kind has its own colour — a stripe on the left and the icon — and the time
- * left before a toast closes runs out as a strip along its bottom (`--toast-duration`, `TOAST_MS`; the strip stops
- * while the pointer is over the toasts, as the timer does). An error has no strip: it stays until closed.
+ * The app's toasts (owner, 24.12): a compact dark pill at the top centre — the kind's icon in its colour, the text on
+ * one line, an action («Отменить») inline and on desktop the «×» at the end of the line (styles.css, «Toasts»).
  * The colours are `--toast-*` (styles.css): the toast is the inverse surface, so each theme takes the other's shade.
  * Every kind sets its `--<kind>-*` to that surface: with `rich-colors` an unset kind (info, warning) fell back to
  * sonner's own tinted scheme, where the title went blue and the action link nearly vanished (owner, 01.12).
- * The «×» sits on the right corner, as in the dialogs, away from the kind's stripe on the left.
  */
 import { CircleCheck, CircleX, Info, LoaderCircle, TriangleAlert, X } from 'lucide-vue-next'
 import { computed } from 'vue'
@@ -20,11 +18,11 @@ import { cn } from '@/shared/lib/utils'
 
 const props = defineProps<ToasterProps>()
 
-/** The Undo action reads as a link on the inverse toast, the title stands above the text; a caller's own options win. */
+/** The Undo action reads as a link on the inverse toast, the reason follows the title; a caller's own options win. */
 const toastOptions = computed<ToasterProps['toastOptions']>(() => ({
   ...props.toastOptions,
   classes: {
-    actionButton: '!bg-transparent !font-semibold !text-inverse-foreground underline',
+    actionButton: '!bg-transparent !font-semibold !text-inverse-foreground !px-1 underline',
     title: '!font-semibold',
     description: '!text-inverse-foreground/80',
     ...props.toastOptions?.classes,
@@ -39,7 +37,7 @@ const toastOptions = computed<ToasterProps['toastOptions']>(() => ({
       '--normal-bg': 'var(--surface-inverse)',
       '--normal-text': 'var(--inverse-foreground)',
       '--normal-border': 'var(--surface-inverse)',
-      '--border-radius': 'var(--radius-md)',
+      '--border-radius': '1.25rem',
       '--success-bg': 'var(--surface-inverse)',
       '--success-text': 'var(--inverse-foreground)',
       '--success-border': 'var(--surface-inverse)',
@@ -52,7 +50,6 @@ const toastOptions = computed<ToasterProps['toastOptions']>(() => ({
       '--warning-bg': 'var(--surface-inverse)',
       '--warning-text': 'var(--inverse-foreground)',
       '--warning-border': 'var(--surface-inverse)',
-      '--toast-duration': `${TOAST_MS}ms`,
     }"
     v-bind="props"
     :duration="props.duration ?? TOAST_MS"

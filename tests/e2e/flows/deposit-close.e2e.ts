@@ -83,7 +83,7 @@ test('«Частично» takes part out, «Вернуть на вклад» of
     return true`)
   await app.click('[data-deposit-return-open]')
   await app.waitFor(`return Boolean(document.querySelector('[data-deposit-return-sum]'))`, 'the offer')
-  // A toast (an error stays until closed) sits above the sheet's footer (shared/lib/toast-clearance), never on it.
+  // A toast (an error stays until closed) sits above the sheet's footer (the toasts sit at the top, App.vue), never on it.
   await app.page.eval(
     `const { notify } = await import('/src/shared/lib/notify/index.ts'); notify.error('depositReturn.failed'); return true`,
   )

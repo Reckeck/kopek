@@ -125,10 +125,12 @@ import { WHATS_NEW_FEWER_DUPS } from './whats-new.fewer-dups.ts'
 import { WHATS_NEW_BILL_MONTH } from './whats-new.bill-month.ts'
 import { WHATS_NEW_RENT_PAY_ONCE } from './whats-new.rent-pay-once.ts'
 import { WHATS_NEW_MONEY_BY_CURRENCY } from './whats-new.money-by-currency.ts'
+import { WHATS_NEW_TOAST_PILL } from './whats-new.toast-pill.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_TOAST_PILL,
   ...WHATS_NEW_MONEY_BY_CURRENCY,
   ...WHATS_NEW_BUDGET_V2,
   ...WHATS_NEW_RENT_PAY_ONCE,

@@ -1,6 +1,6 @@
 import { expect, test } from '../harness/app'
 
-// A phone toast sits above an open sheet and never on one of its buttons (shared/lib/toast-clearance),
+// A phone toast sits above an open sheet and never on one of its buttons (the toasts sit at the top, App.vue),
 // also when the sheet has no footer and its buttons stand in the body («Песочница»).
 test('390: a toast above a sheet with buttons in its body covers none of them', async ({ app }) => {
   await app.unlock()
