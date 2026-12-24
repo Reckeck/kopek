@@ -3,6 +3,7 @@
 import { txMeta } from '@/shared/lib/transactions'
 
 import { flows, money } from './analytics/flows'
+import { paidPrices } from './ledger/paid-prices'
 import { analyticsContext } from './market'
 import type { MockBasis } from './period'
 import { cleanName, lineProduct, mockProducts, normalizeName, placeOf, purchases } from './products'
@@ -21,9 +22,9 @@ export function productDetail(id: string): ProductDetail {
     const quantity = item.line.quantity ? Number(item.line.quantity) : 0
     const point: ProductPricePoint = {
       date: txMeta(item.tx).timestamp,
-      price: item.line.price,
+      price: item.paid,
       quantity: item.line.quantity ?? null,
-      unit_price: quantity > 0 ? money(Number(item.line.price) / quantity) : null,
+      unit_price: quantity > 0 ? money(Number(item.paid) / quantity) : null,
       tx_id: txMeta(item.tx).id,
       place: place?.label ?? null,
     }
@@ -34,7 +35,7 @@ export function productDetail(id: string): ProductDetail {
       places.set(place.key, {
         label: place.label,
         count: (places.get(place.key)?.count ?? 0) + 1,
-        last_price: item.line.price,
+        last_price: item.paid,
         last_currency: item.currency,
         last_date: point.date,
       })
@@ -68,8 +69,9 @@ export function productsSpending(input: ProductsSpendingInput): ProductsSpending
     if (!tx || !items.length || !('payment' in tx)) continue
     const price = Number(tx.payment.meta.receipt?.amount ?? tx.payment.amount)
     if (!(price > 0)) continue
-    for (const line of items) {
-      const value = Math.round(((flow.value * Number(line.price)) / price) * 100) / 100
+    const paid = paidPrices(items, txMeta(tx).items_discount)
+    for (const [index, line] of items.entries()) {
+      const value = Math.round(((flow.value * Number(paid[index])) / price) * 100) / 100
       const product = lineProduct(line)
       const key = product ? `product:${product.id}` : `title:${normalizeName(line.title)}`
       const entry = rows.get(key) ?? {

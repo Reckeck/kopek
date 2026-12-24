@@ -91,6 +91,7 @@ fn item(product: &str, price: &str, quantity: Option<&str>) -> PurchaseItem {
         price: money(price),
         quantity: quantity.map(money),
         product_id: Some(product.into()),
+        discount: None,
     }
 }
 
@@ -434,6 +435,7 @@ fn the_spending_covered_counts_free_titles_but_not_bare_price_tags() {
         price: money(price),
         quantity: None,
         product_id: None,
+        discount: None,
     };
     shop.line("2026-02", "rub", free("Cheese", "200"))
         .line("2026-02", "rub", free(" ", "5000"));
@@ -635,4 +637,28 @@ fn a_line_titled_as_a_product_counts_without_a_link() {
         tx.meta_mut().items[0].product_id = None;
     }
     assert_eq!(shop.answer(), linked);
+}
+
+#[test]
+fn the_price_after_its_discounts_is_the_one_compared() {
+    let mut shop = Shop::three();
+    shop.pieces("aa", &[("2026-01", "100")])
+        .pieces("bb", &[("2026-01", "50")])
+        .pieces("cc", &[("2026-01", "10"), ("2026-05", "10")])
+        .line(
+            "2026-05",
+            "rub",
+            PurchaseItem {
+                discount: Some(money("20")),
+                ..item("aa", "120", None)
+            },
+        )
+        .buy("2026-05", "bb", "60", None);
+    shop.0
+        .transactions
+        .last_mut()
+        .unwrap()
+        .meta_mut()
+        .items_discount = Some(money("10"));
+    assert_eq!(shop.figure().change_pct, Amount::ZERO);
 }

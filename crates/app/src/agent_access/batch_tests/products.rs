@@ -17,6 +17,7 @@ fn purchase(bank: &str, title: &str, product: Option<&str>) -> TransactionInput 
             price: amount("10"),
             quantity: None,
             product_id: product.map(str::to_owned),
+            discount: None,
         }];
     }
     input

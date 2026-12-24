@@ -24,6 +24,7 @@ fn line(title: &str, price: &str, product_id: Option<&str>) -> PurchaseItem {
         price: amount(price),
         quantity: None,
         product_id: product_id.map(Into::into),
+        discount: None,
     }
 }
 

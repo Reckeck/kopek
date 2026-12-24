@@ -502,6 +502,10 @@ pub struct TxCommonInput {
         ts(as = "Option<Vec<kopek_model::PurchaseItem>>", optional)
     )]
     pub items: Vec<kopek_model::PurchaseItem>,
+    /// «Скидка на чек» (item-discount): what came off the whole list, in the price currency; only beside `items`.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub items_discount: Option<Amount>,
 }
 
 impl TxCommonInput {
@@ -535,6 +539,10 @@ impl TxCommonInput {
                 ..line.clone()
             })
             .collect();
+        meta.items_discount = self
+            .items_discount
+            .filter(|_| !meta.items.is_empty())
+            .filter(Amount::is_positive);
         meta
     }
 

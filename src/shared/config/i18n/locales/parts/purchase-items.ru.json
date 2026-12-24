@@ -45,5 +45,20 @@
   "quickItems.count.one": "{count} товар",
   "quickItems.count.few": "{count} товара",
   "quickItems.count.many": "{count} товаров",
-  "quickItems.count.other": "{count} товара"
+  "quickItems.count.other": "{count} товара",
+  "quickItems.discount.add": "Скидка",
+  "quickItems.discount.line": "Скидка на товар",
+  "quickItems.discount.receipt": "Скидка на чек",
+  "quickItems.discount.receiptAdd": "Скидка на чек",
+  "quickItems.discount.remove": "Убрать скидку на чек",
+  "quickItems.discount.inPercent": "Ввести в процентах",
+  "quickItems.discount.inAmount": "Ввести суммой",
+  "quickItems.discount.saved": "Сэкономлено",
+  "quickItems.error.discount": "Скидка на товар — больше нуля и не больше его цены",
+  "quickItems.error.receiptDiscount": "Скидка на чек — больше нуля и не больше суммы товаров",
+  "opCard.items.discount": "Скидка на чек",
+  "opCard.items.saved": "Сэкономлено",
+  "whatsNew.itemsDiscount.title": "Скидки в покупках",
+  "whatsNew.itemsDiscount.line": "В «Что купили» у товара есть «Скидка», у списка — «Скидка на чек»: суммой или в процентах. Итого и сумма покупки считаются после скидок, внизу видно, сколько сэкономлено.",
+  "whatsNew.itemsDiscount.stats": "Цены товаров и «Моя инфляция» берут цену после скидок, так что акция не выглядит подорожанием."
 }

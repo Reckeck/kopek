@@ -269,7 +269,7 @@ fn named_spending(bought: &[(i32, &Bought<'_>)]) -> Result<Amount> {
     let named = bought.iter().filter(|(month, item)| {
         *month >= 0 && (item.product.is_some() || !item.free_title.is_empty())
     });
-    sum(named.map(|(_, item)| Ok(item.line.price)))
+    sum(named.map(|(_, item)| Ok(item.paid)))
 }
 
 /// The figure of the run, from its chained index.
@@ -390,7 +390,7 @@ pub fn personal_inflation(doc: &VaultDoc, month: &str, zone: &str) -> Result<Per
     for (currency, lines) in &by_currency {
         let of_products = lines
             .iter()
-            .filter(|(at, item)| *at >= 0 && item.line.price.is_positive())
+            .filter(|(at, item)| *at >= 0 && item.paid.is_positive())
             .filter(|(_, item)| item.product.is_some())
             .count();
         if of_products > 0 {

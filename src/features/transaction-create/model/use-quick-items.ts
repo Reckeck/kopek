@@ -29,7 +29,7 @@ export interface ItemsContext {
  */
 export function useQuickItems(form: Ref<QuickFormState>, context: ItemsContext) {
   watch(
-    () => form.value.items,
+    () => [form.value.items, form.value.itemsDiscount, form.value.itemsDiscountPct],
     () => {
       const next = withItemsPrice(form.value)
       if (next === form.value) return

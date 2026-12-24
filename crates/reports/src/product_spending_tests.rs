@@ -24,6 +24,7 @@ fn line(title: &str, price: &str, product_id: Option<&str>) -> PurchaseItem {
         price: money(price),
         quantity: None,
         product_id: product_id.map(Into::into),
+        discount: None,
     }
 }
 
@@ -183,4 +184,31 @@ fn a_line_whose_product_is_gone_is_a_free_title() {
         (None, "milk")
     );
     assert_eq!(milk.total, money("9"));
+}
+
+#[test]
+fn a_line_is_valued_by_what_it_paid_after_its_discounts() {
+    let mut discounted = doc(true);
+    let first = discounted.transactions[0].meta_mut();
+    first.items = vec![
+        PurchaseItem {
+            discount: Some(money("100")),
+            ..line("Rice", "700", Some("rice"))
+        },
+        line("milk", "400", Some("milk")),
+    ];
+    first.items_discount = Some(money("100"));
+    let source = Source(discounted);
+    let block = products_spending(
+        &Books::new(&source),
+        "groceries",
+        "2026-11",
+        Basis::Period,
+        ZONE,
+    )
+    .unwrap();
+    // Rice paid 600 - 60 = 540, milk 400 - 40 = 360 of the 1200 THB receipt for 36 USD: 16.2 and 10.8.
+    let rice = &block.products[0];
+    assert_eq!(rice.total, money("41.2"));
+    assert_eq!(block.products[1].total, money("10.8"));
 }

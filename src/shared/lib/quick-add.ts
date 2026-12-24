@@ -67,6 +67,8 @@ export interface QuickAddRequest {
   receipt?: ReceiptAmount | null
   /** «Что купили» of a payment being edited or repeated (purchase-items W1.6). */
   items?: PurchaseItem[]
+  /** «Скидка на чек» of those items (item-discount), an amount. */
+  itemsDiscount?: string | null
 }
 
 /** The request of the current opening; the dialog clears it on close. */

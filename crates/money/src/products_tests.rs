@@ -30,6 +30,7 @@ fn line(title: &str, price: &str, product_id: Option<&str>) -> PurchaseItem {
         price: amount(price),
         quantity: None,
         product_id: product_id.map(Into::into),
+        discount: None,
     }
 }
 
@@ -432,4 +433,39 @@ fn an_archived_product_is_read_by_its_link_only() {
     let mut doc = read_by_name();
     doc.products[0].archived = true;
     assert_eq!(product_detail(&doc, "rice").unwrap().purchase_count, 1);
+}
+
+#[test]
+fn the_history_counts_what_a_line_paid_after_its_discounts_and_a_new_list_takes_none() {
+    let discounted = buy(Buy {
+        id: "sale",
+        at: "2026-12-01T09:00:00Z",
+        paid: "9",
+        receipt: None,
+        to: shop("market"),
+        category: "food",
+        items: vec![
+            PurchaseItem {
+                quantity: Some(amount("2")),
+                discount: Some(amount("2")),
+                ..line("Rice", "8", Some("rice"))
+            },
+            line("Milk", "4", Some("milk")),
+        ],
+    });
+    let mut discounted = discounted;
+    discounted.meta_mut().items_discount = Some(amount("1"));
+    let doc = VaultDoc {
+        products: vec![product("rice", "Rice"), product("milk", "Milk")],
+        transactions: vec![discounted],
+        ..VaultDoc::default()
+    };
+    let detail = product_detail(&doc, "rice").unwrap();
+    let point = &detail.history[0].points[0];
+    // 8 - 2 = 6, then 6 of the 10 the lines paid take 0.6 of the receipt's 1.
+    assert_eq!(point.price, amount("5.4"));
+    assert_eq!(point.unit_price, Some(amount("2.7")));
+    assert_eq!(detail.places[0].last_price, amount("5.4"));
+    let list = last_purchase_list(&doc, Some(&raw_place("market").key), None).unwrap();
+    assert!(list.items.iter().all(|item| item.discount.is_none()));
 }

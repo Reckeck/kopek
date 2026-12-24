@@ -93,9 +93,9 @@ function priceBasket(basket: Basket): Priced | null {
 
 function basketsOf(bought: Placed[]): Basket[] {
   const baskets = new Map<string, Basket>()
-  for (const { line, month } of bought) {
+  for (const { line, paid, month } of bought) {
     const product = lineProduct(line)
-    if (!product || !(Number(line.price) > 0)) continue
+    if (!product || !(Number(paid) > 0)) continue
     const basket = baskets.get(product.id) ?? { product, priced: [], lines: 0, withoutQuantity: 0 }
     baskets.set(product.id, basket)
     const inside = month >= 0 ? 1 : 0
@@ -105,7 +105,7 @@ function basketsOf(bought: Placed[]): Basket[] {
       basket.withoutQuantity += inside
       continue
     }
-    const spent = Number(line.price)
+    const spent = Number(paid)
     basket.priced.push({ month, unitPrice: spent / quantity, quantity, spent })
   }
   return [...baskets.values()].filter((basket) => basket.lines > 0)
@@ -192,7 +192,7 @@ function currencyInflation(currency: string, bought: Placed[], start: number): P
   let first = last
   while (first > 0 && counts[first - 1] >= MIN_PRODUCTS) first--
   const named = bought.filter(({ line, month }) => month >= 0 && (lineProduct(line) || line.title.trim()))
-  const run = last > 0 ? figureOf(priced, first, last, start, sum(named.map(({ line }) => Number(line.price)))) : null
+  const run = last > 0 ? figureOf(priced, first, last, start, sum(named.map(({ paid }) => Number(paid)))) : null
   for (const entry of priced) left.push(...remarks(entry, !!run?.counted.has(entry)))
   const until = monthKey(start + (run ? last : WINDOW_STEPS))
   const series = mockInflationOverview().find((entry) => entry.currency === currency)?.series ?? []

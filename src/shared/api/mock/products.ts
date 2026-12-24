@@ -3,6 +3,7 @@
 import { txMeta } from '@/shared/lib/transactions'
 
 import { mockTransactions } from './demo'
+import { paidPrices } from './ledger/paid-prices'
 import { mockContacts } from './ledger/seed'
 
 export const mockProducts: Product[] = []
@@ -39,6 +40,8 @@ export function linkFreeLines(name: string, id: string) {
 export interface MockBought {
   tx: Transaction
   line: PurchaseItem
+  /** What the line paid after its own and the receipt's discounts (item-discount). */
+  paid: string
   currency: string
   secs: number
 }
@@ -71,7 +74,9 @@ export function purchases(): MockBought[] {
     const currency = priceCurrency(tx)
     if (!currency) return []
     const secs = Date.parse(txMeta(tx).timestamp) / 1000 || 0
-    return (txMeta(tx).items ?? []).map((line) => ({ tx, line, currency, secs }))
+    const items = txMeta(tx).items ?? []
+    const paid = paidPrices(items, txMeta(tx).items_discount)
+    return items.map((line, index) => ({ tx, line, paid: paid[index], currency, secs }))
   })
 }
 
@@ -196,6 +201,9 @@ export function lastPurchaseList(input: LastPurchaseListInput): LastPurchaseList
     price_currency: priceCurrency(tx) ?? '',
     place: placeOf(tx)?.label ?? null,
     by_place: !!byPlace,
-    items: (txMeta(tx).items ?? []).map((line) => ({ ...line, product_id: lineProduct(line)?.id })),
+    items: (txMeta(tx).items ?? []).map(({ discount: _dropped, ...line }) => ({
+      ...line,
+      product_id: lineProduct(line)?.id,
+    })),
   }
 }

@@ -5,6 +5,7 @@ import {
   emptyQuickForm,
   itemsOfStored,
   itemsSum,
+  listTotal,
 } from '@/features/transaction-create'
 import { toLocalInput } from '@/shared/lib/datetime'
 import type { QuickAddRequest } from '@/shared/lib/quick-add'
@@ -66,7 +67,9 @@ export function startForm(request: QuickAddRequest | null, walletIds: string[], 
   const priced = kind === 'payment' ? (request?.receipt ?? null) : null
   const items = kind === 'payment' ? itemsOfStored(request?.items) : []
   // Tags that name the whole price open as they were entered: what was paid on top, the tags make the price (W1.6).
-  const paidFirst = Boolean(priced && items.length && Number(itemsSum(items)) === Number(priced.amount))
+  const itemsDiscount = items.length ? (request?.itemsDiscount ?? '') : ''
+  const total = listTotal(itemsSum(items), { itemsDiscount })
+  const paidFirst = Boolean(priced && items.length && Number(total) === Number(priced.amount))
   return {
     ...emptyQuickForm(kind, storeId),
     toStoreId: pick(request?.toStoreId),
@@ -78,6 +81,7 @@ export function startForm(request: QuickAddRequest | null, walletIds: string[], 
     charged: priced ? (request?.amount ?? '') : '',
     chargedOwn: Boolean(priced) && !priced?.estimated,
     items,
+    itemsDiscount,
     paidFirst,
     toAmount: request?.toAmount ?? '',
     contactId: request?.contactId ?? '',
