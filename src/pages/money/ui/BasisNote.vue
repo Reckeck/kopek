@@ -30,7 +30,7 @@ const parts = computed(() =>
       <span class="font-medium text-foreground">{{ t(`reportBasis.${reading.basis}`) }}</span>
       <template v-for="(part, index) in parts" :key="part.key">
         <template v-if="index">,</template>
-        {{ ' ' }}<i18n-t :keypath="part.value > 0 ? 'reportBasis.note.more' : 'reportBasis.note.less'" tag="span" :data-basis-delta="part.key">
+        {{ ' ' }}<i18n-t :keypath="part.value > 0 ? 'reportBasis.note.more' : 'reportBasis.note.less'" tag="span" class="whitespace-nowrap" :data-basis-delta="part.key">
           <template #what>{{ t(`reportBasis.note.${part.key}`) }}</template>
           <template #amount>
             <span class="font-medium text-foreground tabular-nums"><Money :amount="Math.abs(part.value)" :currency="props.currency" :decimals="0" /></span>
