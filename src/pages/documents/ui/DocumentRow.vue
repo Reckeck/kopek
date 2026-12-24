@@ -13,7 +13,7 @@ import { IconBadge } from '@/shared/ui/icon-badge'
 
 /**
  * One document (boards «Документы: счёт, акт, договор»): kind, number or «Черновик», client and date, the total and
- * its state; a paid invoice without an act offers «Сформировать акт».
+ * its state; a paid invoice without an act offers «Сформировать акт» beside the total (under the text on a phone).
  */
 const props = defineProps<{ doc: BusinessDocument; status: DocumentStatus; client: string; offerAct: boolean }>()
 const emit = defineEmits<{ act: [] }>()
@@ -35,22 +35,21 @@ const subtitle = computed(() => [props.client, formatDayMonthShort(props.doc.dat
 </script>
 
 <template>
-  <li class="grid gap-2 py-3" :data-document-row="props.doc.id" :data-document-status="props.status">
-    <div class="flex items-center gap-3">
-      <IconBadge :icon="ICONS[props.doc.kind]" size="md" />
-      <span class="grid min-w-0 flex-1 gap-0.5">
-        <RouterLink :to="{ name: 'document', params: { id: props.doc.id } }" class="truncate font-medium hover:underline" data-document-open>{{ title }}</RouterLink>
-        <span class="truncate text-sm text-muted-foreground">{{ subtitle }}</span>
-      </span>
-      <span class="grid shrink-0 justify-items-end gap-1">
-        <Money v-if="props.doc.kind !== 'contract'" :amount="documentTotal(props.doc)" :currency="props.doc.currency" />
-        <Badge :variant="TONE[props.status]">{{ t(`documents.status.${props.status}`) }}</Badge>
-      </span>
-    </div>
-    <div v-if="props.offerAct" class="flex pl-13" data-button-row>
+  <li class="flex flex-wrap items-center gap-x-3 gap-y-2 py-3" :data-document-row="props.doc.id" :data-document-status="props.status">
+    <IconBadge :icon="ICONS[props.doc.kind]" size="md" />
+    <span class="grid min-w-0 flex-1 gap-0.5">
+      <RouterLink :to="{ name: 'document', params: { id: props.doc.id } }" class="truncate font-medium hover:underline" data-document-open>{{ title }}</RouterLink>
+      <span class="truncate text-sm text-muted-foreground">{{ subtitle }}</span>
+    </span>
+    <!-- A phone has no room beside the total: the act goes under the text there. -->
+    <span v-if="props.offerAct" class="flex shrink-0 max-sm:order-last max-sm:basis-full max-sm:pl-13" data-button-row>
       <Button size="sm" variant="outline" data-document-act data-tour="documents-act" @click="emit('act')">
         <FileCheck class="size-4" />{{ t('documents.makeAct') }}
       </Button>
-    </div>
+    </span>
+    <span class="grid shrink-0 justify-items-end gap-1">
+      <Money v-if="props.doc.kind !== 'contract'" :amount="documentTotal(props.doc)" :currency="props.doc.currency" />
+      <Badge :variant="TONE[props.status]">{{ t(`documents.status.${props.status}`) }}</Badge>
+    </span>
   </li>
 </template>

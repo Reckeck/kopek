@@ -24,7 +24,7 @@ import { activeStatus } from '../model/node-problem'
 /**
  * The editor's top row (Auto-2 · 13): `Automations ›`, the name, on/off,
  * undo and redo, then the simple mode, the emulation and `Save`. The
- * rest — run now, duplicate, copy, paste, a note, the keys — sits under «⋯».
+ * rest — run now, the page's `menu` items, duplicate, copy, paste, a note, the keys — sits under «⋯».
  */
 const props = defineProps<{
   nameError?: string
@@ -51,6 +51,7 @@ const emit = defineEmits<{
   discard: []
   save: [event: Event]
 }>()
+defineSlots<{ menu?(props: { icon?: string }): unknown }>()
 const name = defineModel<string>('name', { required: true })
 const active = defineModel<boolean>('active', { required: true })
 const simple = defineModel<boolean>('simple', { required: true })
@@ -112,6 +113,7 @@ const status = computed(() => activeStatus(active.value, props.blockers, t, plur
         </DropdownMenuItem>
         <p v-if="dirty" class="px-2 pb-1 text-xs text-muted-foreground">{{ t('workflow.saveFirst') }}</p>
       </template>
+      <slot name="menu" />
       <DropdownMenuItem value="duplicate" @select="commands.duplicate()"><CopyPlus />{{ t('workflow.edit.duplicate') }}</DropdownMenuItem>
       <DropdownMenuItem value="copy" @select="commands.copy()"><Copy />{{ t('workflow.edit.copy') }}</DropdownMenuItem>
       <DropdownMenuItem value="paste" @select="commands.paste()"><ClipboardPaste />{{ t('workflow.edit.paste') }}</DropdownMenuItem>

@@ -34,6 +34,11 @@ const fee = computed(() => (setting.value?.fee_percent ? `${formatQuantity(setti
 
 <template>
   <SettingsCard :title="t('foreignSpend.card')" data-account-foreign-spend data-tour="foreign-spend">
+    <template v-if="conversions.data.value" #action>
+      <Button as-child variant="outline" size="sm" class="shrink-0" data-foreign-spend-report>
+        <RouterLink :to="conversionLocation({ account: props.store.id })">{{ t('conversion.accountLink') }}</RouterLink>
+      </Button>
+    </template>
     <div v-if="!setting" class="grid gap-3 py-3" data-foreign-spend-empty>
       <p class="text-sm text-muted-foreground">{{ t('foreignSpend.empty') }}</p>
       <Button variant="outline" class="justify-self-start" data-foreign-spend-add @click="open = true">{{ t('foreignSpend.add') }}</Button>
@@ -43,9 +48,6 @@ const fee = computed(() => (setting.value?.fee_percent ? `${formatQuantity(setti
       <SettingsRow :label="t('foreignSpend.currency')" :value="currency" data-foreign-spend-currency @click="open = true" />
       <SettingsRow :label="t('foreignSpend.fee')" :value="fee" data-foreign-spend-fee @click="open = true" />
     </template>
-    <Button v-if="conversions.data.value" as-child variant="outline" class="my-3 justify-self-start" data-foreign-spend-report>
-      <RouterLink :to="conversionLocation({ account: props.store.id })">{{ t('conversion.accountLink') }}</RouterLink>
-    </Button>
     <ForeignSpendDialog v-model:open="open" :store-id="props.store.id" :setting="setting" :own="own" />
   </SettingsCard>
 </template>

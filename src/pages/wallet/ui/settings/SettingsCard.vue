@@ -8,7 +8,7 @@ defineSlots<{ default?(): unknown; action?(): unknown }>()
 
 <template>
   <Card flush class="overflow-hidden">
-    <div class="flex items-center justify-between gap-3 px-4 pt-4 pb-1">
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-4 pb-1">
       <h3 class="min-w-0 truncate text-base font-medium">{{ title }}</h3>
       <slot name="action" />
     </div>

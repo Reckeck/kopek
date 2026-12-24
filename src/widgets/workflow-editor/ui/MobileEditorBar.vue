@@ -58,6 +58,7 @@ const emit = defineEmits<{
   discard: []
   save: [event: Event]
 }>()
+defineSlots<{ menu?(props: { icon?: string }): unknown }>()
 const name = defineModel<string>('name', { required: true })
 const active = defineModel<boolean>('active', { required: true })
 const simple = defineModel<boolean>('simple', { required: true })
@@ -111,6 +112,7 @@ const back = cameFrom.go
         <Play class="size-4 shrink-0" />
         {{ props.dirty ? t('workflow.saveFirst') : t('workflow.runNow') }}
       </DropdownMenuItem>
+      <slot name="menu" icon="size-4 shrink-0" />
       <DropdownMenuItem value="note" @select="emit('note')">
         <StickyNote class="size-4 shrink-0" />
         {{ t('workflow.note.add') }}

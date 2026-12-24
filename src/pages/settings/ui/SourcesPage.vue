@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { Plus } from 'lucide-vue-next'
 
 import { useDataSources } from '@/entities/data-source'
 import { useAreas } from '@/shared/lib/areas'
+import { Button } from '@/shared/ui/button'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { DataSourceList } from '@/widgets/data-source-list'
 import { SwitchRow } from '@/shared/ui/switch-row'
@@ -19,9 +22,10 @@ import SettingsRow from './parts/SettingsRow.vue'
  * «Источники данных» (boards 396588 phone, 1038952 desktop): what each outside service sees, a switch each — rates
  * and prices are always read — and the crypto networks. Turning the fee lookup on opens its consent (board 396709).
  * Under them «Свои источники»: the data sources rules and deposits read, which had a page of their own under
- * «Автоматизации» before Q33.
+ * «Автоматизации» before Q33; «Новый источник» sits on the right of its head.
  */
 const { t } = useI18n()
+const router = useRouter()
 const sources = useSources()
 /** «Свои источники» are the advanced level's (automations); a vault that has some keeps them (D2). */
 const areas = useAreas()
@@ -56,9 +60,14 @@ const ownUndecided = computed(() => !areas.known.value || own.isPending.value)
       </SettingsCard>
     </div>
     <section v-if="ownShown" class="grid gap-3" data-settings-own-sources>
-      <div class="grid gap-0.5 px-1">
-        <h2 class="text-base font-medium">{{ t('fewerPages.sources.own') }}</h2>
-        <p class="text-sm text-muted-foreground">{{ t('fewerPages.sources.ownHint') }}</p>
+      <div class="flex items-center justify-between gap-3 px-1">
+        <div class="grid min-w-0 gap-0.5">
+          <h2 class="text-base font-medium">{{ t('fewerPages.sources.own') }}</h2>
+          <p class="text-sm text-muted-foreground">{{ t('fewerPages.sources.ownHint') }}</p>
+        </div>
+        <Button size="sm" class="shrink-0" data-tour="source-new" data-source-new @click="router.push({ name: 'automation-source', params: { id: 'new' } })">
+          <Plus class="size-4" />{{ t('sources.add') }}
+        </Button>
       </div>
       <DataSourceList />
     </section>

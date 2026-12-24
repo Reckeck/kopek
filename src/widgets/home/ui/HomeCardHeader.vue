@@ -6,10 +6,10 @@ import { CARD_HEAD_LINK } from '@/shared/ui/card'
 /**
  * A Home card's head (board 459404: title 16/24 Medium, action 14 Medium, 16 top, 8 to the content): the title, a line under
  * it and the way to the full screen («План ›»). `linkedSubtitle`: the line is a total of that screen («112 300 из 140 000»)
- * and leads there too (LINKS-AUDIT §4).
+ * and leads there too (LINKS-AUDIT §4). `action`: a small button on the right (Home's «И ещё N»), so it costs no line of the card.
  */
 defineProps<{ title: string; subtitle?: string; link?: string; to?: RouteLocationRaw; linkedSubtitle?: boolean }>()
-defineSlots<{ link?(): unknown; subtitle?(): unknown }>()
+defineSlots<{ link?(): unknown; subtitle?(): unknown; action?(): unknown }>()
 </script>
 
 <template>
@@ -37,5 +37,6 @@ defineSlots<{ link?(): unknown; subtitle?(): unknown }>()
       <slot name="link">{{ link }}</slot>
       <ChevronRight class="size-4" />
     </RouterLink>
+    <slot name="action" />
   </div>
 </template>

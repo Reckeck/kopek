@@ -47,6 +47,8 @@ import SchemeWords from './SchemeWords.vue'
  */
 const props = withDefaults(defineProps<WorkflowEditorProps>(), { workflowId: null, template: null, lesson: null, locked: false })
 const emit = defineEmits<{ saved: [id: string]; lesson: [id: string] }>()
+/** `menu`: the page's own items under the top bar's «⋯» (the scheme's runs), so they cost the editor no line. */
+defineSlots<{ menu?(props: { icon?: string }): unknown }>()
 
 const { t, locale } = useI18n()
 const settings = useSettingsStore()
@@ -168,7 +170,7 @@ defineExpose({
       @run="run.runNow(triggers[0]?.id ?? null)"
       @discard="doc.discardEdits"
       @save="(event) => form.submit(save, event)"
-    />
+    ><template #menu="menu"><slot name="menu" v-bind="menu" /></template></MobileEditorBar>
     <EditorToolbar
       v-else
       v-model:name="name"
@@ -183,7 +185,7 @@ defineExpose({
       @run="run.runNow"
       @discard="doc.discardEdits"
       @save="(event) => form.submit(save, event)"
-    />
+    ><template #menu="menu"><slot name="menu" v-bind="menu" /></template></EditorToolbar>
     <SchemeWords v-if="!phone" :parts="scheme.words.value" />
     <DraftBanner
       v-if="doc.storedDraft.value"

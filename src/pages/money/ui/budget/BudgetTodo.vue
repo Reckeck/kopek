@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n'
 
 import { SaveShareDialog } from '@/features/automation-edit'
 import type { RegularPreset } from '@/shared/lib/regular-preset'
-import { Button } from '@/shared/ui/button'
 import { SectionState } from '@/shared/ui/section-state'
 
 import type { BudgetTodoHost } from '../../model/budget-todo'
@@ -14,18 +13,18 @@ import BudgetTodoRow from './BudgetTodoRow.vue'
 /**
  * «Что сделать»: the month's items, five at a time, each with the one button that does it. Every button lands where
  * the host says: the limits sheet on the category, its operations or detail, an auto-transfer to the goal, the regular
- * payment's editor. «×» hides an item for this month. The block around it is the screen's.
+ * payment's editor. «×» hides an item for this month. The block around it is the screen's, and so is «Ещё N» in its
+ * head (`all`, owner 25.12: a button shares a row).
  */
 const props = defineProps<{ host: BudgetTodoHost }>()
 const { t } = useI18n()
-const all = ref(false)
+const all = defineModel<boolean>('all', { default: false })
 const transferGoal = ref('')
 const transferOpen = ref(false)
 
 const actions = props.host.actions
 const list = computed(() => actions.data.value ?? [])
 const visible = computed(() => (all.value ? list.value : list.value.slice(0, TODO_SHOWN)))
-const hidden = computed(() => Math.max(0, list.value.length - TODO_SHOWN))
 
 type Pressed = 'primary' | 'secondary'
 const LABELS: Record<BudgetActionCode, { primary: string; secondary?: string }> = {
@@ -78,9 +77,6 @@ function press(action: BudgetAction, which: Pressed) {
         />
       </ul>
       <p v-else class="text-sm text-muted-foreground" data-todo-none>{{ t('budgetPage.todo.none') }}</p>
-      <Button v-if="hidden && !all" variant="ghost" size="sm" class="justify-self-start" data-todo-more @click="all = true">
-        {{ t('budgetPage.todo.more', { count: hidden }) }}
-      </Button>
     </SectionState>
     <SaveShareDialog v-model:open="transferOpen" :preset-goal="transferGoal" />
   </div>

@@ -12,7 +12,7 @@ import TaxCardHead from '../TaxCardHead.vue'
 
 /**
  * The preview of an export before its files (boards «Tax export — KUDiR preview», «USN declaration data»,
- * «self-employed register», «for accountant»): the latest rows first, «Все N» shows the rest; КУДиР adds its quarter totals.
+ * «self-employed register», «for accountant»): the latest rows first, «Все N» in the card's head shows the rest; КУДиР adds its quarter totals.
  */
 const props = defineProps<{ data: TaxExportData }>()
 const { t } = useI18n()
@@ -26,7 +26,9 @@ const count = computed(() => (props.data.kind === 'kudir' ? kudir.value.length :
 
 <template>
   <Card v-if="data.kind === 'kudir'" flush class="overflow-hidden" data-tax-export-preview="kudir">
-    <TaxCardHead :title="t('taxExport.kudirRows')" />
+    <TaxCardHead :title="t('taxExport.kudirRows')">
+      <Button v-if="count > SHOWN && !all" variant="ghost" size="sm" class="shrink-0" data-tax-export-all @click="all = true">{{ t('taxExport.all', { count }) }}</Button>
+    </TaxCardHead>
     <p v-if="!kudir.length" class="px-4 pb-4 text-sm text-muted-foreground">{{ t('taxExport.empty') }}</p>
     <div class="divide-y divide-border px-4">
       <div v-for="row in all ? kudir : kudir.slice(0, SHOWN)" :key="row.number" class="flex items-start justify-between gap-3 py-3">
@@ -59,7 +61,9 @@ const count = computed(() => (props.data.kind === 'kudir' ? kudir.value.length :
     </div>
   </Card>
   <Card v-else flush class="overflow-hidden" :data-tax-export-preview="data.kind">
-    <TaxCardHead :title="t(`taxExport.kind.${data.kind}`)" />
+    <TaxCardHead :title="t(`taxExport.kind.${data.kind}`)">
+      <Button v-if="count > SHOWN && !all" variant="ghost" size="sm" class="shrink-0" data-tax-export-all @click="all = true">{{ t('taxExport.all', { count }) }}</Button>
+    </TaxCardHead>
     <p v-if="!operations.length" class="px-4 pb-4 text-sm text-muted-foreground">{{ t('taxExport.empty') }}</p>
     <div class="divide-y divide-border px-4">
       <div v-for="row in all ? operations : operations.slice(0, SHOWN)" :key="row.id" class="flex items-start justify-between gap-3 py-3">
@@ -71,7 +75,4 @@ const count = computed(() => (props.data.kind === 'kudir' ? kudir.value.length :
       </div>
     </div>
   </Card>
-  <Button v-if="count > SHOWN && !all" variant="outline" class="w-full" data-tax-export-all @click="all = true">
-    {{ t('taxExport.all', { count }) }}
-  </Button>
 </template>

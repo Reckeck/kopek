@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { type RouteLocationRaw, onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { History } from 'lucide-vue-next'
 
 import { WorkflowEditor } from '@/widgets/workflow-editor'
 import { WorkflowRuns } from '@/widgets/workflow-runs'
@@ -9,6 +10,7 @@ import { AutomationWorkflowBanner, useAutomationWorkflow } from '@/features/auto
 import { useShownWhileOpen } from '@/shared/lib/close-reset'
 import { Button } from '@/shared/ui/button'
 import { Dialog } from '@/shared/ui/dialog'
+import { DropdownMenuItem } from '@/shared/ui/dropdown-menu-item'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/shared/ui/sheet'
 import { Scroller } from '@/shared/ui/scroller'
 
@@ -43,7 +45,7 @@ const leaveOpen = computed({
   },
 })
 const keeping = ref(false)
-/** The runs of this scheme, as the journal draws them. */
+/** The runs of this scheme, as the journal draws them; «Запуски» is an item of the editor's «⋯». */
 const runsOpen = ref(false)
 /** The runs load only while the sheet is up, and stay on it while it slides away. */
 const runsShown = useShownWhileOpen(runsOpen)
@@ -94,9 +96,6 @@ function throwAway() {
       :workflow-id="workflowId"
       :name="automation.workflow.data.value?.name ?? ''"
     />
-    <div v-if="workflowId" class="flex justify-end">
-      <Button variant="ghost" size="sm" class="touch-hit" data-workflow-runs-open @click="runsOpen = true">{{ t('workflow.runs.open') }}</Button>
-    </div>
     <WorkflowEditor
       class="min-h-0 flex-1"
       :key="workflowId ?? `new-${template ?? ''}-${lesson ?? ''}`"
@@ -107,7 +106,11 @@ function throwAway() {
       :locked="automation.isAutomation.value"
       @saved="onSaved"
       @lesson="(id) => router.push({ name: 'workflow-new', query: { lesson: id } })"
-    />
+    >
+      <template v-if="workflowId" #menu="{ icon }">
+        <DropdownMenuItem value="runs" data-workflow-runs-open @select="runsOpen = true"><History :class="icon" />{{ t('workflow.runs.open') }}</DropdownMenuItem>
+      </template>
+    </WorkflowEditor>
     <Sheet v-model:open="runsOpen">
       <SheetContent overlay="workflow-runs" side="right" class="flex w-full flex-col gap-3 p-4 sm:max-w-[560px]">
       <Scroller class="flex min-h-0 flex-1 flex-col gap-3">

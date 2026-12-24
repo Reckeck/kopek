@@ -3,7 +3,7 @@
   "monthBudget.optional.limit": "лимит {amount}",
   "monthBudget.optional.usual": "обычно {amount}",
   "monthBudget.optional.noBaseline": "без лимита",
-  "monthBudget.optional.all": "Все необязательные категории · {count}",
+  "monthBudget.optional.all": "Все · {count}",
   "monthBudget.optional.less": "Свернуть",
   "monthBudget.optional.none": "Трат нет",
   "monthBudget.optional.menu": "Действия с категорией",

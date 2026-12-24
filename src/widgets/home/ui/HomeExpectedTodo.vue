@@ -55,7 +55,7 @@ const skip = () => (isPart.value ? part.drop.mutate(props.item) : cancel.mutate(
         </p>
       </div>
     </div>
-    <div class="grid grid-cols-3 gap-2">
+    <div class="flex flex-wrap gap-2">
       <Button size="sm" :disabled="busy" data-home-expected-settle @click="record">
         {{ t(LABELS[0]) }}
       </Button>

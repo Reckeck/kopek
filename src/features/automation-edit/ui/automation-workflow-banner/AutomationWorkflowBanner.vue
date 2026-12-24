@@ -36,7 +36,7 @@ const detach = useMutation({
     class="flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-sm"
     data-tour="workflow-automation"
   >
-    <span class="min-w-0 flex-1">{{ t('automation.detach.banner') }}</span>
+    <span class="min-w-0 flex-1 basis-56">{{ t('automation.detach.banner') }}</span>
     <Button size="sm" variant="outline" @click="router.push({ name: 'automations', query: { edit: props.workflowId } })">
       {{ t('automation.detach.form') }}
     </Button>
