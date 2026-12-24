@@ -1,5 +1,5 @@
 import { computed } from 'vue'
-import { keepPreviousData, useQuery } from '@tanstack/vue-query'
+import { useQuery } from '@tanstack/vue-query'
 
 import { useConversions } from '@/entities/currency'
 import { useMonthFlow, useReport } from '@/entities/report'
@@ -41,11 +41,6 @@ export function useHome() {
   })
   const monthFlow = useMonthFlow(month)
   const budgets = useQuery({ queryKey: ['budget-status'], queryFn: () => call<BudgetStatus[]>('get_budget_status') })
-  const calendar = useQuery({
-    queryKey: ['calendar', month],
-    queryFn: () => call<CalendarMonth>('get_calendar', { month }),
-    placeholderData: keepPreviousData,
-  })
   const recent = useQuery({
     queryKey: ['transactions', 'home-recent'],
     queryFn: () => call<TxPage>('list_transactions_page', { filter: emptyTxFilter(), offset: 0, limit: RECENT_COUNT }),
@@ -138,7 +133,6 @@ export function useHome() {
     upcoming,
     budgets,
     monthFlow,
-    calendar,
     recent,
     uncategorized,
     categoryDelta,

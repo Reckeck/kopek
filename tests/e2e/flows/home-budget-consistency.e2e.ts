@@ -68,11 +68,11 @@ test('«Ближайший платёж» names the overdue bill', async ({ app 
   expect(line).toContain('просрочен')
 })
 
-test('Home and Budget show one daily figure from the month flow', async ({ app }) => {
+test('Home’s first widget tells the story of the Budget month headline', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
-  const flow = await app.page.eval<{ perDay: string; left: string; currency: string }>(`${CALL}
+  const flow = await app.page.eval<{ left: string; perDay: string | null; paceDelta: string | null }>(`${CALL}
     const flow = await call('get_month_flow', { month: '2026-12', basis: 'period' })
-    return { perDay: flow.free.per_day, left: flow.free.left, currency: flow.currency }`)
+    return { left: flow.free.left, perDay: flow.free.per_day, paceDelta: flow.free.pace_delta }`)
   const daily = await app.page.eval<{ income: string; fixed: string; savings: string }>(`${CALL}
     const daily = await call('get_daily_budget')
     return { income: daily.income, fixed: daily.fixed, savings: daily.savings_plan }`)
@@ -84,30 +84,43 @@ test('Home and Budget show one daily figure from the month flow', async ({ app }
   expect(Number(daily.savings)).toBeCloseTo(Number(groups.put_aside), 1)
 
   const digits = (text: string) => text.replace(/[^\d]/g, '')
-  const expected = digits(Math.round(Number(flow.perDay)).toLocaleString('ru-RU'))
-  await app.at('/', { width: 1280 })
-  await app.waitFor(`return Boolean(document.querySelector('[data-home-per-day]'))`, 'the Home daily line')
-  const homeLine = await app.text('[data-home-per-day]')
-  expect(homeLine).toContain('31 декабря')
-  expect(digits(homeLine)).toContain(expected)
-  await app.at('/', { width: 390 })
-  await app.waitFor(
-    `return Boolean(document.querySelector('[data-home-hero] [data-home-per-day]'))`,
-    'the phone daily line',
-  )
-  const phoneLine = await app.text('[data-home-hero] [data-home-per-day]')
-  expect(phoneLine).toContain('31 декабря')
-  expect(digits(phoneLine)).toContain(expected)
+  const money = (value: number) => digits(Math.round(Math.abs(value)).toLocaleString('ru-RU'))
+  const left = Number(flow.left)
+  const over = left < 0
+  let tone = 'pace'
+  if (over) tone = 'short'
+  else if (Number(flow.paceDelta ?? 0) < 0) tone = 'tight'
+  const figure = over ? '0' : money(Number(flow.perDay ?? flow.left))
+
   await app.at('/money', { width: 1280 })
-  const overspent = Number(flow.left) < 0
-  const kind = overspent ? 'over' : 'perDay'
-  await app.waitFor(
-    `return Boolean(document.querySelector('[data-month-hero][data-hero-kind="${kind}"]'))`,
-    `the Budget ${kind} hero`,
-  )
-  const figure = await app.text('[data-month-hero] [data-hero-figure]')
-  const budgetExpected = overspent ? digits(Math.round(-Number(flow.left)).toLocaleString('ru-RU')) : expected
-  expect(digits(figure)).toBe(budgetExpected)
+  await app.waitFor(`return Boolean(document.querySelector('[data-month-hero] [data-hero-figure]'))`, 'the headline')
+  const kind = await app.page.eval<string>(`return document.querySelector('[data-month-hero]').dataset.heroKind`)
+  expect(kind).toBe(over ? 'over' : 'perDay')
+  const budgetFigure = digits(await app.text('[data-month-hero] [data-hero-figure]'))
+  expect(budgetFigure).toBe(over ? money(left) : figure)
+  if (!over) expect(digits(await app.text('[data-month-hero] [data-hero-total]'))).toBe(money(left))
+
+  await app.at('/', { width: 1280 })
+  await app.waitFor(`return Boolean(document.querySelector('[data-home-tile="today"] [data-home-total]'))`, 'the tile')
+  expect(
+    await app.page.eval<string>(`return document.querySelector('[data-home-tile="today"]').dataset.heroTone`),
+  ).toBe(tone)
+  expect(digits(await app.text('[data-home-today-figure]'))).toBe(figure)
+  const tileLine = await app.text('[data-home-tile="today"] [data-home-total]')
+  expect(tileLine).not.toContain('−')
+  expect(digits(tileLine)).toContain(money(left))
+  expect(tileLine).toContain(over ? 'не хватит' : '31 декабря')
+
+  await app.at('/', { width: 390 })
+  await app.waitFor(`return Boolean(document.querySelector('[data-home-hero] [data-home-total]'))`, 'the phone hero')
+  expect(await app.page.eval<string>(`return document.querySelector('[data-home-hero]').dataset.heroTone`)).toBe(tone)
+  expect(digits(await app.text('[data-home-hero-figure]'))).toBe(figure)
+  const hero = await app.text('[data-home-hero]')
+  expect(hero).not.toContain('−')
+  expect(hero).toContain(over ? 'не хватит' : 'в темпе')
+  const phoneLine = await app.text('[data-home-hero] [data-home-total]')
+  expect(phoneLine).toContain('31 декабря')
+  expect(digits(phoneLine)).toContain(money(left))
 })
 
 test('unpaid utility bills and rent count as mandatory spending ahead', async ({ app }) => {

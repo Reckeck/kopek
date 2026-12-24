@@ -35,8 +35,6 @@
   "homeScreen.forecast.lowDay": "{date} · lowest",
   "homeScreen.forecast.recovery": "{title} arrives on {date}",
   "homeScreen.hero.burn": "Budget left by day of the month",
-  "homeScreen.hero.left": "Left",
-  "homeScreen.hero.until": "until {date}",
   "homeScreen.links.plan": "Plan",
   "homeScreen.links.report": "Report",
   "homeScreen.links.budget": "Budget",
@@ -51,7 +49,6 @@
   "homeScreen.hero.tight": "tight",
   "homeScreen.hero.shortPill": "{amount} short",
   "homeScreen.hero.shortLine": "{amount} short until {date}",
-  "homeScreen.hero.runsOut": "money runs out on day {day}",
   "homeScreen.offline.text": "Offline. Rates from {date} — crypto amounts may differ.",
   "homeScreen.offline.noRates": "Offline. No rates yet — crypto amounts may differ.",
   "homeScreen.offline.refresh": "Refresh",
@@ -67,5 +64,5 @@
   "homeScreen.firstRun.addAccount": "Add an account",
   "homeScreen.firstRun.done": "done",
   "homeScreen.summary.overdue": "overdue since {date}",
-  "homeScreen.summary.untilPerDay": "{amount} a day until {date}"
+  "homeScreen.summary.totalUntil": "{amount} in all until {date}"
 }

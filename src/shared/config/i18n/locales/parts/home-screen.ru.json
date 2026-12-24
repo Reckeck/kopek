@@ -35,8 +35,6 @@
   "homeScreen.forecast.lowDay": "{date} · минимум",
   "homeScreen.forecast.recovery": "{title} придёт {day}-го",
   "homeScreen.hero.burn": "Остаток бюджета по дням месяца",
-  "homeScreen.hero.left": "Осталось",
-  "homeScreen.hero.until": "до {date}",
   "homeScreen.links.plan": "План",
   "homeScreen.links.report": "Отчёт",
   "homeScreen.links.budget": "Бюджет",
@@ -51,7 +49,6 @@
   "homeScreen.hero.tight": "впритык",
   "homeScreen.hero.shortPill": "не хватит {amount}",
   "homeScreen.hero.shortLine": "до {date} не хватит {amount}",
-  "homeScreen.hero.runsOut": "деньги закончатся {day}-го",
   "homeScreen.offline.text": "Нет сети. Курсы от {date} — суммы по крипте могут отличаться.",
   "homeScreen.offline.noRates": "Нет сети. Курсов ещё нет — суммы по крипте могут отличаться.",
   "homeScreen.offline.refresh": "Обновить",
@@ -67,5 +64,5 @@
   "homeScreen.firstRun.addAccount": "Добавить счёт",
   "homeScreen.firstRun.done": "сделано",
   "homeScreen.summary.overdue": "просрочен с {date}",
-  "homeScreen.summary.untilPerDay": "до {date} · {amount} в день"
+  "homeScreen.summary.totalUntil": "всего {amount} до {date}"
 }
