@@ -198,3 +198,102 @@ fn unpaid_utilities_past_the_pay_day_and_todays_reminder_are_things_to_do() {
     assert_eq!(todos[0].date.as_deref(), Some("2026-04-05"));
     assert_eq!(todos[0].amount, Some(amount("120")));
 }
+
+#[test]
+fn an_overdue_bill_counts_an_unread_meter_at_its_estimate_like_the_bill_card() {
+    use crate::household::utilities::{PayUtilityBillInput, PayUtilityLine};
+    let (_dir, mut vault) = empty_vault();
+    let now = unix_secs("2026-04-10T10:00:00Z").unwrap();
+    let card = store(&mut vault, "Card", StoreKind::Bank, None);
+    let mut seed = income(&card, "5000", "pay");
+    seed.meta_mut().timestamp = "2026-01-01T00:00:00Z".into();
+    crate::usecases::money::transactions::add_transaction(&mut vault, seed).unwrap();
+    let flat = crate::usecases::money::stores::create_store_with(
+        &mut vault,
+        "Квартира",
+        StoreKind::Property,
+        "#555",
+        "",
+        None,
+        StoreExtras {
+            property: Some(PropertyInfo {
+                utilities_pay_day: Some(5),
+                ..PropertyInfo::default()
+            }),
+            ..StoreExtras::default()
+        },
+    )
+    .unwrap();
+    let item = |name: &str, kind: UtilityKind| UtilityDraft {
+        name: name.into(),
+        active: true,
+        kind,
+        currency: "usd".into(),
+        property_id: flat.id.clone(),
+        store_id: None,
+        category: "utilities".into(),
+    };
+    let meter = crate::usecases::household::utilities::create_utility_item(
+        &mut vault,
+        item(
+            "Electricity",
+            UtilityKind::Metered {
+                unit: "kWh".into(),
+                tariff: amount("1"),
+                formula: None,
+                zones: Vec::new(),
+            },
+        ),
+    )
+    .unwrap();
+    crate::usecases::household::utilities::create_utility_item(
+        &mut vault,
+        item(
+            "Internet",
+            UtilityKind::Static {
+                amount: amount("30"),
+            },
+        ),
+    )
+    .unwrap();
+    crate::usecases::household::utilities::add_meter_reading(
+        &mut vault,
+        &meter.id,
+        amount("1000"),
+        "2026-01",
+        None,
+        None,
+    )
+    .unwrap();
+    for (reading, period) in [("1100", "2026-02"), ("1200", "2026-03")] {
+        crate::usecases::household::utilities::pay_utility_bill(
+            &mut vault,
+            PayUtilityBillInput {
+                property_id: flat.id.clone(),
+                period: period.into(),
+                store_id: card.clone(),
+                timestamp: Some(format!("{period}-10T12:00:00Z")),
+                lines: vec![PayUtilityLine {
+                    item_id: meter.id.clone(),
+                    amount: amount("100"),
+                    reading: Some(amount(reading)),
+                    reading_day: None,
+                    zone_readings: Vec::new(),
+                    move_split: None,
+                    formula: None,
+                }],
+            },
+            "UTC",
+        )
+        .unwrap();
+    }
+
+    let todos =
+        kopek_reports::dashboard_today::all_today_todos(&vault.books(), now, "UTC", Some("usd"));
+    let bill = todos
+        .iter()
+        .find(|todo| todo.kind == TodayTodoKind::UtilityOverdue)
+        .unwrap();
+    // April's meter is not read yet: its estimate (100) and the internet (30), as the bill card sums them.
+    assert_eq!(bill.amount, Some(amount("130")));
+}

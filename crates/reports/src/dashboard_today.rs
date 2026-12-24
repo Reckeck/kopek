@@ -435,7 +435,8 @@ fn interest_checks(books: &Books, cal: &Calendar) -> Vec<TodayTodo> {
 }
 
 /// Properties whose pay day has passed this month with nothing paid for some
-/// utility: the unpaid sum, in `currency` when every item converts to it.
+/// utility: the unpaid sum (an unread meter at its estimate), in `currency`
+/// when every item converts to it.
 fn overdue_utilities(
     books: &Books,
     now: i64,
@@ -468,9 +469,13 @@ fn overdue_utilities(
         if unpaid.is_empty() {
             continue;
         }
+        // Summed as the bill card sums its total: a meter still unread counts at its estimate, a line with
+        // neither adds nothing.
         let amount = currency.and_then(|to| {
             unpaid.iter().try_fold(Amount::ZERO, |sum, line| {
-                let value = line.amount?;
+                let Some(value) = line.amount.or(line.estimate) else {
+                    return Some(sum);
+                };
                 Some(sum + rates.convert(value, &line.item.currency, to, now)?)
             })
         });

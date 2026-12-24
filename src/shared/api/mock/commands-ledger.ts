@@ -115,7 +115,7 @@ export const contactsCommands: MockCommands = {
   },
   get_contact_turnover: ({ body }) => {
     const input = body as ContactTurnoverInput
-    return resolve(mockTurnover(mockTransactions, input.contact_id, input.account_id, txLegs))
+    return resolve(mockTurnover(mockTransactions, input.contact_id, input.account_id, txLegs, priceOf))
   },
   list_debt_terms: ({ args }) => {
     const contactId = args?.contactId ? String(args.contactId) : null

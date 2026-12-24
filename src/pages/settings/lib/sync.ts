@@ -1,9 +1,15 @@
-/** The latest time any paired device synced, or null when none ever did. */
-export function latestSync(peers: readonly Pick<SyncPeerView, 'last_synced_at'>[]): string | null {
-  return peers.reduce<string | null>((best, peer) => {
-    const at = peer.last_synced_at
-    return at && (!best || at > best) ? at : best
-  }, null)
+/** A journal outcome after which both devices hold the same data: a batch taken in or sent out. */
+const SYNCED: ReadonlySet<SyncJournalOutcome> = new Set(['applied', 'sent'])
+
+/**
+ * The last successful sync, read from the same journal the history lists, or null when none succeeded: the hero and
+ * the lines below never disagree.
+ */
+export function latestSync(journal: readonly Pick<SyncJournalEntry, 'at' | 'outcome'>[]): string | null {
+  return journal.reduce<string | null>(
+    (best, entry) => (SYNCED.has(entry.outcome) && (!best || entry.at > best) ? entry.at : best),
+    null,
+  )
 }
 
 /** The journal lines by their calendar day, newest day first (board 417940: «Сегодня», «Вчера»). */

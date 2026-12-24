@@ -19,7 +19,7 @@
   "budgetPage.todo.forecast.reason": "Пока в пределах, но темп выше обычного: обычно — {usual} в месяц.",
   "budgetPage.todo.growing.title": "{name} растёт {months} мес. подряд, лимита нет",
   "budgetPage.todo.growing.reason": "{first} → {last} в месяц. Лимит покажет эту категорию в темпе месяца.",
-  "budgetPage.todo.goal.title": "«{name}» отстаёт: нужно {need} в месяц, отложено {done}",
+  "budgetPage.todo.goal.title": "«{name}» отстаёт: нужно {need} в месяц, за месяц в цель пришло {done}",
   "budgetPage.todo.goal.reason": "Автоперевод в день дохода закроет разрыв без ручных действий.",
   "budgetPage.todo.goal.reasonAutomated": "Автоперевод уже есть, но его не хватает: пополните цель вручную.",
   "budgetPage.todo.recurring.title": "{name} {amount} — {months} мес. подряд, {day}-го",

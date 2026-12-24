@@ -44,6 +44,9 @@ const tax = useTaxDue().todo
 const extra = computed(() => expected.value.length + (uncategorized.value > 0 ? 1 : 0) + (tax.value ? 1 : 0))
 const total = computed(() => (query.value.data.value?.todos_total ?? 0) - (fetched.value.length - allTodos.value.length) + extra.value)
 const shown = computed(() => todos.value.length + extra.value)
+/** A question is for its day; an unpaid bill is past its pay day, as the «Ближайший платёж» tile says; the rest are until. */
+const dateKey = (kind: TodayTodoKind) =>
+  kind === 'question' ? 'backdate.forDay' : kind === 'utility_overdue' ? 'homeScreen.summary.overdue' : 'homeScreen.summary.until'
 /** «разобрать за минуту»: the sheet of board 373155 over Home, one operation at a time. */
 const sorting = ref(false)
 /** Q110 «Проценты … — верно?»: the row asks over Home instead of leading away. */
@@ -79,12 +82,14 @@ const checkOpen = computed({
           <HomeRow
             v-else
             :title="t(`home.tasks.todo.${todo.kind}`, { name: todo.title })"
-            :subtitle="todo.date ? t(todo.kind === 'question' ? 'backdate.forDay' : 'homeScreen.summary.until', { date: formatDayMonth(todo.date) }) : undefined"
+            :subtitle="todo.date ? t(dateKey(todo.kind), { date: formatDayMonth(todo.date) }) : undefined"
             :icon="TODO_ICON[todo.kind]"
+            :tone="todo.kind === 'utility_overdue' ? 'negative' : 'ink'"
             :to="todoRoute(todo)"
             :entity="todoEntity(todo)"
             :open-row="todo.kind !== 'reminder'"
             data-home-todo
+            :data-home-todo-overdue="todo.kind === 'utility_overdue' || undefined"
           >
             <template v-if="todo.amount" #value>≈ <Money :amount="Math.abs(Number(todo.amount))" :decimals="0" /></template>
           </HomeRow>

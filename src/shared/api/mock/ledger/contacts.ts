@@ -26,9 +26,13 @@ export function mockTurnover(
   contactId: string,
   accountId: string | null,
   legsOf: (tx: Transaction) => Array<{ asset: AssetRef; amount: string; role: LegRole }>,
+  usdPriceOf: (symbol: string) => number | undefined,
 ): ContactTurnover {
   const rows = new Map<string, TurnoverRow>()
   let count = 0
+  // As core: every principal leg also counts in the base currency, so the totals agree with the count.
+  let sentBase = 0
+  let receivedBase = 0
   for (const tx of txs) {
     const kind = Object.keys(tx)[0] as TxKind
     const record = (tx as unknown as Record<TxKind, { meta: TxMeta; from?: AccountRef; to?: AccountRef }>)[kind]
@@ -45,8 +49,14 @@ export function mockTurnover(
     count += 1
     for (const leg of legsOf(tx).filter((entry) => entry.role === 'principal')) {
       const row = rows.get(leg.asset.symbol) ?? { asset: leg.asset, sent: '0', received: '0' }
-      if (leg.amount.startsWith('-')) row.sent = String(Number(row.sent) + Math.abs(Number(leg.amount)))
-      else row.received = String(Number(row.received) + Number(leg.amount))
+      const value = Math.abs(Number(leg.amount)) * (usdPriceOf(leg.asset.symbol) ?? 0)
+      if (leg.amount.startsWith('-')) {
+        row.sent = String(Number(row.sent) + Math.abs(Number(leg.amount)))
+        sentBase += value
+      } else {
+        row.received = String(Number(row.received) + Number(leg.amount))
+        receivedBase += value
+      }
       rows.set(leg.asset.symbol, row)
     }
   }
@@ -55,8 +65,8 @@ export function mockTurnover(
     account_id: accountId,
     base_currency: 'usd',
     rows: [...rows.values()],
-    sent_base: '0',
-    received_base: '0',
+    sent_base: sentBase.toFixed(2),
+    received_base: receivedBase.toFixed(2),
     tx_count: count,
   }
 }

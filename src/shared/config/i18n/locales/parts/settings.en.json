@@ -51,6 +51,7 @@
   "settingsScreen.security.ledgerHint": "accounting without crypto keys",
   "settingsScreen.security.pin": "2 · PIN and fingerprint",
   "settingsScreen.security.pinHint": "quick entry on this device",
+  "settingsScreen.security.pinHintUnavailable": "quick entry is not available on this device",
   "settingsScreen.security.crypto": "3 · Device key",
   "settingsScreen.security.cryptoHint": "needed for exchange keys and crypto data sync",
   "settingsScreen.security.autolock": "Autolock",

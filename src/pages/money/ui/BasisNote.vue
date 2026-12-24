@@ -10,8 +10,8 @@ import { Button } from '@/shared/ui/button'
 import type { BasisDiff } from '../lib/basis-diff'
 
 /**
- * What the reading changes in the shown month (budget rework W3c): under the reading bar, the chosen reading against
- * the other one — how much more or less income and spending it counts and how many operations belong to other
+ * What the reading changes in the shown month (budget rework W3c): under the reading bar, one sentence — «По периоду
+ * доход на 126 $ меньше, траты на 51 $ меньше, чем по дате денег» — and how many operations belong to other
  * months — or that both readings agree. Rows whose sum differs carry the other reading's sum themselves. The count
  * of operations is a link: it opens exactly those operations in the page's panel (W3d).
  */
@@ -27,16 +27,17 @@ const parts = computed(() =>
 <template>
   <div class="grid min-w-0 justify-items-start" data-basis-note :data-basis="reading.basis">
     <p class="text-sm text-muted-foreground" data-basis-text>
-      <span class="font-medium text-foreground">{{ t(`reportBasis.${reading.basis}`) }}:</span>
+      <span class="font-medium text-foreground">{{ t(`reportBasis.${reading.basis}`) }}</span>
       <template v-for="(part, index) in parts" :key="part.key">
-        <template v-if="index">, </template>
-        {{ t(`reportBasis.note.${part.key}`) }}
-        <span class="font-medium text-foreground tabular-nums" :data-basis-delta="part.key">
-          {{ part.value > 0 ? '+' : '−' }}<Money :amount="Math.abs(part.value)" :currency="props.currency" :decimals="0" />
-        </span>
+        <template v-if="index">,</template>
+        {{ ' ' }}<i18n-t :keypath="part.value > 0 ? 'reportBasis.note.more' : 'reportBasis.note.less'" tag="span" :data-basis-delta="part.key">
+          <template #what>{{ t(`reportBasis.note.${part.key}`) }}</template>
+          <template #amount>
+            <span class="font-medium text-foreground tabular-nums"><Money :amount="Math.abs(part.value)" :currency="props.currency" :decimals="0" /></span>
+          </template>
+        </i18n-t>
       </template>
-      <template v-if="!parts.length">{{ t('reportBasis.note.rows') }}</template>
-      {{ t('reportBasis.note.against', { basis: t(`reportBasis.${props.other}`) }) }}
+      <template v-if="!parts.length">{{ ' ' }}{{ t('reportBasis.note.rows') }}</template>{{ t('reportBasis.note.than', { basis: t(`reportBasis.short.${props.other}`) }) }}
     </p>
     <Button
       v-if="props.diff.moved.length"
