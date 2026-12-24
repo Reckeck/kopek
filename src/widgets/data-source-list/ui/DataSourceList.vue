@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight, DatabaseZap, Plus, TriangleAlert } from 'lucide-vue-next'
+import { ChevronRight, DatabaseZap, TriangleAlert } from 'lucide-vue-next'
 
 import { sourceValueText, useDataSources } from '@/entities/data-source'
 import { formatAsOf } from '@/shared/lib/format'
@@ -11,8 +11,8 @@ import { IconBadge } from '@/shared/ui/icon-badge'
 import { SectionState } from '@/shared/ui/section-state'
 
 /**
- * «Источники»: the same look as «Шаблоны правил» (boards 1031874, 485144) — «Новый источник» in the
- * toolbar, then one card of rows: the name, «value · обновлено HH:MM · используется: …» and a
+ * «Источники»: the same look as «Шаблоны правил» (boards 1031874, 485144) — one card of rows («Новый источник» sits in
+ * the host's section head): the name, «value · обновлено HH:MM · используется: …» and a
  * chevron to the source's page (`automation-source`, boards 1032831 and 478711), where it is
  * refreshed, confirmed or deleted.
  */
@@ -45,12 +45,6 @@ function line(view: DataSourceView): string {
 
 <template>
   <div class="grid gap-6" data-sources-page>
-    <div class="flex flex-wrap items-center gap-2">
-      <Button data-tour="source-new" data-source-new @click="openEditor('new')">
-        <Plus class="size-5" />
-        {{ t('sources.add') }}
-      </Button>
-    </div>
     <SectionState
       :loading="list.isPending.value"
       :error="list.error.value"

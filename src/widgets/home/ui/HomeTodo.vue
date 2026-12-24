@@ -28,7 +28,7 @@ const props = defineProps<{ home: HomeData }>()
 const { t } = useI18n()
 
 const query = computed(() => props.home.summary)
-/** The first three, then «Ещё N» opens the rest in place (owner, 29.11: hidden questions were out of reach). */
+/** The first three, then «И ещё N» in the card's head opens the rest in place (owner, 29.11: hidden questions were out of reach). */
 const HOME_TODOS = 3
 const expanded = ref(false)
 const areas = useHomeAreas()
@@ -61,7 +61,13 @@ const checkOpen = computed({
 
 <template>
   <Card v-if="query.isPending.value || shown" flush class="overflow-hidden" data-tour="home-tasks">
-    <HomeCardHeader :title="t('homeScreen.todo.title', { count: total })" />
+    <HomeCardHeader :title="t('homeScreen.todo.title', { count: total })">
+      <template v-if="!query.isPending.value && total > shown" #action>
+        <Button variant="ghost" size="sm" class="-my-1 shrink-0 font-normal text-muted-foreground" data-home-todo-more @click="expanded = true">
+          {{ t('home.tasks.more', { count: total - shown }) }}
+        </Button>
+      </template>
+    </HomeCardHeader>
     <SectionState :loading="query.isPending.value" :error="query.error.value" :rows="2" @retry="query.refetch()">
       <div class="divide-y divide-border">
         <HomeTaxTodo />
@@ -105,16 +111,6 @@ const checkOpen = computed({
           @open="sorting = true"
         />
       </div>
-      <Button
-        v-if="total > shown"
-        variant="ghost"
-        size="sm"
-        class="w-full justify-start rounded-none border-t border-border px-4 text-xs font-normal text-muted-foreground"
-        data-home-todo-more
-        @click="expanded = true"
-      >
-        {{ t('home.tasks.more', { count: total - shown }) }}
-      </Button>
     </SectionState>
     <SortOutSheet v-model:open="sorting" />
     <InterestCheckDialog v-if="checking" v-model:open="checkOpen" :store-id="checking.source_id" :name="checking.title" />

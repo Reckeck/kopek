@@ -28,7 +28,7 @@ import RequisiteDialog from './RequisiteDialog.vue'
 
 /**
  * «Контакт» (phone 848944, desktop 1010525): the name, «Человек | Компания / ИП | Обменник», the group, the requisites
- * (a row opens one, «+ Реквизит» adds one — its kind is found from the text) and «Сохранить». A new contact without
+ * (a row opens one, «+ Реквизит» on the right of their heading adds one — its kind is found from the text) and «Сохранить». A new contact without
  * `contact`. Each kind has its own fields (owner 27.11): a company its roles, country set and requisites (boards
  * 859394…860282, checked by `check_contact` before the save), a person a birthday, an exchanger a platform and P2P.
  */
@@ -115,7 +115,20 @@ function submit(event: Event) {
       <CompanyFields v-if="draft.kind === 'company'" v-model="sections.company" :problems="check.problems.value" :dated="dated" @edited="check.edited" @named="named" />
       <KindFields v-else v-model="sections" :kind="draft.kind" />
       <ContactGroupRow v-model="draft.group" />
-      <p v-if="showRequisites" class="pt-3 text-xs text-muted-foreground">{{ t('contactEditor.requisites') }}</p>
+      <div v-if="showRequisites" class="flex items-center justify-between gap-3 pt-3">
+        <p class="text-xs text-muted-foreground">{{ t('contactEditor.requisites') }}</p>
+        <Button
+          v-if="canAddRequisite"
+          type="button"
+          variant="outline"
+          size="sm"
+          class="gap-1.5 rounded-full border-dashed bg-transparent font-normal"
+          data-contact-add-requisite
+          @click="openRequisite(null)"
+        >
+          <Plus class="size-4" />{{ t('contactEditor.addRequisite') }}
+        </Button>
+      </div>
       <!-- No hairline under the last requisite (owner 27.11). -->
       <div v-if="showRequisites" class="divide-y divide-border" data-contact-requisites>
         <Button
@@ -134,17 +147,6 @@ function submit(event: Event) {
             <span class="truncate text-sm text-muted-foreground">{{ line(account) }}</span>
           </span>
           <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
-        </Button>
-      </div>
-      <div v-if="canAddRequisite">
-        <Button
-          type="button"
-          variant="outline"
-          class="gap-1.5 rounded-full border-dashed bg-transparent px-3 text-sm font-normal"
-          data-contact-add-requisite
-          @click="openRequisite(null)"
-        >
-          <Plus class="size-4" />{{ t('contactEditor.addRequisite') }}
         </Button>
       </div>
       <CompanyDocFields v-if="draft.kind === 'company'" v-model="sections.company" :problems="check.problems.value" @edited="check.edited" />

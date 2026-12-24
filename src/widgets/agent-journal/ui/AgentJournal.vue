@@ -139,7 +139,7 @@ const undo = useJournalUndo()
         </TableRow>
       </TableBody>
     </Table>
-    <Button v-if="rest > 0" variant="outline" class="mt-3 w-full" data-agent-journal-more @click="shown += JOURNAL_PAGE">
+    <Button v-if="rest > 0" variant="outline" size="sm" class="mt-3 w-fit" data-agent-journal-more @click="shown += JOURNAL_PAGE">
       {{ t('agents.journal.more', { count: Math.min(rest, JOURNAL_PAGE) }) }}
     </Button>
     <ConfirmDialog
