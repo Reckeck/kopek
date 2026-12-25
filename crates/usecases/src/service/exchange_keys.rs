@@ -51,6 +51,15 @@ impl Session {
         !self.sandbox && self.security_level() == SecurityLevel::Crypto
     }
 
+    /// Level 3: the index follows the key records after the document changed
+    /// under it (a restore, a merge, an undo). Below it the index is the
+    /// document's own.
+    pub(crate) fn refresh_exchange_index(&mut self) {
+        if self.keys_on_device() {
+            self.doc.rebuild_exchange_index();
+        }
+    }
+
     pub(crate) fn device_seal_key(&self) -> Result<std::sync::Arc<SealKey>> {
         self.key
             .clone()
@@ -777,11 +786,69 @@ mod tests {
     }
 
     #[test]
-    fn a_replaced_doc_keeps_the_device_keys() {
+    fn a_doc_replaced_from_an_export_keeps_the_device_keys() {
         let (_dir, mut vault, store) = level3_with_key();
         let mut copy = vault.doc.clone();
         copy.exchanges.bybit.clear();
-        vault.replace_doc(copy).unwrap();
+        copy.crypto_exchange_keys.clear();
+        vault.replace_doc_from_export(copy).unwrap();
+        assert_eq!(vault.exchange_key_state(&store), ExchangeKeyState::ReadOnly);
+    }
+
+    #[test]
+    fn a_doc_replaced_from_an_export_keeps_every_hidden_collection() {
+        let (_dir, mut vault, store) = level3_with_key();
+        vault.doc.attachment_keys = vec![crate::model::attachment::AttachmentKey {
+            id: "att1".into(),
+            key: "ATTACHMENTKEY".into(),
+        }];
+        vault.persist().unwrap();
+        let export = crate::storage::VaultFile::export_json(&vault.doc).unwrap();
+        for name in crate::storage::EXPORT_HIDDEN {
+            assert!(!export.contains(&format!("\"{name}\"")), "{name}");
+        }
+        let typed = crate::storage::decode(export.as_bytes(), crate::storage::SnapshotFormat::Json)
+            .unwrap();
+        vault.replace_doc_from_export(typed).unwrap();
+        assert_eq!(vault.doc.attachment_keys.len(), 1);
+        assert_eq!(vault.doc.attachment_keys[0].key, "ATTACHMENTKEY");
+        assert_eq!(vault.doc.crypto_exchange_keys.len(), 1);
+        assert_eq!(vault.exchange_key_state(&store), ExchangeKeyState::ReadOnly);
+    }
+
+    #[test]
+    fn restoring_a_backup_brings_back_the_backups_key_records() {
+        let (_dir, mut vault, store) = level3_with_key();
+        let backup = vault.create_backup().unwrap();
+        vault
+            .store_device_key(&store, "OTHERKEY12345", "OTHERSECRET678", true)
+            .unwrap();
+        vault.restore_backup(&backup.name).unwrap();
+        let key = vault.device_key(&store).unwrap().expect("key");
+        assert_eq!(key.keys.api_key, "KEYKEYKEY123");
+        assert_eq!(vault.exchange_key_state(&store), ExchangeKeyState::ReadOnly);
+
+        // A backup made before the key had none: the restore drops it.
+        let (_dir2, mut other) = empty_vault();
+        other.raise_to_level3_for_tests();
+        let store = bybit(&mut other, "Bybit");
+        let before_key = other.create_backup().unwrap();
+        other
+            .store_device_key(&store, "KEYKEYKEY123", "SECRETSECRET456", true)
+            .unwrap();
+        other.restore_backup(&before_key.name).unwrap();
+        assert!(other.doc.crypto_exchange_keys.is_empty());
+        assert!(other.doc.exchanges.bybit.is_empty());
+    }
+
+    #[test]
+    fn records_written_from_a_copy_reach_the_key_index_without_reopening() {
+        let (_dir, mut vault, store) = level3_with_key();
+        let copy = vault.doc.clone();
+        vault.clear_device_key(&store).unwrap();
+        assert_eq!(vault.exchange_key_state(&store), ExchangeKeyState::Missing);
+        vault.apply_records_of(&copy).unwrap();
+        assert_eq!(vault.doc.exchanges.bybit.len(), 1);
         assert_eq!(vault.exchange_key_state(&store), ExchangeKeyState::ReadOnly);
     }
 

@@ -26,7 +26,7 @@ use crate::model::transaction::{
 };
 #[cfg(test)]
 use crate::model::vault::PendingImport;
-use crate::storage::{SnapshotFormat, VaultFile};
+use crate::storage::{EXPORT_HIDDEN, SnapshotFormat, VaultFile};
 
 pub use password::{CopyPolicy, PlainCopies, RotationReport};
 pub use saving::{FlushJob, SaveHook};
@@ -484,29 +484,50 @@ impl Session {
         self.session.has_mirror()
     }
 
-    /// Replace the whole document with an externally supplied one and persist
-    /// it (raw JSON editor).
+    /// Replace the whole document with a full copy of the vault (a backup)
+    /// and persist it.
     ///
     /// Holdings are re-derived from the transactions rather than trusted from
-    /// the payload, so an edited `holdings` array can never disagree with the
-    /// transactions it summarizes. `id` and `created_at` are pinned to the
-    /// current document: a replace edits *content*, it does not re-create the
-    /// vault, and a changed id would orphan every store in the recents list.
+    /// the payload, so a copy can never disagree with the transactions it
+    /// summarizes. `id` and `created_at` are pinned to the current document: a
+    /// replace does not re-create the vault, and a changed id would orphan
+    /// every store in the recents list. The copy's own records come in as they
+    /// are, the key and endpoint records and the attachment keys among them: a
+    /// backup is a whole encrypted vault file and carries them. A readable
+    /// export does not: see [`Self::replace_doc_from_export`].
     pub fn replace_doc(&mut self, mut doc: VaultDoc) -> Result<()> {
         doc.id = self.doc.id.clone();
         doc.created_at = self.doc.created_at.clone();
         doc.version = crate::VAULT_FORMAT_VERSION;
-        // Sync bookkeeping is the vault's own: an edited copy is ignored, and
-        // the edits themselves get stamped on save like any other change.
+        // Sync bookkeeping is the vault's own: a copy's is ignored, and the
+        // changes themselves get stamped on save like any other change.
         doc.sync = std::mem::take(&mut self.doc.sync);
-        // Exchange keys are the device's: an edited or restored copy never
-        // brings keys in nor drops the ones this device holds.
-        doc.exchanges = std::mem::take(&mut self.doc.exchanges);
-        doc.crypto_exchange_keys = std::mem::take(&mut self.doc.crypto_exchange_keys);
-        doc.crypto_networks = std::mem::take(&mut self.doc.crypto_networks);
         self.doc = doc;
+        self.refresh_exchange_index();
         crate::usecases::money::portfolio::recompute_holdings(self);
         self.persist()
+    }
+
+    /// [`Self::replace_doc`] for a document made from a readable export (the
+    /// raw JSON editor): the export leaves the secret collections
+    /// ([`EXPORT_HIDDEN`]) out, so the current ones are carried over and
+    /// whatever the text says about them is ignored.
+    pub fn replace_doc_from_export(&mut self, doc: VaultDoc) -> Result<()> {
+        let current =
+            serde_json::to_value(&self.doc).map_err(|err| Error::Serialize(err.to_string()))?;
+        let mut edited =
+            serde_json::to_value(&doc).map_err(|err| Error::Serialize(err.to_string()))?;
+        if let (Some(current), Some(edited)) = (current.as_object(), edited.as_object_mut()) {
+            for name in EXPORT_HIDDEN {
+                match current.get(*name) {
+                    Some(value) => edited.insert((*name).to_string(), value.clone()),
+                    None => edited.remove(*name),
+                };
+            }
+        }
+        let merged = serde_json::from_value(edited)
+            .map_err(|err| Error::InvalidInput(format!("document: {err}")))?;
+        self.replace_doc(merged)
     }
 
     /// Try opening with a possibly-wrong password (used by unlock screen).

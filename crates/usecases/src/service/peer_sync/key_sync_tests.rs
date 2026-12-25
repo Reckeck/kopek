@@ -235,7 +235,12 @@ fn a_wipe_mark_keeps_an_offline_devices_old_key_from_coming_back() {
 /// neither applied nor turned into tombstones: nothing here deletes them.
 #[test]
 fn a_collection_this_build_does_not_know_is_ignored_not_tombstoned() {
-    let (_dir, mut left, _right, _store) = level3_pair();
+    let (_dir, mut left, _right, store) = level3_pair();
+    set_key(&mut left, &store, "a");
+    set_network(&mut left);
+    let keys_before = left.doc.crypto_exchange_keys.clone();
+    let networks_before = left.doc.crypto_networks.clone();
+    assert_eq!((keys_before.len(), networks_before.len()), (1, 1));
     let before = left.doc.sync.tombstones.clone();
     let record = RecordState {
         value: Some(serde_json::json!({"id": "x"})),
@@ -262,6 +267,8 @@ fn a_collection_this_build_does_not_know_is_ignored_not_tombstoned() {
             .keys()
             .all(|key| !key.starts_with("crypto_future_things"))
     );
+    assert_eq!(left.doc.crypto_exchange_keys, keys_before);
+    assert_eq!(left.doc.crypto_networks, networks_before);
 }
 
 fn peer(name: &str) -> PeerRef {

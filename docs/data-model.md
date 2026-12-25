@@ -617,7 +617,8 @@ backups and between level-3 devices. The old `<vault>.secrets` file is read once
 and a damaged one blocks nothing and is kept. The consent to read the networks is not in the vault: it is
 `crypto_tracking_consent` in the app settings (`appconfig.rs`), per device. Autolock remembers per vault whether keys
 exist (`AppSettings.keys_present`; unknown counts as present). The payload format was bumped, and a v1 freeze keeps
-older files readable.
+older files readable. A synced own node on a loopback address (`127.0.0.1`, `localhost`) that does not answer on another
+device falls back to the preset of the network for that request (`usecases::cryptotrack::preset_fallback`).
 
 ### Sync levels
 

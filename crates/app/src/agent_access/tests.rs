@@ -390,23 +390,23 @@ fn the_owner_agent_settings_are_closed_security_rows() {
 /// that reads, writes or reports them is ever open to an agent.
 #[test]
 fn every_command_touching_a_key_or_an_endpoint_is_closed() {
-    let touching: Vec<_> = COMMANDS
+    const TOUCHING: [&str; 6] = [
+        "set_exchange_key",
+        "clear_exchange_key",
+        "exchange_key_status",
+        "read_exchange_key_state",
+        "crypto_network_settings",
+        "crypto_set_network_settings",
+    ];
+    let touching: Vec<_> = TOUCHING
         .iter()
-        .filter(|command| {
-            [
-                "exchange_key",
-                "network_setting",
-                "network_endpoint",
-                "device_secret",
-            ]
-            .iter()
-            .any(|part| command.name.contains(part))
+        .map(|name| {
+            COMMANDS
+                .iter()
+                .find(|command| command.name == *name)
+                .unwrap_or_else(|| panic!("`{name}` is no longer a command: update the list"))
         })
         .collect();
-    assert!(
-        !touching.is_empty(),
-        "the key commands are still named like that"
-    );
     for command in touching {
         assert!(
             command.closed.is_some(),

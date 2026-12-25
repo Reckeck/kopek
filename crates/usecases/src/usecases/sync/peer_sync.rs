@@ -798,6 +798,7 @@ pub fn sync_undo(vault: &mut Session, batch_id: &str) -> Result<UndoReport> {
     doc.sync = std::mem::take(&mut vault.doc.sync);
     doc.sync.batches[index].undone_at = Some(now_iso());
     vault.doc = doc;
+    vault.refresh_exchange_index();
     mark_kept(&mut vault.doc, &brought_back, reminder_identity);
     for key in &forgotten {
         sync_forget_log_record(vault, key)?;

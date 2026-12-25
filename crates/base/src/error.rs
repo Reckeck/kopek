@@ -399,7 +399,21 @@ impl Error {
             Error::SecurityDowngradeRefused => "SECURITY_DOWNGRADE_REFUSED",
         }
     }
+
+    /// A network error for an endpoint that did not answer at all (refused,
+    /// unreachable, timed out): not an HTTP status and not a bad answer. The
+    /// kind is kept in the text, so the variant and its IPC code stay as they are.
+    pub fn unreachable(reason: &str) -> Self {
+        Error::Network(format!("{UNREACHABLE_MARK}{reason}"))
+    }
+
+    /// Whether this is an [`Error::unreachable`].
+    pub fn is_unreachable(&self) -> bool {
+        matches!(self, Error::Network(text) if text.starts_with(UNREACHABLE_MARK))
+    }
 }
+
+const UNREACHABLE_MARK: &str = "endpoint did not answer: ";
 
 impl From<std::io::Error> for Error {
     fn from(source: std::io::Error) -> Self {

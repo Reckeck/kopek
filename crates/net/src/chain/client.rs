@@ -186,7 +186,7 @@ impl RpcClient {
         let host = parsed
             .host_str()
             .ok_or_else(|| Error::InvalidInput("RPC URL has no host".into()))?;
-        let loopback = matches!(host, "127.0.0.1" | "localhost" | "[::1]" | "::1");
+        let loopback = is_loopback_host(host);
         let allowed = match parsed.scheme() {
             "https" => true,
             "http" => self.config.allow_loopback_http && loopback,
@@ -247,7 +247,17 @@ impl RpcClient {
         };
         let response = match request.send().await {
             Ok(response) => response,
-            // Timeouts and refused connections are transient.
+            Err(err) if err.is_connect() || err.is_timeout() => {
+                let refused = err.is_connect();
+                let reason = err.without_url().to_string();
+                // Nothing listens on the user's own node: waiting will not
+                // change that, and the caller may fall back to the preset.
+                if refused && is_loopback_url(url) {
+                    return Attempt::Fail(Error::unreachable(&reason));
+                }
+                // Timeouts and refused connections are transient.
+                return Attempt::Retry(Error::unreachable(&reason), None);
+            }
             Err(err) => return Attempt::Retry(Error::Network(err.without_url().to_string()), None),
         };
         let status = response.status();
@@ -302,6 +312,17 @@ impl RpcClient {
             }
         }
     }
+}
+
+fn is_loopback_host(host: &str) -> bool {
+    matches!(host, "127.0.0.1" | "localhost" | "[::1]" | "::1")
+}
+
+fn is_loopback_url(url: &str) -> bool {
+    reqwest::Url::parse(url)
+        .ok()
+        .and_then(|parsed| parsed.host_str().map(is_loopback_host))
+        .unwrap_or(false)
 }
 
 /// Add the key to a request, only for an `https` URL. `x-api-key` with the raw
