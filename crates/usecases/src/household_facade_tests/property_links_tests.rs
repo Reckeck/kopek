@@ -163,6 +163,7 @@ fn an_automation_links_what_it_books() {
         for_month_offset: None,
         operation_template_id: None,
         mandatory: None,
+        optional: false,
         name: "Rent".into(),
         active: true,
         preset: None,

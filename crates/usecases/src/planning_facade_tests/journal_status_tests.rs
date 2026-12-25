@@ -33,6 +33,7 @@ fn salary(vault: &mut Session, store: &str) -> String {
             for_month_offset: None,
             operation_template_id: None,
             mandatory: None,
+            optional: false,
             name: "Зарплата".into(),
             active: true,
             preset: None,
@@ -74,7 +75,7 @@ fn question_ids(vault: &Session) -> Vec<String> {
 }
 
 fn rows_of(vault: &Session, workflow: &str) -> Vec<JournalEntry> {
-    automation_journal(vault, 50)
+    automation_journal(vault, 50, 0, "UTC")
         .into_iter()
         .filter(|row| row.source_id == workflow)
         .collect()

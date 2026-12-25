@@ -788,11 +788,16 @@ fn workflows_tick(app: &AppHandle) {
         let today = kopek_base::calendar::Calendar::new(&zone).date_of(now_secs());
         let interest =
             kopek_usecases::usecases::money::interest::post_due_interest(vault, today).unwrap_or(0);
-        let names: std::collections::HashMap<String, String> =
-            kopek_usecases::usecases::planning::automations::automations(vault)
-                .into_iter()
-                .map(|automation| (automation.id, automation.name))
-                .collect();
+        let automations = kopek_usecases::usecases::planning::automations::automations(vault);
+        let optional: std::collections::HashSet<String> = automations
+            .iter()
+            .filter(|automation| automation.optional)
+            .map(|automation| automation.id.clone())
+            .collect();
+        let names: std::collections::HashMap<String, String> = automations
+            .into_iter()
+            .map(|automation| (automation.id, automation.name))
+            .collect();
         let mut news = AutomationNews {
             created: Vec::new(),
             rejected: Vec::new(),
@@ -805,6 +810,7 @@ fn workflows_tick(app: &AppHandle) {
         {
             let name = names[&run.workflow_id].clone();
             match &run.outcome {
+                RunOutcome::Rejected { .. } if optional.contains(&run.workflow_id) => {}
                 RunOutcome::Rejected {
                     reason, planned_at, ..
                 } => news.rejected.push((

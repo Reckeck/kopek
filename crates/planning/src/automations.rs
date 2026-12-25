@@ -44,6 +44,8 @@ pub struct AutomationDraft {
     pub operation_template_id: Option<String>,
     /// The «mandatory payment» switch (budget rework D4); `None` — by what the automation books.
     pub mandatory: Option<bool>,
+    /// An optional automation: a run that books nothing is «не было» (a bonus that may not come).
+    pub optional: bool,
 }
 
 impl AutomationDraft {
@@ -61,6 +63,7 @@ impl AutomationDraft {
             for_month_offset: self.for_month_offset,
             operation_template_id: self.operation_template_id.clone(),
             mandatory: self.mandatory,
+            optional: self.optional,
         }
     }
 }
@@ -79,6 +82,7 @@ pub fn spec_of(automation: &Automation) -> AutomationSpec {
         for_month_offset: automation.for_month_offset,
         operation_template_id: automation.operation_template_id.clone(),
         mandatory: automation.mandatory,
+        optional: automation.optional,
     }
 }
 

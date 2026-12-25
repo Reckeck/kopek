@@ -1,0 +1,6 @@
+{
+  "automation.optional.label": "Optional",
+  "automation.optional.hint": "If it does not happen, it is marked «did not happen», with no error reminders.",
+  "whatsNew.automationOptional.title": "Optional automations",
+  "whatsNew.automationOptional.switch": "An automation now has an «Optional» switch: a bonus or other income may not come. When a run does not happen, the journal says «did not happen», with no error and no «fix» to-do."
+}

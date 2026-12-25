@@ -204,6 +204,7 @@ pub(super) fn monthly(
         for_month_offset: None,
         operation_template_id: None,
         mandatory: Some(true),
+        optional: false,
     };
     kopek_usecases::usecases::planning::automations::create_automation(vault, draft)
         .expect("an automation");

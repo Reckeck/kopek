@@ -43,6 +43,7 @@ export function useRegularPaymentSave(done: (id: string) => void) {
         active: automation?.active ?? true,
         preset: automation?.preset ?? null,
         time: automation?.time ?? null,
+        optional: automation?.optional,
         operationTemplateId: automation?.operation_template_id,
       })
       const saved = automation

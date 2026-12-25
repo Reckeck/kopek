@@ -38,6 +38,7 @@ fn salary(vault: &mut Session) -> String {
             for_month_offset: None,
             operation_template_id: None,
             mandatory: None,
+            optional: false,
             name: "Зарплата".into(),
             active: true,
             preset: None,

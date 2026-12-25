@@ -40,6 +40,7 @@ function seedAutomation(
     estimate: null,
     time: null,
     asks: false,
+    optional: false,
     ...(forMonthOffset === undefined ? {} : { for_month_offset: forMonthOffset }),
   }
   automations.push(automation)

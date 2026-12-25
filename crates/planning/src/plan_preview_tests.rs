@@ -80,6 +80,7 @@ fn monthly(name: &str, day: u8, template: TransactionDraft) -> Automation {
         for_month_offset: None,
         operation_template_id: None,
         mandatory: None,
+        optional: false,
     }
 }
 

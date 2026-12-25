@@ -48,6 +48,7 @@ fn automation(name: &str, template: TransactionDraft, day: u8, shift: WorkdayShi
         for_month_offset: None,
         operation_template_id: None,
         mandatory: None,
+        optional: false,
     };
     Workflow {
         id: automation.id.clone(),

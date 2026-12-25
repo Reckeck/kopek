@@ -311,6 +311,16 @@ pub fn all_today_todos(
             .workflows
             .iter()
             .find(|flow| flow.id == wait.workflow_id);
+        let planned = kopek_planning::automation_card::planned_moment(
+            wait.as_of.as_deref(),
+            &wait.trigger,
+            &wait.created_at,
+        );
+        if flow.is_some_and(|flow| {
+            kopek_planning::automation_card::question_lapsed(flow, planned, now, &cal)
+        }) {
+            continue;
+        }
         let automation = flow.is_some_and(|flow| flow.automation.is_some());
         let income = flow.and_then(|flow| distributed_income(books.doc(), flow));
         todos.push(TodayTodo {

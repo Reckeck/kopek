@@ -116,6 +116,7 @@ fn advance_with(
             for_month_offset: Some(0),
             operation_template_id: None,
             mandatory: None,
+            optional: false,
         },
     )
     .unwrap();
@@ -598,6 +599,7 @@ fn editing_the_automation_keeps_its_template_link() {
         for_month_offset: stored.for_month_offset,
         operation_template_id: stored.operation_template_id.clone(),
         mandatory: stored.mandatory,
+        optional: stored.optional,
     };
     let updated = update_automation(&mut vault, &id, edited).unwrap();
     assert_eq!(updated.name, "Advance, renamed");
@@ -675,6 +677,7 @@ fn a_retry_across_the_month_takes_the_period_of_the_planned_day() {
             for_month_offset: None,
             operation_template_id: None,
             mandatory: None,
+            optional: false,
         },
     )
     .unwrap();

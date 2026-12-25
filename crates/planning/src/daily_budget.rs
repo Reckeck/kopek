@@ -13,7 +13,7 @@ use crate::budget::{
 };
 use crate::flows::{Flow, classify, flow_value, flows_between};
 use crate::period_rule::period_of_rule;
-use crate::plan_items::{month_plan_items, planned_class};
+use crate::plan_items::{is_counted_in_plan, month_plan_items, planned_class};
 use kopek_base::Amount;
 use kopek_base::calendar::{self, Calendar, first_of_month};
 use kopek_model::DailyBudgetMode;
@@ -150,7 +150,7 @@ fn next_income_date(
     let horizon = today + Duration::days(366);
     automations
         .iter()
-        .filter(|item| item.active)
+        .filter(|item| is_counted_in_plan(item))
         .filter(|automation| {
             let probe = draft_to_transaction(&automation.template, "", "", "");
             classify(books, &probe) == FlowClass::Income
@@ -184,7 +184,7 @@ fn waiting_bills(
     let book = books.rate_book();
     let horizon = cal.start_of(today + Duration::days(WAITING_HORIZON_DAYS)) - 1;
     let mut total = Amount::ZERO;
-    for automation in automations.iter().filter(|item| item.active) {
+    for automation in automations.iter().filter(|item| is_counted_in_plan(item)) {
         let probe = probe_of(automation, "", "");
         let Transaction::Payment(payment) = &probe else {
             continue;
@@ -244,7 +244,7 @@ fn fixed_due_between(
     let mut total = Amount::ZERO;
     let mut skipped = 0;
     let mut paid_loans: HashSet<String> = HashSet::new();
-    for automation in automations.iter().filter(|item| item.active) {
+    for automation in automations.iter().filter(|item| is_counted_in_plan(item)) {
         let probe = probe_of(automation, "", "");
         paid_loans.extend(paid_loan(&probe));
         if planned_class(books, automation, &probe) != FlowClass::Fixed {
@@ -452,7 +452,10 @@ pub fn scheduled_daily_by_category(
     let end = calendar::next_month(first_of_month(today));
     let book = books.rate_book();
     let mut out: BTreeMap<String, Amount> = BTreeMap::new();
-    for automation in automations(books).iter().filter(|item| item.active) {
+    for automation in automations(books)
+        .iter()
+        .filter(|item| is_counted_in_plan(item))
+    {
         let probe = probe_of(automation, "", "");
         if planned_class(books, automation, &probe) != FlowClass::Daily {
             continue;

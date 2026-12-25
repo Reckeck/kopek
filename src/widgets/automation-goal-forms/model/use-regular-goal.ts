@@ -178,6 +178,7 @@ function restoreInput(
     active: stored.active,
     preset: stored.preset,
     time: stored.time,
+    optional: stored.optional,
     operationTemplateId: stored.operation_template_id,
   })
 }

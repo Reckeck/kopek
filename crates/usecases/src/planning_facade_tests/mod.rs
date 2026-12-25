@@ -29,6 +29,7 @@ mod journal_status_tests;
 mod my_automations_tests;
 mod notifications_tests;
 mod old_anchor_tests;
+mod optional_automation_tests;
 mod passive_tests;
 mod period_basis_tests;
 mod period_rule_tests;

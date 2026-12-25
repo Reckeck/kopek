@@ -42,6 +42,7 @@ fn rent(vault: &mut Session, mode: AmountMode) -> String {
             for_month_offset: None,
             operation_template_id: None,
             mandatory: None,
+            optional: false,
             name: "Аренда".into(),
             active: true,
             preset: None,
@@ -121,7 +122,7 @@ fn failed(vault: &mut Session, id: &str, at: i64) -> String {
 }
 
 fn row(vault: &Session, run_id: &str) -> crate::planning::automation_card::JournalEntry {
-    automation_journal(vault, 100)
+    automation_journal(vault, 100, 0, "UTC")
         .into_iter()
         .find(|entry| entry.id == run_id)
         .unwrap()
@@ -157,7 +158,7 @@ fn books_and_undoes(skip: fn(&mut Session, &str, i64, i64) -> String) {
     assert_eq!(day_of_tx(&vault, &booked.tx_ids[0]), day);
     // No question is left, and the two runs it made are not rows of their own.
     assert!(vault.doc.workflow_waits.is_empty());
-    let journal = automation_journal(&vault, 100);
+    let journal = automation_journal(&vault, 100, 0, "UTC");
     assert!(
         reports
             .iter()

@@ -2000,6 +2000,9 @@ pub struct AutomationInput {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mandatory: Option<bool>,
+    /// An optional automation (a bonus that may not come): a run that books nothing is «не было», not a failure.
+    #[serde(default)]
+    pub optional: bool,
 }
 
 impl AutomationInput {
@@ -2030,6 +2033,7 @@ impl AutomationInput {
             for_month_offset: self.for_month_offset,
             operation_template_id: self.operation_template_id.clone(),
             mandatory: self.mandatory,
+            optional: self.optional,
         })
     }
 }

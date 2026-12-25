@@ -172,6 +172,7 @@ fn rent_automation(vault: &mut Session, card: &str, property: Option<&str>, name
             for_month_offset: None,
             operation_template_id: None,
             mandatory: None,
+            optional: false,
             name: name.into(),
             active: true,
             preset: None,

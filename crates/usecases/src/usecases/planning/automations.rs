@@ -194,6 +194,7 @@ fn draft_of(name: &str, active: bool, spec: &AutomationSpec) -> AutomationDraft 
         for_month_offset: spec.for_month_offset,
         operation_template_id: spec.operation_template_id.clone(),
         mandatory: spec.mandatory,
+        optional: spec.optional,
     }
 }
 

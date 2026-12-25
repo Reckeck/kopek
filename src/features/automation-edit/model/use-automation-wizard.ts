@@ -178,6 +178,7 @@ function createWizard(
         workday_shift: frequency.value === 'daily' ? 'none' : workdayShift.value,
         time: time.value === WIZARD_DEFAULT_TIME ? null : time.value,
         asks: asks.value,
+        optional: false,
       }
       return call<Automation>('create_automation', { input })
     },

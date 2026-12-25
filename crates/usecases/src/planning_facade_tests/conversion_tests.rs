@@ -74,6 +74,7 @@ fn draft(name: &str, preset: Option<AutomationPreset>, template: Transaction) ->
         for_month_offset: None,
         operation_template_id: None,
         mandatory: None,
+        optional: false,
     }
 }
 

@@ -33,6 +33,12 @@ pub fn scheduled_class(class: FlowClass, mandatory: Option<bool>) -> FlowClass {
     }
 }
 
+/// Whether the plan counts on `automation`'s future runs: an optional one (a bonus) may not happen, so it is left out
+/// of the planned sums; what it did book is actual money and counts as such.
+pub(crate) fn is_counted_in_plan(automation: &Automation) -> bool {
+    automation.active && !automation.optional
+}
+
 /// The automation that booked `tx`, by the operation's origin.
 pub fn automation_id_of(tx: &Transaction) -> Option<&str> {
     match &tx.meta().origin {
@@ -192,7 +198,7 @@ pub fn month_plan_items(
     let at = cal.start_of(first);
     let mut out = Vec::new();
     let mut paid_loans: HashSet<String> = HashSet::new();
-    for automation in automations.iter().filter(|item| item.active) {
+    for automation in automations.iter().filter(|item| is_counted_in_plan(item)) {
         paid_loans.extend(automation_items(
             books,
             automation,

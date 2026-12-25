@@ -141,6 +141,7 @@ impl Harness {
             for_month_offset: None,
             operation_template_id: None,
             mandatory: None,
+            optional: false,
         };
         self.seed(|vault| {
             kopek_usecases::usecases::planning::automations::create_automation(vault, draft)

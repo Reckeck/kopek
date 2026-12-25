@@ -180,6 +180,9 @@ pub struct AutomationSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mandatory: Option<bool>,
+    /// An optional automation (a bonus that may not come): a run that books nothing is «не было», not a failure.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
 }
 
 /// An automation as the app shows it: a workflow built from an
@@ -235,6 +238,9 @@ pub struct Automation {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mandatory: Option<bool>,
+    /// An optional automation (a bonus that may not come): a run that books nothing is «не было», not a failure.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

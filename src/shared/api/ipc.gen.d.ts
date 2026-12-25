@@ -838,7 +838,11 @@ operation_template_id?: string,
  * a scheduled expense or a transfer to a person is mandatory, an income, savings or a move between own
  * accounts is not; `Some` — the user's switch on the payment.
  */
-mandatory?: boolean, };
+mandatory?: boolean, 
+/**
+ * An optional automation (a bonus that may not come): a run that books nothing is «не было», not a failure.
+ */
+optional?: boolean, };
 
 /**
  * The card of a scheme or a repeat.
@@ -913,7 +917,11 @@ operation_template_id?: string,
 /**
  * The «mandatory payment» switch (budget rework D4); absent — by what the automation books.
  */
-mandatory?: boolean, };
+mandatory?: boolean, 
+/**
+ * An optional automation (a bonus that may not come): a run that books nothing is «не было», not a failure.
+ */
+optional: boolean, };
 
 type AutomationOutcome = { "created": { tx_id: string, } } | { "rejected": { reason: RejectReason, } } | "skipped";
 
@@ -1001,7 +1009,11 @@ operation_template_id?: string,
  * a scheduled expense or a transfer to a person is mandatory, an income, savings or a move between own
  * accounts is not; `Some` — the user's switch on the payment.
  */
-mandatory?: boolean, };
+mandatory?: boolean, 
+/**
+ * An optional automation (a bonus that may not come): a run that books nothing is «не было», not a failure.
+ */
+optional?: boolean, };
 
 type BackdateUtilityInput = { item_id: string, rows: Array<BackdateUtilityRow>, 
 /**
@@ -7486,7 +7498,11 @@ condition: AlertCondition | null, currency: string | null,
 /**
  * The scheme's own description.
  */
-description: string, };
+description: string, 
+/**
+ * A repeat that may not happen: it stays out of the month plan.
+ */
+optional?: boolean, };
 
 /**
  * What kind of thing fires.

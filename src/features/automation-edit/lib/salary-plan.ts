@@ -79,6 +79,7 @@ export function salaryInput(draft: SalaryDraft): AutomationInput {
     preset: 'salary',
     schedule: salarySchedule(draft),
     starts_at: dateInputToIso(localDate(new Date())),
+    optional: false,
     template: {
       type: 'topup',
       common: {
