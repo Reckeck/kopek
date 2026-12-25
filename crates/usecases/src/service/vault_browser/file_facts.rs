@@ -13,6 +13,7 @@ use kopek_crypto::header::VaultHeader;
 use kopek_vault::vault_io::backups::backup_dir;
 use kopek_vault::vault_io::lease::open::peek;
 use kopek_vault::vault_io::lease::{LeaseRead, LeaseState};
+use kopek_vault::vault_io::lock::LOCK_SUFFIX;
 
 use crate::crypto::SnapshotFormat;
 
@@ -93,7 +94,7 @@ fn lease_facts(path: &Path, now: SystemTime) -> DevLeaseFacts {
 fn side_kind(tail: &str) -> &'static str {
     if tail == ".secrets" || tail.starts_with(".secrets.") {
         "secrets"
-    } else if tail == ".lock" {
+    } else if tail == LOCK_SUFFIX {
         "lock"
     } else if tail.starts_with(".presync.") && tail.ends_with(".bak") {
         "presync"
