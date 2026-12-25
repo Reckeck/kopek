@@ -1,5 +1,6 @@
 import { type ComputedRef, computed } from 'vue'
 
+import { totalSums } from '../../lib/currency-sums'
 import type { ListEntry } from '../../lib/list-entry'
 import { groupByMonth, groupEntriesByDay } from './group-by-day'
 import type { TransactionsListProps } from './transactions-list.types'
@@ -22,15 +23,17 @@ export function useListDays(
   rootOf: (storeId: string) => string,
 ) {
   return computed(() => {
-    const byDay = () => groupEntriesByDay(entries.value, Number(props.fxPerUsd ?? 1), rootOf)
+    const byDay = () =>
+      groupEntriesByDay(entries.value, Number(props.fxPerUsd ?? 1), rootOf, null, props.baseCurrency ?? null)
     const groups = props.months
       ? groupByMonth(byDay())
       : props.flat
-        ? [{ date: '', entries: entries.value, totalBase: 0, partial: false }]
+        ? [{ date: '', entries: entries.value, totalBase: 0, partial: false, currencies: [] }]
         : byDay()
     return groups
       .map((day) => ({
         ...day,
+        sums: props.baseCurrency ? totalSums(day.currencies, props.baseCurrency) : null,
         rows: day.entries.flatMap((entry): ListRow[] => {
           if (entry.kind === 'purchase') return [{ kind: 'purchase', purchase: entry.purchase, id: entry.id }]
           const id = entry.id

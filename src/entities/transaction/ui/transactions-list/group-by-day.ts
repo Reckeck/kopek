@@ -1,5 +1,6 @@
 import { txIsInternal, txMeta, txPrincipalLegs } from '@/shared/lib/transactions'
 
+import { type CurrencySum, addSums, nativeLegs, nativePurchase } from '../../lib/currency-sums'
 import { type ListEntry, purchaseNetBase, txEntry } from '../../lib/list-entry'
 
 export interface TxDay {
@@ -13,6 +14,8 @@ export interface TxDay {
   totalBase: number
   /** Some leg had no price: the total leaves it out. */
   partial: boolean
+  /** The same net per currency in its own units (needs no price), in the order the money came; see `totalSums`. */
+  currencies: CurrencySum[]
 }
 
 /** Local calendar day of an RFC3339 moment. */
@@ -45,13 +48,14 @@ export function groupEntriesByDay(
   fxPerUsd: number,
   rootOf: (storeId: string) => string,
   storeId: string | null = null,
+  baseCurrency: string | null = null,
 ): TxDay[] {
   const days: TxDay[] = []
   for (const entry of entries) {
     const date = localDay(entry.kind === 'tx' ? txMeta(entry.tx).timestamp : entry.purchase.time)
     let day = days.at(-1)
     if (!day || day.date !== date) {
-      day = { date, txs: [], entries: [], totalBase: 0, partial: false }
+      day = { date, txs: [], entries: [], totalBase: 0, partial: false, currencies: [] }
       days.push(day)
     }
     day.entries.push(entry)
@@ -59,6 +63,10 @@ export function groupEntriesByDay(
     const net = entry.kind === 'tx' ? txNetBase(entry.tx, fxPerUsd, rootOf, storeId) : purchaseNetBase(entry.purchase)
     if (net === null) day.partial = true
     else day.totalBase += net
+    day.currencies = addSums(
+      day.currencies,
+      entry.kind === 'tx' ? nativeLegs(entry.tx, rootOf, storeId) : nativePurchase(entry.purchase, baseCurrency),
+    )
   }
   return days
 }
@@ -91,7 +99,9 @@ export function groupByMonth(days: TxDay[]): TxDay[] {
       month.entries.push(...day.entries)
       month.totalBase += day.totalBase
       month.partial ||= day.partial
-    } else months.push({ ...day, date: key, txs: [...day.txs], entries: [...day.entries] })
+      month.currencies = addSums(month.currencies, day.currencies)
+    } else
+      months.push({ ...day, date: key, txs: [...day.txs], entries: [...day.entries], currencies: [...day.currencies] })
   }
   return months
 }

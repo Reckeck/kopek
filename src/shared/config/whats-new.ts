@@ -4,6 +4,7 @@
  * `onboarding` skill. Texts: `whatsNew.<id>.title` and `whatsNew.<id>.<point>` in both locales.
  */
 import type { WhatsNewEntry } from './whats-new.types'
+import { WHATS_NEW_BUDGET_REVIEW_WAVE } from './whats-new.budget-review-wave.ts'
 import { WHATS_NEW_AGENTS, WHATS_NEW_AGENTS_MCP } from './whats-new.agents.ts'
 // The extension lets tests/checks/onboarding.check.ts load this file.
 import { WHATS_NEW_DELETE_LINKS } from './whats-new.delete-links.ts'
@@ -131,6 +132,7 @@ import { WHATS_NEW_TOAST_PILL } from './whats-new.toast-pill.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_BUDGET_REVIEW_WAVE,
   ...WHATS_NEW_SOON_NOTICES,
   ...WHATS_NEW_TOAST_PILL,
   ...WHATS_NEW_MONEY_BY_CURRENCY,

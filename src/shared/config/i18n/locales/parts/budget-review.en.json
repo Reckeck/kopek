@@ -21,6 +21,9 @@
   "budgetReview.todo.title": "To do",
   "budgetReview.figures.title": "Period summary",
   "budgetReview.months.title": "Income and spending by month",
+  "budgetReview.filter.label": "Categories",
+  "budgetReview.filter.all": "All",
+  "budgetReview.where.none": "No spending",
   "budgetReview.where.title": "Where it goes",
   "budgetReview.changes.title": "What changed {to}",
   "budgetReview.compare.title": "Compare months",
@@ -29,5 +32,9 @@
   "budgetReview.inflation.title": "Your inflation",
   "tourName.money-review": "Review",
   "tour.budgetReview.period.title": "Period",
-  "tour.budgetReview.period.body": "The month, quarter or year that holds the chosen month. The arrows and the month name choose it."
+  "tour.budgetReview.period.body": "The month, quarter or year that holds the chosen month. The arrows and the month name choose it.",
+  "whatsNew.budgetReviewWave.title": "«Review» and totals per currency",
+  "whatsNew.budgetReviewWave.subcategories": "«Review» shows a category's subcategories: tap the arrow on its left to see them with their own sums.",
+  "whatsNew.budgetReviewWave.filter": "«Where it goes» and «What changed» can be narrowed to mandatory or optional spending.",
+  "whatsNew.budgetReviewWave.currencies": "A day's total in «Operations» and on «Home» is now per currency: «−4,500 USDT · −4,480 ₽», with no rate conversion."
 }

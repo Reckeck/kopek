@@ -28,3 +28,4 @@ export {
   purchaseNetBase,
   txEntry,
 } from './lib/list-entry'
+export { type CurrencySum, addSums, nativeLegs, nativePurchase, totalSums } from './lib/currency-sums'

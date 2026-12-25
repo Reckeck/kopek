@@ -6,6 +6,7 @@ import { RouterLink } from 'vue-router'
 import { OperationsFeed } from '@/widgets/operations-feed'
 import { useCategories } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
+import { useReportBasisStore } from '@/shared/store/report-basis'
 import { Button } from '@/shared/ui/button'
 
 import { monthTitle } from '../../lib/month-title'
@@ -19,13 +20,18 @@ import { type ReportPick, type ReportPickHost, pickScope } from '../../lib/repor
 const props = defineProps<{ screen: ReportPickHost; pick: ReportPick }>()
 const { t } = useI18n()
 const categories = useCategories()
-const scope = computed(() => pickScope(props.pick, props.screen.first.value, props.screen.month.value))
+const reportBasis = useReportBasisStore()
+const scope = computed(() =>
+  pickScope(props.pick, props.screen.first.value, props.screen.month.value, reportBasis.basis),
+)
 const title = computed(() =>
   props.pick.kind === 'month' ? monthTitle(props.pick.month) : categoryKeyLabel(props.pick.key, categories.data.value, t),
 )
-const range = computed(() =>
-  t('budgetReports.period', { from: monthTitle(props.screen.first.value), to: monthTitle(props.screen.month.value) }),
-)
+const range = computed(() => {
+  const from = monthTitle(props.screen.first.value)
+  const to = monthTitle(props.screen.month.value)
+  return from === to ? from : t('budgetReports.period', { from, to })
+})
 const own = computed(() =>
   props.pick.kind === 'month'
     ? { name: 'money', query: { month: props.pick.month } }

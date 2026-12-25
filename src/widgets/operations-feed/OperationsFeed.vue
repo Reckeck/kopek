@@ -91,8 +91,9 @@ const groups = computed(() =>
     rows: day.rows.map((entry) => ({ entry, id: entry.id, mark: props.marks?.[entry.id] })),
   })),
 )
-/** ‹ › of a journal operation's card step through the journal's rows. */
+/** ‹ › of a journal operation's card step through the journal's rows, the ones loaded after it opened too. */
 const journalRows = computed(() => rows.value.flatMap((entry) => (entry.kind === 'tx' ? [entry.tx] : [])))
+const readJournalRows = () => journalRows.value
 
 function toJournal() {
   void router.push({ name: 'money-operations', query: txFilterToQuery(feed.filter.value) })
@@ -156,7 +157,7 @@ function toJournal() {
               :mark="row.mark"
               openable
               data-feed-row
-              @open="openFeedCard(router, $event, journalRows)"
+              @open="openFeedCard(router, $event, readJournalRows)"
             />
             <PurchaseRow
               v-else

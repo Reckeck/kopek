@@ -70,6 +70,27 @@ test('the feed puts its rows under day headers with the day’s total', async ({
   expect(await app.text(`${FEED} [data-feed-total]`)).toMatch(/[+−-]?\d/)
 })
 
+// Per-currency day totals stay on one line: the header keeps its height and the page never scrolls sideways.
+for (const width of [360, 390, 1280] as const) {
+  test(`day totals keep one line and no sideways scroll at ${width}px`, async ({ app }) => {
+    await app.unlock({ locale: 'ru' })
+    await app.at('/', { width })
+    await app.waitFor(
+      `return document.querySelector('${FEED} [data-feed-day] [data-feed-total]') !== null`,
+      'a day total',
+    )
+    const fit = await app.page.eval<{ heights: number[]; wide: boolean; overflowing: number }>(`
+      const heads = [...document.querySelectorAll('${FEED} [data-feed-day], ${FEED} [data-feed-month]')]
+      return {
+        heights: heads.map((head) => head.getBoundingClientRect().height),
+        wide: document.documentElement.scrollWidth > window.innerWidth,
+        overflowing: heads.filter((head) => head.scrollWidth > head.clientWidth).length }`)
+    expect(fit.heights.every((height) => height === 32)).toBe(true)
+    expect(fit.overflowing).toBe(0)
+    expect(fit.wide).toBe(false)
+  })
+}
+
 const CARD_ID = `document.querySelector('[data-entity-card^="tx:"]')?.dataset.entityCard`
 
 // W1b: ‹ › in the card step through the rows of the list it was opened from.
@@ -127,3 +148,26 @@ test('on a phone the sheet steps with buttons a finger can hit', async ({ app })
   await app.waitFor(`return ${CARD_ID} !== ${JSON.stringify(first)}`, 'the next operation in the sheet')
   expect(await app.text('[data-tx-card-place]')).toMatch(/^2 из /)
 })
+
+// Day headers of the operations list name each currency of a day in its own units, on one line, without a sideways scroll.
+for (const width of [360, 390, 1280] as const) {
+  test(`operations list day headers keep one line with per-currency totals at ${width}px`, async ({ app }) => {
+    await app.unlock({ locale: 'ru' })
+    await app.at('/money/operations', { width })
+    await app.waitFor(
+      `return document.querySelector('[data-tx-day-header] [data-money-sums]') !== null`,
+      'a multi-currency day',
+    )
+    const fit = await app.page.eval<{ heights: number[]; wide: boolean; overflowing: number; multi: string[] }>(`
+      const heads = [...document.querySelectorAll('[data-tx-day-header]')]
+      return {
+        heights: heads.map((head) => head.getBoundingClientRect().height),
+        wide: document.documentElement.scrollWidth > window.innerWidth,
+        overflowing: heads.filter((head) => head.scrollWidth > head.clientWidth).length,
+        multi: heads.map((head) => head.textContent ?? '').filter((text) => text.includes('·')) }`)
+    expect(new Set(fit.heights).size).toBe(1)
+    expect(fit.overflowing).toBe(0)
+    expect(fit.wide).toBe(false)
+    expect(fit.multi.length).toBeGreaterThan(0)
+  })
+}

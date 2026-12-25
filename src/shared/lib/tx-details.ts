@@ -1,4 +1,4 @@
-import { type MaybeRefOrGetter, computed, onScopeDispose, ref, toValue, watch } from 'vue'
+import { type MaybeRefOrGetter, computed, onScopeDispose, ref, shallowRef, toValue, watch } from 'vue'
 
 import { type OpenMode, openEntity } from './entity-link'
 import { txId } from './transactions'
@@ -48,8 +48,23 @@ export function useTxCardHost(active: MaybeRefOrGetter<boolean> = true) {
   onScopeDispose(drop)
 }
 
-/** The rows the card was opened from: its ‹ › step through them. */
-export const txDetailsList = ref<Transaction[]>([])
+/** A list that is read afresh each time: a feed that keeps loading rows while its card is open. */
+export type TxListSource = () => Transaction[]
+
+const ownList = ref<Transaction[]>([])
+const listSource = shallowRef<TxListSource | null>(null)
+
+/** The rows the card was opened from: its ‹ › step through them (and through the rows a live list gains later). */
+export const txDetailsList = computed((): Transaction[] => (listSource.value ? listSource.value() : ownList.value))
+
+function keepList(list: Transaction[] | TxListSource) {
+  if (typeof list === 'function') {
+    listSource.value = list
+    return
+  }
+  listSource.value = null
+  ownList.value = list
+}
 
 export interface TxNeighbours {
   /** 1-based place of the operation in its list. */
@@ -85,12 +100,13 @@ export const txDetailsChain = ref<{ flowId: string; txId: string } | null>(null)
 /**
  * `replace`: ‹ › step to a neighbour in the same place of the card stack, no `Back` appears. Opened from a list
  * (`list` given), the card takes the place of an open operation card instead of piling on top of it (owner, 27.11).
+ * `list` may be a getter: ‹ › then follow the list as it grows.
  */
-export function openTxDetails(tx: Transaction, list?: Transaction[], mode?: OpenMode) {
+export function openTxDetails(tx: Transaction, list?: Transaction[] | TxListSource, mode?: OpenMode) {
   txDetailsTx.value = tx
   txDetailsChain.value = null
-  if (list) txDetailsList.value = list
-  else if (!txDetailsList.value.some((row) => txId(row) === txId(tx))) txDetailsList.value = []
+  if (list) keepList(list)
+  else if (!txDetailsList.value.some((row) => txId(row) === txId(tx))) keepList([])
   openEntity({ kind: 'tx', id: txId(tx) }, mode ?? (list ? 'swap' : undefined))
 }
 

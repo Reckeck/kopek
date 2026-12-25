@@ -10,7 +10,7 @@ import { TxBulkBar } from '@/features/transaction-bulk'
 import { useTxRowMenu } from '@/widgets/tx-row-menu'
 import { TxResultChart, TxResultStats } from '@/widgets/tx-result'
 import { TransactionFilter, useFilterChips } from '@/features/transaction-filter'
-import { Money } from '@/entities/currency'
+import { Money, MoneySums } from '@/entities/currency'
 import { PurchaseRow, usePurchaseActions } from '@/entities/crypto-tx'
 import { TransactionsList, useTxPages } from '@/entities/transaction'
 import { call } from '@/shared/api/ipc'
@@ -219,15 +219,19 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
           />
         </template>
         <template #money="{ amount, currency, decimals }"><Money :amount="amount" :currency="currency" :decimals="decimals" /></template>
-        <template #month-total="{ amount }"><Money :amount="Math.abs(amount)" :currency="summary.data.value?.base_currency" :decimals="0" /></template>
+        <template #month-total="{ amount, sums }">
+          <MoneySums v-if="sums" :sums="sums" />
+          <Money v-else :amount="Math.abs(amount)" :currency="summary.data.value?.base_currency" :decimals="0" />
+        </template>
         <!-- A day's total opens that day in the calendar's panel (LINKS-AUDIT, Operations). -->
-        <template #day-total="{ amount, date }">
+        <template #day-total="{ amount, date, sums }">
           <RouterLink
             :to="{ name: 'money-operations', query: { view: 'calendar', day: date, month: date.slice(0, 7) } }"
             :class="TEXT_LINK_UNDERLINE"
             data-tx-day-total
           >
-            <i18n-t :keypath="amount < 0 ? 'tx.daySpent' : 'tx.dayCame'" tag="span">
+            <MoneySums v-if="sums" :sums="sums" />
+            <i18n-t v-else :keypath="amount < 0 ? 'tx.daySpent' : 'tx.dayCame'" tag="span">
               <template #amount><Money :amount="Math.abs(amount)" :currency="summary.data.value?.base_currency" :decimals="0" /></template>
             </i18n-t>
           </RouterLink>

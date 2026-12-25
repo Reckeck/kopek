@@ -39,9 +39,9 @@ describe('reviewChanges', () => {
   it('joins the categories of either period with was, now, delta and percent', () => {
     const changes = reviewChanges(daily(row('food', 150), row('taxi', 40)), daily(row('food', 100), row('gym', 30)))
     expect(changes).toEqual([
-      { key: 'food', was: 100, now: 150, delta: 50, deltaPct: 50 },
-      { key: 'taxi', was: 0, now: 40, delta: 40, deltaPct: null },
-      { key: 'gym', was: 30, now: 0, delta: -30, deltaPct: -100 },
+      { key: 'food', was: 100, now: 150, delta: 50, deltaPct: 50, children: [] },
+      { key: 'taxi', was: 0, now: 40, delta: 40, deltaPct: null, children: [] },
+      { key: 'gym', was: 30, now: 0, delta: -30, deltaPct: -100, children: [] },
     ])
   })
 
@@ -60,5 +60,37 @@ describe('reviewChanges', () => {
     expect(reviewChanges(daily(row('food', 100)), null)).toBeNull()
     expect(reviewChanges(daily(row('food', 100)), daily())).toBeNull()
     expect(reviewChanges(daily(row('food', 100)), daily(row('food', 0)))).toBeNull()
+  })
+})
+
+describe('the filter and the subcategories', () => {
+  const split = (food: number, water: number, bread: number, rent: number) =>
+    report([
+      { group: 'fixed', rows: [row('rent', rent, { group: 'fixed' })] },
+      {
+        group: 'daily',
+        rows: [row('food', food), row('water', water, { parent: 'food' }), row('bread', bread, { parent: 'food' })],
+      },
+    ])
+
+  it('keeps only the chosen group in the totals', () => {
+    expect([...categoryTotals(split(100, 30, 20, 500), 'fixed')]).toEqual([['rent', 500]])
+    expect([...categoryTotals(split(100, 30, 20, 500), 'daily')]).toEqual([['food', 100]])
+  })
+
+  it("lists a parent's subcategories with their own change, the parent keeping the whole", () => {
+    const changes = reviewChanges(split(150, 70, 20, 500), split(100, 30, 20, 500), 'daily') ?? []
+    expect(changes).toHaveLength(1)
+    expect(changes[0]).toMatchObject({ key: 'food', was: 100, now: 150, delta: 50 })
+    expect(changes[0].children.map(({ key, was, now }) => ({ key, was, now }))).toEqual([
+      { key: 'water', was: 30, now: 70 },
+      { key: 'bread', was: 20, now: 20 },
+    ])
+  })
+
+  it("hides the other group's changes under a filter", () => {
+    expect(reviewChanges(split(150, 0, 0, 900), split(100, 0, 0, 500), 'daily')?.map((change) => change.key)).toEqual([
+      'food',
+    ])
   })
 })

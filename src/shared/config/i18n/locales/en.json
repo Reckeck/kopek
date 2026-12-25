@@ -114,6 +114,8 @@
   "tx.availableNone": "No {symbol} on the account",
   "tx.dayTotal": "Day total in the base currency",
   "tx.dayTotalPartial": "Day total without the transactions that have no price",
+  "tx.dayTotalCurrencies": "The day's total per currency, each in its own units: in minus out, without moves between your own accounts",
+  "tx.monthTotalCurrencies": "The month's total per currency, each in its own units: in minus out, without moves between your own accounts",
   "tx.fee": "Fee",
   "tx.delete": "Delete",
   "tx.empty": "No transactions yet",

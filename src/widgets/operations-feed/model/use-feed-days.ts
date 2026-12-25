@@ -38,6 +38,7 @@ export function useFeedDays(options: {
             fxPerUsd: rate.value,
             rootOf: options.rootOf,
             storeId: toValue(options.storeId),
+            baseCurrency: summary.data.value?.base_currency ?? null,
           }),
         )
       : null,

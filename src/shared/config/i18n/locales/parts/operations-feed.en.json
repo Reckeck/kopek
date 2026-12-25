@@ -7,6 +7,8 @@
   "whatsNew.operationsFeed.chip": "The lists of operations on an account, a category, a person, a goal, Home and the calendar are now one block: “Show more” grows the list in place, the filter icon narrows it by period, category or search, and an operation opens on the right of the same page (as a sheet on a phone). “Open in the journal” under “⋯” leads to the journal.",
   "operationsFeed.dayTotal": "The day's total in the base currency: in minus out, without moves between your own accounts",
   "operationsFeed.monthTotal": "The month's total in the base currency: in minus out, without moves between your own accounts",
+  "operationsFeed.dayTotalCurrencies": "The day's total per currency, each in its own units: in minus out, without moves between your own accounts",
+  "operationsFeed.monthTotalCurrencies": "The month's total per currency, each in its own units: in minus out, without moves between your own accounts",
   "operationsFeed.totalPartial": "The total leaves out operations that have no rate",
   "opCard.step.previous": "Previous operation (←)",
   "opCard.step.next": "Next operation (→)",
