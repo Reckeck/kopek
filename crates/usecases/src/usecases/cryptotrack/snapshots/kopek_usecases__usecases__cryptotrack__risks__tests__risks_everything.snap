@@ -92,7 +92,7 @@ expression: view
       "dismissal_key": "concentration|b9d417713a017aa9|warning"
     },
     {
-      "id": "spam_tokens|tokens",
+      "id": "spam_tokens|94770fbfc417936f",
       "code": "spam_tokens",
       "severity": "info",
       "params": {
@@ -102,7 +102,7 @@ expression: view
       "action": {
         "kind": "review_tokens"
       },
-      "dismissal_key": "spam_tokens|c51e455b41df6c01|info"
+      "dismissal_key": "spam_tokens|108ad1d7a526597c|info"
     },
     {
       "id": "concentration|protocol:uniswap-v4",

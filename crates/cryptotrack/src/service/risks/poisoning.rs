@@ -15,6 +15,7 @@ use kopek_model::{CryptoAsset, CryptoDirection, CryptoTx, VaultDoc, is_evm};
 
 use super::limits;
 use super::{RiskAction, RiskCode, RiskFinding, Severity};
+use crate::service::positions::crypto_account_counts;
 
 /// The 40 hex characters of an EVM address, lowercase; `None` for anything
 /// else.
@@ -88,7 +89,9 @@ pub(super) fn findings(
     // Every address the user sent to, with the moments of the sends.
     let mut sent: BTreeMap<String, Vec<DateTime<Utc>>> = BTreeMap::new();
     let recent = |event: &&CryptoTx| {
-        is_evm(event.chain) && moment(&event.time).is_some_and(|at| at >= since && at <= now)
+        is_evm(event.chain)
+            && crypto_account_counts(doc, &event.account_id)
+            && moment(&event.time).is_some_and(|at| at >= since && at <= now)
     };
     for event in doc.crypto_events.iter().filter(recent) {
         let Some(at) = moment(&event.time) else {
@@ -393,5 +396,13 @@ mod tests {
             findings(&doc, NOW, &one_dollar)[0].severity,
             Severity::Danger
         );
+    }
+
+    #[test]
+    fn nothing_of_an_archived_account_is_looked_at() {
+        let mut doc = poisoned();
+        assert_eq!(findings(&doc, NOW, &one_dollar).len(), 1);
+        doc.crypto_accounts[0].archived = true;
+        assert!(findings(&doc, NOW, &one_dollar).is_empty());
     }
 }

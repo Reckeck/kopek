@@ -35,6 +35,8 @@ pub(crate) fn poisoning_findings(
 
 use std::collections::BTreeMap;
 
+use sha2::{Digest, Sha256};
+
 use kopek_model::{CryptoAsset, CryptoPosition, TokenId, VaultDoc, is_usd_stablecoin};
 use kopek_money::books::Books;
 use kopek_money::price_info::price_quote_for;
@@ -49,6 +51,16 @@ use crate::tokens;
 /// A number of a finding as a plain decimal without trailing zeros.
 fn plain(value: kopek_base::Amount, places: u32) -> String {
     value.round(places).into_inner().normalize().to_string()
+}
+
+/// The first eight bytes of the SHA-256 of `text`, as 16 hex characters: how
+/// a finding's subject is named where the subject itself must not be written.
+pub(crate) fn digest16(text: &str) -> String {
+    Sha256::digest(text.as_bytes())
+        .iter()
+        .take(8)
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 /// Which rule fired. The name is the wire name and part of a finding's id.
@@ -72,6 +84,16 @@ impl RiskCode {
         RiskCode::Concentration,
     ];
 
+    /// Whether the user may say "understood" to a finding of this rule (spec
+    /// D8): only what one can knowingly live with, never a liquidation, a
+    /// depeg or a poisoning while it holds.
+    pub fn is_dismissible(self) -> bool {
+        matches!(
+            self,
+            RiskCode::Concentration | RiskCode::SpamTokens | RiskCode::LpOutOfRange
+        )
+    }
+
     pub fn as_str(self) -> &'static str {
         match self {
             RiskCode::AaveHealth => "aave_health",
@@ -93,6 +115,11 @@ pub enum Severity {
 }
 
 impl Severity {
+    /// A `danger` is never dismissed.
+    pub fn is_dismissible(self) -> bool {
+        self != Severity::Danger
+    }
+
     pub fn as_str(self) -> &'static str {
         match self {
             Severity::Info => "info",
@@ -139,22 +166,44 @@ impl RiskFinding {
         format!("{}|{}", self.code.as_str(), self.subject)
     }
 
-    /// What a dismissal remembers: the finding **at this severity**, so a
-    /// dismissed finding comes back when it gets worse.
-    pub fn dismissal_key(&self) -> String {
-        format!("{}|{}", self.id(), self.severity.as_str())
+    /// Whether the user may say "understood" (spec D8).
+    pub fn dismissible(&self) -> bool {
+        self.code.is_dismissible() && self.severity.is_dismissible()
     }
 
-    /// Whether the user may say "understood" (spec D8): only for what one
-    /// can knowingly live with, never for a `danger` and never for a
-    /// liquidation, a depeg or a poisoning while it holds.
-    pub fn dismissible(&self) -> bool {
-        self.severity != Severity::Danger
-            && matches!(
-                self.code,
-                RiskCode::Concentration | RiskCode::SpamTokens | RiskCode::LpOutOfRange
+    /// What a dismissal remembers: the code, a digest of the subject and the
+    /// severity the finding has now, so a dismissed finding comes back when
+    /// it gets worse. The subject of a position names an account and the
+    /// position's id on the chain; settings sync to every device of the
+    /// household, also to one below level 3, so the subject itself is never
+    /// written. `None` for a finding that cannot be dismissed.
+    pub fn dismissal_key(&self) -> Option<String> {
+        self.dismissible().then(|| {
+            format!(
+                "{}|{}|{}",
+                self.code.as_str(),
+                digest16(&self.subject),
+                self.severity.as_str()
             )
+        })
     }
+}
+
+/// Whether `key` has the shape of one [`RiskFinding::dismissal_key`] gives:
+/// a dismissible code, a digest, and a dismissible severity.
+pub fn is_dismissal_key(key: &str) -> bool {
+    let parts: Vec<&str> = key.split('|').collect();
+    let [code, digest, severity] = parts.as_slice() else {
+        return false;
+    };
+    RiskCode::ALL
+        .iter()
+        .any(|known| known.is_dismissible() && known.as_str() == *code)
+        && digest.len() == 16
+        && digest.chars().all(|letter| letter.is_ascii_hexdigit())
+        && [Severity::Info, Severity::Warning, Severity::Danger]
+            .iter()
+            .any(|known| known.is_dismissible() && known.as_str() == *severity)
 }
 
 /// Whether a check could look at all.

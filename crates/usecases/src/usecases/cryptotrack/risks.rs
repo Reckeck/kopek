@@ -6,11 +6,9 @@
 //! out and the report becomes the IPC view. Nothing derived is stored: the
 //! only thing written is `Settings::dismissed_crypto_risks`.
 
-use sha2::{Digest, Sha256};
-
 use crate::cryptotrack::protocols::PositionReading;
 use crate::cryptotrack::service::risks::{
-    CheckStatus, RiskAction, RiskCode, RiskFinding, RiskInput, Severity, assess,
+    CheckStatus, RiskAction, RiskCode, RiskInput, Severity, assess, is_dismissal_key,
 };
 use crate::error::{Error, Result};
 use crate::ipc_contract::cryptotrack::risks::{
@@ -49,45 +47,6 @@ fn action_view(action: RiskAction) -> CryptoRiskAction {
     }
 }
 
-/// What the vault remembers of a dismissed finding: its code, a digest of its
-/// subject and the severity it was dismissed at. The subject of a position
-/// names an account and the position's id on the chain; settings sync to
-/// every device of the household, also to one below level 3, so the subject
-/// itself is never written.
-fn dismissal_key(finding: &RiskFinding) -> String {
-    let digest = Sha256::digest(finding.subject.as_bytes());
-    let short: String = digest
-        .iter()
-        .take(8)
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
-    format!(
-        "{}|{short}|{}",
-        finding.code.as_str(),
-        finding.severity.as_str()
-    )
-}
-
-/// Whether `key` has the shape of something a finding can offer: a
-/// dismissible code, a digest, and a severity below `danger`.
-fn is_dismissal_key(key: &str) -> bool {
-    let parts: Vec<&str> = key.split('|').collect();
-    let [code, digest, severity] = parts.as_slice() else {
-        return false;
-    };
-    let dismissible = [
-        RiskCode::Concentration,
-        RiskCode::SpamTokens,
-        RiskCode::LpOutOfRange,
-    ];
-    dismissible.iter().any(|known| known.as_str() == *code)
-        && digest.len() == 16
-        && digest.chars().all(|letter| letter.is_ascii_hexdigit())
-        && [Severity::Info, Severity::Warning]
-            .iter()
-            .any(|known| known.as_str() == *severity)
-}
-
 /// The findings of the followed accounts, worst first, without the ones the
 /// user dismissed, and the state of every check. Read only.
 ///
@@ -105,7 +64,7 @@ pub fn crypto_list_risks(books: &Books<'_>, live: &[PositionReading], at: &str) 
     let mut dismissed = 0u32;
     let mut findings = Vec::with_capacity(report.findings.len());
     for finding in report.findings {
-        let key = finding.dismissible().then(|| dismissal_key(&finding));
+        let key = finding.dismissal_key();
         if key.as_ref().is_some_and(|key| dismissed_keys.contains(key)) {
             dismissed += 1;
             continue;

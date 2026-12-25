@@ -12,7 +12,7 @@ const NOW = '2026-12-01T09:00:00Z'
 
 const findings: CryptoRiskFindingView[] = [
   {
-    id: 'aave_health|aave-v3|ethereum|0xa0b8',
+    id: 'aave_health|aave-v3|ethereum|0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
     code: 'aave_health',
     severity: 'danger',
     params: { health_factor: '1.04', liquidatable: 'false', chain: 'Ethereum' },
@@ -32,7 +32,7 @@ const findings: CryptoRiskFindingView[] = [
     action: { kind: 'open_operation', event_id: 'cev-poison-1' },
   },
   {
-    id: 'stable_depeg|ethereum|0xa0b8',
+    id: 'stable_depeg|token:ethereum:USDC:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
     code: 'stable_depeg',
     severity: 'warning',
     params: {
@@ -44,19 +44,19 @@ const findings: CryptoRiskFindingView[] = [
       quote_at: NOW,
     },
     at: NOW,
-    action: { kind: 'open_asset', asset_key: 'ethereum|0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' },
+    action: { kind: 'open_asset', asset_key: 'token:ethereum:USDC:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' },
   },
   {
-    id: 'concentration|ethereum|native',
+    id: 'concentration|token:ETH',
     code: 'concentration',
     severity: 'warning',
     params: { symbol: 'ETH', share_pct: '72', usd: '5656' },
     at: NOW,
-    action: { kind: 'open_asset', asset_key: 'ethereum|native' },
+    action: { kind: 'open_asset', asset_key: 'coin:ethereum' },
     dismissal_key: 'concentration|mock-eth|warning',
   },
   {
-    id: 'spam_tokens',
+    id: 'spam_tokens|tokens',
     code: 'spam_tokens',
     severity: 'info',
     params: { count: '3' },

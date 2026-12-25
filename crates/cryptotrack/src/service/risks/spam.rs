@@ -10,16 +10,22 @@ use std::collections::{BTreeMap, BTreeSet};
 use kopek_model::{CryptoDirection, VaultDoc};
 
 use super::limits;
-use super::{RiskAction, RiskCode, RiskFinding, Severity};
+use super::{RiskAction, RiskCode, RiskFinding, Severity, digest16};
+use crate::service::positions::crypto_account_counts;
 use crate::tokens::{self, TokenStatus};
 
 /// The asset keys of the tokens the summary counts: quarantined with no
 /// verdict, not hidden, met in the events, and never sent, swapped away or
-/// spent on gas by the user.
+/// spent on gas by the user. Events of an account that does not count
+/// (archived) are not looked at.
 pub(super) fn inbound_only_strangers(doc: &VaultDoc) -> BTreeSet<String> {
     let mut arrived = BTreeSet::new();
     let mut left = BTreeSet::new();
-    for event in &doc.crypto_events {
+    for event in doc
+        .crypto_events
+        .iter()
+        .filter(|event| crypto_account_counts(doc, &event.account_id))
+    {
         for leg in &event.legs {
             match leg.direction {
                 CryptoDirection::In => arrived.insert(leg.asset.key()),
@@ -41,7 +47,8 @@ pub(super) fn inbound_only_strangers(doc: &VaultDoc) -> BTreeSet<String> {
 }
 
 pub(super) fn findings(doc: &VaultDoc, now: &str) -> Vec<RiskFinding> {
-    let count = inbound_only_strangers(doc).len();
+    let strangers = inbound_only_strangers(doc);
+    let count = strangers.len();
     if count == 0 {
         return Vec::new();
     }
@@ -53,7 +60,8 @@ pub(super) fn findings(doc: &VaultDoc, now: &str) -> Vec<RiskFinding> {
     vec![RiskFinding {
         code: RiskCode::SpamTokens,
         severity,
-        subject: "tokens".to_string(),
+        // A newly arrived token is a new subject: an old «understood» does not hide it.
+        subject: digest16(&strangers.into_iter().collect::<Vec<_>>().join(",")),
         params: BTreeMap::from([("count".to_string(), count.to_string())]),
         at: now.to_string(),
         action: RiskAction::ReviewTokens,
@@ -62,7 +70,7 @@ pub(super) fn findings(doc: &VaultDoc, now: &str) -> Vec<RiskFinding> {
 
 #[cfg(test)]
 mod tests {
-    use kopek_model::{Chain, CryptoAsset, CryptoToken, TokenId, TokenVerdict};
+    use kopek_model::{Chain, CryptoAccount, CryptoAsset, CryptoToken, TokenId, TokenVerdict};
 
     use super::super::test_support::{NOW, USDC, transfer};
     use super::*;
@@ -74,6 +82,15 @@ mod tests {
     }
 
     fn met(doc: &mut VaultDoc, contract: &str) {
+        if doc.crypto_accounts.is_empty() {
+            doc.crypto_accounts.push(CryptoAccount::new(
+                "cacc-1",
+                "Cold",
+                Chain::Ethereum,
+                "0xabcd00000000000000000000000000000000ef01",
+                "2026-01-01T00:00:00Z",
+            ));
+        }
         doc.crypto_tokens.push(CryptoToken::new(
             TokenId::new(Chain::Ethereum, contract),
             "CLAIM",
@@ -98,7 +115,8 @@ mod tests {
         assert_eq!(found[0].severity, Severity::Info);
         assert_eq!(found[0].params["count"], "1");
         assert_eq!(found[0].action, RiskAction::ReviewTokens);
-        assert_eq!(found[0].id(), "spam_tokens|tokens");
+        assert!(found[0].id().starts_with("spam_tokens|"));
+        assert!(!found[0].id().contains(STRANGER));
     }
 
     #[test]
@@ -155,6 +173,29 @@ mod tests {
             "CLAIM",
             18,
         ));
+        assert!(findings(&doc, NOW).is_empty());
+    }
+
+    #[test]
+    fn a_new_token_is_a_new_subject_and_the_order_of_arrival_is_not() {
+        let mut doc = VaultDoc::default();
+        met(&mut doc, STRANGER);
+        let one = findings(&doc, NOW)[0].subject.clone();
+        met(&mut doc, "0x6666666666666666666666666666666666666666");
+        let two = findings(&doc, NOW)[0].subject.clone();
+        assert_ne!(one, two);
+        let mut reversed = VaultDoc::default();
+        met(&mut reversed, "0x6666666666666666666666666666666666666666");
+        met(&mut reversed, STRANGER);
+        assert_eq!(findings(&reversed, NOW)[0].subject, two);
+    }
+
+    #[test]
+    fn tokens_met_only_by_an_archived_account_are_not_counted() {
+        let mut doc = VaultDoc::default();
+        met(&mut doc, STRANGER);
+        assert_eq!(findings(&doc, NOW).len(), 1);
+        doc.crypto_accounts[0].archived = true;
         assert!(findings(&doc, NOW).is_empty());
     }
 }

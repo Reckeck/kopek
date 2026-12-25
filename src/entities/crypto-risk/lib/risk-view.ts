@@ -1,5 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router'
 
+import { OP_QUERY_KEY } from '@/shared/lib/entity-link'
 import { formatMoney, formatPct } from '@/shared/lib/format'
 import { shortHex } from '@/shared/lib/short-hex'
 
@@ -27,12 +28,13 @@ export function actionTarget(action: CryptoRiskAction): RiskTarget {
     case 'open_position':
       return { to: { name: 'capital-position', params: { id: action.position_id } } }
     case 'open_operation':
-      return { to: { name: 'money-operations', query: { view: 'crypto', op: action.event_id } } }
+      return { to: { name: 'money-operations', query: { view: 'crypto', [OP_QUERY_KEY]: action.event_id } } }
     case 'open_asset':
       return { to: { name: 'capital-asset', params: { id: action.asset_key } } }
     case 'review_tokens':
       return { scroll: '[data-positions-addresses]' }
     case 'filter_protocol':
+      // The list has no protocol filter (only kind, network, closed): this scrolls to it.
       return { scroll: '[data-tour="defi-list"]' }
   }
 }
