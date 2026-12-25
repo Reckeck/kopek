@@ -30,7 +30,9 @@ const changes = useCryptoChanges()
 const group = computed(() => groupAccounts(tree.data.value ?? []).find((entry) => entry.key === 'crypto') ?? null)
 const coins = computed(() => cryptoAssets(group.value?.nodes ?? []))
 const usd = computed(() => (group.value?.nodes ?? []).reduce((sum, node) => sum + Number(node.subtree_usd), 0))
-const exchanges = computed(() => (group.value?.nodes ?? []).filter((node) => node.store.kind === 'exchange').map((node) => node.store.name))
+const exchanges = computed(() =>
+  (group.value?.nodes ?? []).filter((node) => node.store.kind === 'exchange').map((node) => ({ id: node.store.id, name: node.store.name })),
+)
 const currency = computed(() => worth.currency.value || undefined)
 const showUsd = computed(() => !!currency.value && currency.value.toUpperCase() !== 'USD')
 /** The crypto part of the capital against the month before (the capital report). */

@@ -59,6 +59,20 @@ describe('txFacts', () => {
     expect(txFacts(tx, NAMES).map((fact) => fact.key)).toEqual(['account', 'payee'])
   })
 
+  it('a note that differs from the payee only by spacing, case or end punctuation is not shown twice', () => {
+    const tx = {
+      payment: {
+        meta: meta({ comment: '  яндекс   go. ' }),
+        store_id: 'card',
+        asset: RUB,
+        amount: '1',
+        fee: null,
+        to: { raw: 'Яндекс Go' },
+      },
+    } as unknown as Transaction
+    expect(txFacts(tx, NAMES).map((fact) => fact.key)).toEqual(['account', 'payee'])
+  })
+
   it('leaves out the rows without a value; a payee may be the contact', () => {
     const tx = {
       payment: { meta: meta({ contact_id: 'oleg' }), store_id: 'cash', asset: RUB, amount: '1', fee: null, to: null },

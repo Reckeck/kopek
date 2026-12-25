@@ -41,6 +41,8 @@ export interface ProfileEntry {
   badge?: number
   /** The row's action in place is running (a spinner at its end). */
   busy?: boolean
+  /** The row removes something: it reads in the destructive colour. */
+  destructive?: boolean
   run: () => void
 }
 
@@ -163,6 +165,7 @@ export function useProfileMenu() {
       id: 'forget',
       icon: LogOut,
       label: t('profile.forget'),
+      destructive: true,
       run: () => close(() => current.value && forget.mutate({ path: current.value.path, name: vaultName.value })),
     },
     lock: { id: 'lock', icon: Lock, label: t('auth.lock'), leads: true, run: () => close(() => void vault.lock()) },

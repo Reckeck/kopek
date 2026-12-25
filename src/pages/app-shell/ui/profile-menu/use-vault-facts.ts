@@ -56,7 +56,17 @@ export function useVaultFacts(open: Ref<boolean>) {
   const backupNow = useMutation({
     mutationFn: () => call<VaultBackup>('create_vault_backup'),
     onSettled: () => queryClient.invalidateQueries({ queryKey: BACKUPS_KEY }),
-    meta: { success: 'vaultBackups.created', error: 'vaultBackups.createFailed' },
+    meta: {
+      success: (data) => {
+        const copy = data as VaultBackup
+        const when = dayAndTime(new Date(copy.modified_at), locale.value, new Date())
+        return {
+          text: t('vaultBackups.created'),
+          description: t('vaultBackups.createdDetail', { when, name: copy.name }),
+        }
+      },
+      error: 'vaultBackups.createFailed',
+    },
   })
 
   return { level, canRaise: computed(() => raiseTo.value !== null), nextLevelLabel, sync, backup, backupNow }

@@ -2,7 +2,7 @@
 
 /** Reassigned by commands: a holder, since an imported binding cannot be assigned. */
 export const mockKeyStatus: { value: ExchangeKeyStatus } = {
-  value: { configured: false, hint: null, spot_store_id: null, futures_store_id: null },
+  value: { configured: true, hint: '…7Q2f', spot_store_id: null, futures_store_id: null },
 }
 
 /** Scratch-file contents for the "pull from editor" mock round-trip. */
