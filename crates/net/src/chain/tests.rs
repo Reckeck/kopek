@@ -82,6 +82,7 @@ async fn stub(handler: impl Fn(usize, &Value) -> Reply + Send + Sync + 'static) 
 fn fast() -> RpcConfig {
     RpcConfig {
         timeout: Duration::from_millis(400),
+        connect_timeout: Duration::from_millis(400),
         max_retries: 3,
         backoff_base: Duration::from_millis(10),
         backoff_max: Duration::from_millis(40),
@@ -234,7 +235,8 @@ async fn a_slow_server_times_out_and_is_retried() {
         ..fast()
     };
     let client = RpcClient::new(config).unwrap();
-    assert!(client.call(&url, "s", "m", json!([])).await.is_err());
+    let err = client.call(&url, "s", "m", json!([])).await.unwrap_err();
+    assert!(!err.is_unreachable(), "it connected: {err}");
     assert_eq!(*hits.lock().unwrap(), 2);
 }
 
