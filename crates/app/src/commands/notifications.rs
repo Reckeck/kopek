@@ -137,27 +137,20 @@ pub async fn notification_storage(state: State<'_, AppState>) -> Result<String, 
 #[tauri::command]
 pub async fn notify_background_status(
     app: AppHandle,
-    state: State<'_, AppState>,
 ) -> Result<Option<kopek_usecases::ipc_contract::BackgroundNotifyStatus>, IpcError> {
     #[cfg(target_os = "android")]
     {
-        let armed = state
-            .notify
-            .lock()
-            .map(|notify| notify.armed)
-            .unwrap_or(false);
         Ok(crate::platform_notify::status(&app).map(|status| {
             kopek_usecases::ipc_contract::BackgroundNotifyStatus {
                 notifications_allowed: status.notifications_allowed,
                 exact_alarms_allowed: status.exact_alarms_allowed,
                 keystore_ok: status.keystore_ok,
-                armed,
             }
         }))
     }
     #[cfg(not(target_os = "android"))]
     {
-        let _ = (&app, &state);
+        let _ = &app;
         Ok(None)
     }
 }

@@ -26,8 +26,17 @@ class NoticePoster(private val context: Context) {
   }
 
   private fun show(plan: Plan, id: Int, title: String, body: String) {
+    // What a locked screen shows when the system hides private notifications:
+    // the title and no name or sum, whatever the app's own setting says.
+    val public = NotificationCompat.Builder(context, plan.channelId)
+      .setSmallIcon(R.drawable.ic_kopek_notice)
+      .setContentTitle(title)
+      .setContentText(plan.hiddenBody)
+      .build()
     val notification = NotificationCompat.Builder(context, plan.channelId)
-      .setSmallIcon(context.applicationInfo.icon)
+      .setSmallIcon(R.drawable.ic_kopek_notice)
+      .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+      .setPublicVersion(public)
       .setContentTitle(title)
       .setContentText(body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))

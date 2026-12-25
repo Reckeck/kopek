@@ -1064,11 +1064,7 @@ exact_alarms_allowed: boolean,
 /**
  * The schedule can be kept on the device (the Android Keystore answered).
  */
-keystore_ok: boolean, 
-/**
- * Android holds a schedule of the last locked vault and fires from it.
- */
-armed: boolean, };
+keystore_ok: boolean, };
 
 /**
  * The bank details of «Мои реквизиты».

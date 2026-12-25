@@ -122,7 +122,8 @@ class NotifyPlugin(private val activity: Activity) : Plugin(activity) {
       JSObject()
         .put("notificationsAllowed", NoticePoster(activity).allowed())
         .put("exactAlarmsAllowed", NoticeRunner.exactAllowed(activity))
-        .put("keystoreOk", vault.healthy()),
+        .put("keystoreOk", vault.healthy())
+        .put("armed", try { store.plan() != null } catch (ex: Exception) { false }),
     )
   }
 

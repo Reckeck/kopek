@@ -281,10 +281,10 @@ fn close_session_for(app: &AppHandle, reason: LockReason) -> kopek_base::Result<
 /// Leave the sandbox if it is open, announcing it. Whether it was open.
 pub(crate) fn leave_sandbox(app: &AppHandle, state: &AppState) -> bool {
     let left = crate::commands::sandbox::leave(app, state);
-    // Back to the locked real vault: Android fires its notices again.
+    // Back to the locked real vault: Android fires its plan again.
     #[cfg(target_os = "android")]
     if left {
-        crate::scheduler::rearm_after_sandbox(app);
+        crate::platform_notify::set_open(app, false);
     }
     announce_sandbox_leave(left, &mut AppLockSteps { app })
 }

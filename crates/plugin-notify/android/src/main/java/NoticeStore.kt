@@ -20,6 +20,12 @@ interface SealedFiles {
  * plugin, a receiver and the worker may come at once).
  */
 class NoticeStore(private val files: SealedFiles) {
+  /**
+   * Run `block` as one step against the store: nobody else reads or writes it
+   * meanwhile. The store's own calls may be made inside (the lock re-enters).
+   */
+  fun <T> locked(block: () -> T): T = synchronized(LOCK, block)
+
   fun plan(): Plan? = synchronized(LOCK) { readPlan() }
 
   /** Keep `plan`; the fired keys it still holds stay fired, the others are dropped. */
@@ -111,16 +117,21 @@ object NoticeFiring {
     post: (Plan, Delivery) -> Unit,
   ): Fired {
     val none = Delivery(emptyList(), emptyList())
-    val plan = store.plan() ?: return Fired(none, null)
-    val shown = store.shownKeys()
-    if (open || !canPost) {
-      return Fired(none, NoticePlan.next(plan, shown, nowMs))
-    }
-    val delivery = NoticePlan.split(NoticePlan.due(plan, shown, nowMs))
-    if (delivery.all.isNotEmpty()) {
-      post(plan, delivery)
+    // Reading, deciding and marking are one step: an alarm and the catch-up work
+    // coming at once must not both find the same notice due.
+    val decided = store.locked {
+      val plan = store.plan() ?: return@locked null
+      val shown = store.shownKeys()
+      val next = NoticePlan.next(plan, shown, nowMs)
+      if (open || !canPost) return@locked Triple(plan, none, next)
+      val delivery = NoticePlan.split(NoticePlan.due(plan, shown, nowMs))
+      // Marked before it is shown: a notice that then fails to show is still in
+      // the journal and reaches the app's bell; shown twice it would ring twice.
       store.markShown(plan, delivery.all, NoticeCodec.isoUtc(nowMs))
-    }
-    return Fired(delivery, NoticePlan.next(plan, shown, nowMs))
+      Triple(plan, delivery, next)
+    } ?: return Fired(none, null)
+    val (plan, delivery, next) = decided
+    if (delivery.all.isNotEmpty()) post(plan, delivery)
+    return Fired(delivery, next)
   }
 }

@@ -23,6 +23,8 @@ data class Plan(
   val summaryTitle: String,
   /** `{count}` stands for the number of notices the summary replaces. */
   val summaryBody: String,
+  /** What a locked screen shows instead of a notice's body. */
+  val hiddenBody: String,
   val notices: List<Notice>,
 )
 

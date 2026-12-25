@@ -2519,8 +2519,6 @@ pub struct BackgroundNotifyStatus {
     pub exact_alarms_allowed: bool,
     /// The schedule can be kept on the device (the Android Keystore answered).
     pub keystore_ok: bool,
-    /// Android holds a schedule of the last locked vault and fires from it.
-    pub armed: bool,
 }
 
 /// Partial update of the **vault-scoped** settings.

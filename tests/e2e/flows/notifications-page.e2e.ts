@@ -46,8 +46,8 @@ for (const width of [360, 390, 1280] as const) {
     await app.screenshot(`notice-delivery-desktop-${width}`)
 
     for (const [kind, status] of [
-      ['blocked', { notifications_allowed: false, exact_alarms_allowed: true, keystore_ok: true, armed: false }],
-      ['inexact', { notifications_allowed: true, exact_alarms_allowed: false, keystore_ok: true, armed: true }],
+      ['blocked', { notifications_allowed: false, exact_alarms_allowed: true, keystore_ok: true }],
+      ['inexact', { notifications_allowed: true, exact_alarms_allowed: false, keystore_ok: true }],
     ] as const) {
       await app.page.eval(`globalThis.__mockBackgroundNotify = ${JSON.stringify(status)}`)
       await app.at('/notifications', { width })

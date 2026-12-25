@@ -28,7 +28,7 @@ class NoticeStoreTest {
     Notice("reminder:$id:$atMs", "reminder", "Reminder", "Pay \"$id\" — 5 ₽", link, NoticeCodec.isoUtc(atMs), atMs)
 
   private fun plan(vararg notices: Notice, vaultId: String = "vault") =
-    Plan(1, vaultId, now, "kopek-notices", "Notices", "Reminders", "Kopek", "{count} more", notices.toList())
+    Plan(1, vaultId, now, "kopek-notices", "Notices", "Reminders", "Kopek", "{count} more", "Details after unlocking", notices.toList())
 
   @Test
   fun aPlanSurvivesJson() {
@@ -162,6 +162,45 @@ class NoticeStoreTest {
     assertEquals(ahead.atMs, blocked.nextAtMs)
     assertTrue(store.journal().isEmpty())
     assertTrue(store.shownKeys().isEmpty())
+  }
+
+  /** The notice is in the journal before the screen is asked: the poster already sees it marked. */
+  @Test
+  fun aNoticeIsMarkedBeforeItIsShown() {
+    val store = NoticeStore(MemoryFiles())
+    val due = notice("due", now - minute)
+    store.arm(plan(due))
+    var seenAtPost = emptySet<String>()
+
+    NoticeFiring.fire(store, now, open = false, canPost = true) { _, _ -> seenAtPost = store.shownKeys() }
+
+    assertTrue(seenAtPost.contains(due.key))
+  }
+
+  /** An alarm and the catch-up work at the same moment: one of them shows the notice, not both. */
+  @Test
+  fun twoFiringsAtOnceShowANoticeOnce() {
+    val store = NoticeStore(MemoryFiles())
+    store.arm(plan(*(1..5).map { notice("n$it", now - it * minute) }.toTypedArray()))
+    val posted = java.util.concurrent.atomic.AtomicInteger()
+    val start = java.util.concurrent.CountDownLatch(1)
+    val threads = (1..8).map {
+      Thread {
+        start.await()
+        NoticeFiring.fire(store, now, open = false, canPost = true) { _, delivery -> posted.addAndGet(delivery.all.size) }
+      }.also { it.start() }
+    }
+    start.countDown()
+    threads.forEach { it.join() }
+
+    assertEquals(5, posted.get())
+    assertEquals(5, store.journal().size)
+  }
+
+  @Test
+  fun aPlanOfAnOlderBuildHasNoHiddenBody() {
+    val json = NoticeCodec.planToJson(plan()).replace(""","hiddenBody":"Details after unlocking"""", "")
+    assertEquals("", NoticeCodec.planFromJson(json)?.hiddenBody)
   }
 
   @Test

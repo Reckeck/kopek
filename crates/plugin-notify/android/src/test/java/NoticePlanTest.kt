@@ -32,6 +32,7 @@ class NoticePlanTest {
       channelDescription = "Reminders and payments",
       summaryTitle = "Kopek",
       summaryBody = "{count} more while the app was closed",
+      hiddenBody = "Details after unlocking",
       notices = notices.toList(),
     )
 

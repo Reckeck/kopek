@@ -114,8 +114,6 @@ tauri = { version = "2", features = ["tray-icon", "test"] }
 # workspace test and clippy runs.
 trade-app = { path = ".", features = ["ts", "schema"] }
 tempfile = "3"
-# The plan and journal types of the Android notice plugin: `notify_plan` is tested on the host.
-tauri-plugin-notify = { path = "../plugin-notify" }
 tokio = { workspace = true, features = ["test-util"] }
 insta.workspace = true
 proptest.workspace = true

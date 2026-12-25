@@ -43,6 +43,7 @@ object NoticeCodec {
         channelDescription = channel.optString("description", ""),
         summaryTitle = root.getString("summaryTitle"),
         summaryBody = root.getString("summaryBody"),
+        hiddenBody = root.optString("hiddenBody", ""),
         notices = (0 until notices.length()).map { index ->
           val notice = notices.getJSONObject(index)
           Notice(
@@ -74,6 +75,7 @@ object NoticeCodec {
       )
       .put("summaryTitle", plan.summaryTitle)
       .put("summaryBody", plan.summaryBody)
+      .put("hiddenBody", plan.hiddenBody)
       .put(
         "notices",
         JSONArray(

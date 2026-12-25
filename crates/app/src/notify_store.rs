@@ -41,10 +41,14 @@ pub struct NotifyMemory {
     /// Android fires the scheduled notices from a plan it was handed: the
     /// locked app then tells none itself. Always false elsewhere.
     pub armed: bool,
-    /// Android: the keys the vault's log held when the snapshot was taken,
-    /// to arm the plan again with no vault at hand (after the sandbox).
+    /// Android: the digest of the plan it was handed (`notify_plan::digest`),
+    /// to hand over a new one only when what may fire changed.
+    #[cfg(any(target_os = "android", test))]
+    pub plan_digest: Option<u64>,
+    /// Android: journal entries drained with nowhere to keep them, waiting
+    /// to be dropped there once they are in the vault's log.
     #[cfg(target_os = "android")]
-    pub logged: std::collections::HashSet<String>,
+    pub journal_unacked: u32,
     pub last_snapshot: Option<Instant>,
     pub last_alert_check: Option<Instant>,
 }
@@ -62,6 +66,8 @@ struct Stored {
     fired_bases: HashMap<String, AlertBase>,
     /// Android holds a plan of this snapshot (see `NotifyMemory::armed`).
     armed: bool,
+    /// The digest of that plan.
+    plan_digest: Option<u64>,
 }
 
 fn file(app: &AppHandle) -> Option<PathBuf> {
@@ -194,6 +200,10 @@ pub fn load(app: &AppHandle) -> NotifyMemory {
             memory.fired_alerts = stored.fired_alerts;
             memory.fired_bases = stored.fired_bases;
             memory.armed = stored.armed;
+            #[cfg(any(target_os = "android", test))]
+            {
+                memory.plan_digest = stored.plan_digest;
+            }
         }
         // It decrypted, so the keyring key is right and the file is ours:
         // nothing to retry, but a silent empty snapshot would look like a
@@ -216,6 +226,7 @@ pub fn load_late(app: &AppHandle) {
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     adopt(&mut memory, loaded);
+    crate::platform_notify::reconcile(app, &mut memory);
 }
 
 /// Take what was read from disk into a memory that may have been written to
@@ -228,6 +239,7 @@ fn adopt(memory: &mut NotifyMemory, loaded: NotifyMemory) {
     if memory.snapshot.is_none() {
         memory.snapshot = loaded.snapshot;
         memory.armed = loaded.armed;
+        memory.plan_digest = loaded.plan_digest;
     }
     let mut shown: Vec<NoticeRecord> = loaded
         .shown
@@ -262,6 +274,10 @@ pub fn save(app: &AppHandle, memory: &mut NotifyMemory) {
         fired_alerts: memory.fired_alerts.clone(),
         fired_bases: memory.fired_bases.clone(),
         armed: memory.armed,
+        #[cfg(any(target_os = "android", test))]
+        plan_digest: memory.plan_digest,
+        #[cfg(not(any(target_os = "android", test)))]
+        plan_digest: None,
     };
     let Ok(plain) = serde_json::to_vec(&stored) else {
         return;

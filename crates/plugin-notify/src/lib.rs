@@ -64,6 +64,8 @@ pub struct BgPlan {
     /// beyond the first few; `{count}` in the body is replaced by Kotlin.
     pub summary_title: String,
     pub summary_body: String,
+    /// What a locked screen shows instead of a notice's body.
+    pub hidden_body: String,
     pub notices: Vec<BgNotice>,
 }
 
@@ -88,6 +90,8 @@ pub struct BgStatus {
     pub notifications_allowed: bool,
     pub exact_alarms_allowed: bool,
     pub keystore_ok: bool,
+    /// Kotlin holds a plan it can fire from.
+    pub armed: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -265,6 +269,7 @@ mod tests {
             },
             summary_title: "Kopek".into(),
             summary_body: "{count} more".into(),
+            hidden_body: "Details after unlocking".into(),
             notices: vec![BgNotice {
                 key: "reminder:one:2026-12-25T10:00:00Z".into(),
                 category: "reminder".into(),
@@ -280,6 +285,7 @@ mod tests {
         assert_eq!(json["vaultId"], "vault");
         assert_eq!(json["writtenAtMs"], 1);
         assert_eq!(json["summaryBody"], "{count} more");
+        assert_eq!(json["hiddenBody"], "Details after unlocking");
         assert_eq!(json["notices"][0]["atMs"], 1_798_192_800_000_i64);
         assert!(json["notices"][0]["link"].is_null());
     }
@@ -298,11 +304,12 @@ mod tests {
     #[test]
     fn a_status_comes_from_kotlin_in_camel_case() {
         let status: BgStatus = serde_json::from_str(
-            r#"{"notificationsAllowed":true,"exactAlarmsAllowed":false,"keystoreOk":true}"#,
+            r#"{"notificationsAllowed":true,"exactAlarmsAllowed":false,"keystoreOk":true,"armed":true}"#,
         )
         .expect("the status's shape");
         assert!(status.notifications_allowed);
         assert!(!status.exact_alarms_allowed);
         assert!(status.keystore_ok);
+        assert!(status.armed);
     }
 }

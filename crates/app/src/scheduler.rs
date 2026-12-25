@@ -276,30 +276,6 @@ fn system_notice(
     builder
 }
 
-/// Android: the sandbox opened. Nothing of the real vault fires meanwhile.
-#[cfg(target_os = "android")]
-pub fn disarm_for_sandbox(app: &AppHandle) {
-    let state = app.state::<AppState>();
-    if let Ok(mut notify) = state.notify.lock() {
-        crate::platform_notify::disarm(app, &mut notify);
-        crate::notify_store::save(app, &mut notify);
-    }
-    crate::platform_notify::set_open(app, true);
-}
-
-/// Android: the sandbox closed and the real vault is locked as it was. Arm
-/// its plan again from the kept snapshot and hand the notices over.
-#[cfg(target_os = "android")]
-pub fn rearm_after_sandbox(app: &AppHandle) {
-    let state = app.state::<AppState>();
-    let ru = russian(app);
-    if let Ok(mut notify) = state.notify.lock() {
-        crate::platform_notify::push_plan(app, &mut notify, now_secs(), ru);
-        crate::notify_store::save(app, &mut notify);
-    }
-    crate::platform_notify::set_open(app, false);
-}
-
 /// Whether the open session is an emulation copy (`Session::sandbox`): an
 /// agent's preview (E7) runs the command on it. Nothing such a run does may
 /// reach the owner, the OS or the network.
@@ -406,15 +382,14 @@ pub fn snapshot_tick(app: &AppHandle, force: bool) {
         notify.snapshot = Some(snapshot);
         notify.last_snapshot = Some(Instant::now());
         if force || !unchanged {
-            // The first save says whether the snapshot can be kept; the plan is
-            // armed only then, and the second save keeps `armed`.
             crate::notify_store::save(app, &mut notify);
-            #[cfg(target_os = "android")]
-            {
-                notify.logged = logged;
-                crate::platform_notify::push_plan(app, &mut notify, now_secs(), ru);
-                crate::notify_store::save(app, &mut notify);
-            }
+        }
+        // Android's plan follows the snapshot and the vault's log: a notice the
+        // open vault told and logged leaves it, though the snapshot is the same.
+        // After the save above, which says whether the snapshot can be kept.
+        #[cfg(target_os = "android")]
+        if crate::platform_notify::sync_plan(app, &mut notify, &logged, now_secs(), ru, force) {
+            crate::notify_store::save(app, &mut notify);
         }
     }
 }
@@ -427,9 +402,14 @@ struct LockedFindings {
     bases: HashMap<String, AlertBase>,
 }
 
-/// Empty the locked memory into findings; `None` when nothing was told.
-fn take_locked(notify: &mut crate::notify_store::NotifyMemory) -> Option<LockedFindings> {
-    if notify.shown.is_empty() && notify.fired_alerts.is_empty() {
+/// Empty the locked memory into findings; `None` when nothing was told, and
+/// while the sandbox is open: its vault is not the one the notices belong
+/// to, so they wait in the memory for the real vault's next unlock.
+fn take_locked(
+    notify: &mut crate::notify_store::NotifyMemory,
+    sandbox: bool,
+) -> Option<LockedFindings> {
+    if sandbox || (notify.shown.is_empty() && notify.fired_alerts.is_empty()) {
         return None;
     }
     Some(LockedFindings {
@@ -464,16 +444,18 @@ fn merge_findings(vault: &mut Session, found: LockedFindings, runs_jobs: bool) -
 /// Merge what was shown while locked into the vault's log (same vault only).
 fn merge_locked(app: &AppHandle) {
     let state = app.state::<AppState>();
-    // What Android showed while the app was closed joins what the locked app told.
+    let sandbox = crate::commands::sandbox::is_active(&state);
+    // What Android showed while the app was closed joins what the locked app
+    // told. Not for the sandbox: the journal waits for the real vault too.
     #[cfg(target_os = "android")]
-    if let Ok(mut notify) = state.notify.lock() {
+    if !sandbox && let Ok(mut notify) = state.notify.lock() {
         crate::platform_notify::drain(app, &mut notify);
     }
     let Some(found) = state
         .notify
         .lock()
         .ok()
-        .and_then(|mut notify| take_locked(&mut notify))
+        .and_then(|mut notify| take_locked(&mut notify, sandbox))
     else {
         return;
     };
@@ -487,8 +469,14 @@ fn merge_locked(app: &AppHandle) {
         };
         merge_findings(vault, found, runs_jobs)
     };
-    if let Ok(mut notify) = state.notify.lock() {
+    // The memory was emptied into the vault: its file is emptied only once the
+    // vault's is written. Until then the file still holds the notices, and a
+    // start after a crash merges them again (the log drops what it has).
+    let kept = !applied || crate::vault_writer::flush_now(app).is_ok();
+    if kept && let Ok(mut notify) = state.notify.lock() {
         crate::notify_store::save(app, &mut notify);
+        #[cfg(target_os = "android")]
+        crate::platform_notify::ack_merged(app, &mut notify);
     }
     if applied {
         let _ = RemindersChanged::emit(app, &EmptyPayload {});
@@ -1296,11 +1284,11 @@ mod tests {
     /// save and the ack repeats it) and however often the merge runs.
     #[test]
     fn drained_notices_are_logged_once() {
-        use tauri_plugin_notify::BgShown;
+        use crate::notify_plan::ShownEntry;
 
         let (_dir, mut vault) = alert_vault();
         let journal = || {
-            vec![BgShown {
+            vec![ShownEntry {
                 key: "reminder:one:2026-03-01T10:00:00Z".into(),
                 category: "reminder".into(),
                 title: "Reminder".into(),
@@ -1329,7 +1317,7 @@ mod tests {
         let mut notify = memory(&vault);
         crate::notify_plan::drain_into(&mut notify, crate::notify_plan::records(journal()));
         crate::notify_plan::drain_into(&mut notify, crate::notify_plan::records(journal()));
-        let found = take_locked(&mut notify).expect("a notice was shown");
+        let found = take_locked(&mut notify, false).expect("a notice was shown");
         assert!(merge_findings(&mut vault, found, true));
         assert_eq!(logged(&vault), 1);
         assert_eq!(
@@ -1345,16 +1333,32 @@ mod tests {
         // The ack was lost: the same journal comes again after the merge.
         let mut notify = memory(&vault);
         crate::notify_plan::drain_into(&mut notify, crate::notify_plan::records(journal()));
-        let found = take_locked(&mut notify).expect("the same notice again");
+        let found = take_locked(&mut notify, false).expect("the same notice again");
         assert!(merge_findings(&mut vault, found, true));
         assert_eq!(logged(&vault), 1);
+    }
+
+    /// The sandbox's vault is not the one the notices belong to: nothing is
+    /// taken out of the memory while it is open, so nothing is dropped.
+    #[test]
+    fn a_merge_with_the_sandbox_open_keeps_the_findings() {
+        let (_dir, mut vault) = alert_vault();
+        let mut notify = told(&vault.doc.id.clone());
+
+        assert!(take_locked(&mut notify, true).is_none());
+        assert_eq!(notify.fired_alerts.len(), 1, "the memory still holds it");
+
+        // The sandbox is left, the real vault unlocked: now it is merged.
+        let found = take_locked(&mut notify, false).expect("kept for the real vault");
+        assert!(merge_findings(&mut vault, found, true));
+        assert!(vault.doc.price_alerts[0].triggered_at.is_some());
     }
 
     #[test]
     fn a_client_does_not_merge_a_locked_snapshot() {
         let (_dir, mut vault) = alert_vault();
         let mut notify = told(&vault.doc.id.clone());
-        let found = take_locked(&mut notify).expect("something was fired");
+        let found = take_locked(&mut notify, false).expect("something was fired");
         assert!(
             notify.fired_alerts.is_empty(),
             "the memory keeps it forever"
@@ -1367,7 +1371,7 @@ mod tests {
 
         // A device that runs the jobs takes it in.
         let mut notify = told(&vault.doc.id.clone());
-        let found = take_locked(&mut notify).unwrap();
+        let found = take_locked(&mut notify, false).unwrap();
         assert!(merge_findings(&mut vault, found, true));
         assert!(vault.doc.price_alerts[0].triggered_at.is_some());
     }

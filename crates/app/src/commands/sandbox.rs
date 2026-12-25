@@ -119,9 +119,10 @@ fn open_fresh(app: &AppHandle, state: &AppState) -> Result<VaultInfo, IpcError> 
         state.sandbox.store(true, Ordering::SeqCst);
         info
     };
-    // A vault is open and it is not the real one: Android fires nothing meanwhile.
+    // A vault is open, though not the real one: Android keeps the real vault's
+    // plan and stays silent until the sandbox is left.
     #[cfg(target_os = "android")]
-    crate::scheduler::disarm_for_sandbox(app);
+    crate::platform_notify::set_open(app, true);
     // The base currency is the app's, as for any opened vault.
     app_settings::sync_base_currency(state, app);
     Ok(info)
