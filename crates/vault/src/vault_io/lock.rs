@@ -56,6 +56,9 @@ struct HeldEntry {
 /// and POSIX record locks do not exclude two threads of one process at all).
 static HELD: Mutex<BTreeMap<PathBuf, HeldEntry>> = Mutex::new(BTreeMap::new());
 
+/// What follows the vault's file name in the name of its lock file.
+pub const LOCK_SUFFIX: &str = ".lock";
+
 /// The key of a lock file in [`HELD`]: its directory made canonical, so two
 /// spellings of one path share a lock. The raw path when that fails.
 fn held_key(lock_file: &Path) -> PathBuf {
@@ -172,7 +175,7 @@ impl VaultLock {
             return Ok(Self::detached());
         }
         let mut name = vault.file_name().unwrap_or_default().to_os_string();
-        name.push(".lock");
+        name.push(LOCK_SUFFIX);
         let path = vault.with_file_name(name);
         let key = held_key(&path);
         let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);

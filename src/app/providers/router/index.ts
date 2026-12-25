@@ -7,6 +7,7 @@ import { settingsTarget } from '@/shared/lib/settings-link'
 import { areaOffRoute, guardAreas } from './areas.routes'
 import { automationsRoutes } from './automations.routes'
 import { cryptoRoutes, guardCryptoModule } from './crypto.routes'
+import { devRoutes } from './dev.routes'
 import { moneyRoutes } from './money.routes'
 import { installPageTransition } from './page-transition'
 import { settingsRoutes } from './settings.routes'
@@ -108,6 +109,8 @@ export const router = createRouter({
         areaOffRoute,
         ...automationsRoutes,
         ...settingsRoutes,
+        // Developer tools: absent from a production build (`__DEV_TOOLS__` is a build-time literal, vite.config.ts).
+        ...(__DEV_TOOLS__ ? devRoutes : []),
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },

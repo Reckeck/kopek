@@ -13,8 +13,15 @@ const host = process.env.TAURI_DEV_HOST
  */
 const gate = process.env.KOPEK_BROWSER_GATE === '1'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [vue(), tailwindcss()],
+  define: {
+    // The one gate of the developer tools on the frontend (the vault browser: its route and its Settings link). A
+    // literal in every module, so in a production build what sits behind it is dead code and its chunks are never
+    // emitted (`tests/checks/dev-only.check.ts` guards the imports; CI searches `dist`). Widening the gate (a
+    // `dev-gate` module, a build flag) is a change of this line; the backend twin is `crates/app/src/commands/dev_vault.rs`.
+    __DEV_TOOLS__: JSON.stringify(mode !== 'production'),
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -67,4 +74,4 @@ export default defineConfig({
     minify: process.env.TAURI_ENV_DEBUG ? false : 'esbuild',
     sourcemap: !!process.env.TAURI_ENV_DEBUG,
   },
-})
+}))

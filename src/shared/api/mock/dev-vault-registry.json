@@ -1,0 +1,133 @@
+{
+  "credential_words": [
+    "secret",
+    "password",
+    "passphrase",
+    "mnemonic",
+    "seed",
+    "private",
+    "credential",
+    "authorization",
+    "cookie",
+    "api_key",
+    "apikey",
+    "token"
+  ],
+  "derived": [
+    "price_cache",
+    "fx_cache",
+    "crypto_prices"
+  ],
+  "device": [
+    "version",
+    "id",
+    "created_at",
+    "holdings",
+    "exchanges",
+    "sync",
+    "crypto_cursors",
+    "agent_changes",
+    "agent_calls",
+    "agents",
+    "agent_access"
+  ],
+  "embedding": [
+    "sync",
+    "agent_changes"
+  ],
+  "fields": [
+    "version",
+    "id",
+    "created_at",
+    "settings",
+    "stores",
+    "holdings",
+    "transactions",
+    "categories",
+    "price_cache",
+    "fx_cache",
+    "exchanges",
+    "pending_imports",
+    "contacts",
+    "budgets",
+    "goals",
+    "reminders",
+    "price_alerts",
+    "categorization_rules",
+    "utility_items",
+    "meter_readings",
+    "enrichments",
+    "manual_prices",
+    "envelopes",
+    "debt_terms",
+    "key_rates",
+    "notification_log",
+    "workflows",
+    "workflow_runs",
+    "workflow_vars",
+    "workflow_queue",
+    "workflow_state",
+    "workflow_waits",
+    "operation_templates",
+    "expected",
+    "documents",
+    "document_templates",
+    "document_settings",
+    "taxes",
+    "tax_exports",
+    "import_runs",
+    "discarded_imports",
+    "calc_scenarios",
+    "inflation_points",
+    "emergency_fund",
+    "health_last",
+    "asset_classes",
+    "asset_class_of",
+    "valuations",
+    "tx_properties",
+    "data_sources",
+    "asset_price_sources",
+    "deposit_rate_sources",
+    "sync",
+    "attachments",
+    "attachment_keys",
+    "shared_events",
+    "products",
+    "crypto_accounts",
+    "crypto_events",
+    "crypto_overrides",
+    "crypto_tokens",
+    "crypto_positions",
+    "crypto_snapshots",
+    "crypto_cursors",
+    "crypto_prices",
+    "crypto_wiped_at",
+    "agent_changes",
+    "agent_calls",
+    "agents",
+    "agent_access"
+  ],
+  "mask": "••••••",
+  "plain_keys": [
+    "token_key",
+    "token_name",
+    "token_decimals",
+    "tokens",
+    "crypto_tokens"
+  ],
+  "secret_collections": [
+    "exchanges",
+    "attachment_keys"
+  ],
+  "secret_fields": {
+    "attachments": [
+      "url"
+    ],
+    "data_sources": [
+      "url"
+    ],
+    "workflow_vars": [
+      "value"
+    ]
+  }
+}

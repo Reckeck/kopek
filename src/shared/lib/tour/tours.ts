@@ -253,6 +253,7 @@ export const TOURLESS_ROUTES: Record<string, string> = {
     ]),
   ),
   'workflow-edit': 'The same editor as workflow-new; it shows that tour (TOUR_ALIASES).',
+  ...(__DEV_TOOLS__ ? { 'vault-browser': 'Developer tool, absent from release builds.' } : {}),
 }
 
 /**

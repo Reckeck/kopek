@@ -106,6 +106,7 @@ pub fn run() {
                 commands::cryptotrack::transition::cryptotrack_transition_commands,
                 commands::cryptotrack::wipe::cryptotrack_wipe_commands,
                 commands::agents::agents_commands,
+                commands::dev_vault::dev_vault_commands,
                 commands::enrichment::enrichment_commands,
                 commands::exchange::exchange_commands,
                 commands::documents::documents_commands,

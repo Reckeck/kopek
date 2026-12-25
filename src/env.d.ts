@@ -9,3 +9,6 @@ declare module '*.vue' {
 interface Window {
   __TAURI_INTERNALS__?: unknown
 }
+
+/** Developer tools are built in: `define` in vite.config.ts, `false` in a production build. */
+declare const __DEV_TOOLS__: boolean

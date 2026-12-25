@@ -1,6 +1,7 @@
 //! The `check` graph: the same set of checks the old `mise run check` ran,
 //! plus `cargo fmt --check` and the platform builds.
 
+pub mod dist_dev_free;
 pub mod groups;
 pub mod money_f64;
 
@@ -164,6 +165,7 @@ pub fn check_tasks(root: &Path, overlap_browser: bool, browser_opts: &BrowserOpt
         vitest("unit", Class::Light, "unit"),
         // onboarding, routes, forms, ui, fsd (tests/checks)
         vitest("checks", Class::Light, "checks"),
+        dist_dev_free(),
         ci_scripts(),
         arch(),
         Task::cmd(
@@ -174,6 +176,46 @@ pub fn check_tasks(root: &Path, overlap_browser: bool, browser_opts: &BrowserOpt
         ),
     ]);
     tasks
+}
+
+/// A production `vite build` into a scratch directory holds no developer tool (`dist_dev_free`).
+fn dist_dev_free() -> Task {
+    Task::func("dist-dev-free", Class::Light, &[], |ctx: Ctx| async move {
+        let out = ctx.root.join(dist_dev_free::OUT_DIR);
+        let cmd = Cmd::new("pnpm").args([
+            "exec",
+            "vite",
+            "build",
+            "--mode",
+            "production",
+            "--outDir",
+            dist_dev_free::OUT_DIR,
+            "--emptyOutDir",
+        ]);
+        match ctx.exec(&cmd).await {
+            Ok(ExecEnd::Done(0)) => {}
+            Ok(ExecEnd::Done(code)) => {
+                return Outcome::Fail(format!("vite build exited with {code}"));
+            }
+            Ok(ExecEnd::Cancelled) => return Outcome::Cancelled,
+            Err(error) => return Outcome::Fail(format!("{error:#}")),
+        }
+        let found = dist_dev_free::find_leaks(&out);
+        let _ = std::fs::remove_dir_all(&out);
+        match found {
+            Err(error) => Outcome::Fail(format!("{error:#}")),
+            Ok(leaks) if leaks.is_empty() => Outcome::Ok,
+            Ok(leaks) => {
+                for leak in &leaks {
+                    ctx.note(&leak.message());
+                }
+                Outcome::Fail(format!(
+                    "{} developer-tool leak(s) in the production bundle, see the log",
+                    leaks.len()
+                ))
+            }
+        }
+    })
 }
 
 /// Static checks of the CI scripts (`ci::lint`).

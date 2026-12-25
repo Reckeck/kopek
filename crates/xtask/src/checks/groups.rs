@@ -7,7 +7,10 @@ use crate::platforms;
 /// A group is `@name`; a member is a task name or another group. Every task of `check_tasks` must be
 /// in some group (a test fails otherwise), so a new task cannot be dropped from a CI selection.
 pub const GROUPS: [(&str, &[&str]); 6] = [
-    ("@static", &["biome", "vue-tsc", "unit", "checks"]),
+    (
+        "@static",
+        &["biome", "vue-tsc", "unit", "checks", "dist-dev-free"],
+    ),
     ("@browser", &["e2e", "layout", "links"]),
     ("@frontend", &["@static", "@browser"]),
     ("@tests", &["test", "test-slow"]),
@@ -175,6 +178,7 @@ mod tests {
                 "vue-tsc",
                 "unit",
                 "checks",
+                "dist-dev-free",
                 "e2e",
                 "platform:windows",
                 "clippy"
