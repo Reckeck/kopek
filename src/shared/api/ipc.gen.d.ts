@@ -842,7 +842,7 @@ mandatory?: boolean,
 /**
  * An optional automation (a bonus that may not come): a run that books nothing is «не было», not a failure.
  */
-optional: boolean, };
+optional?: boolean, };
 
 /**
  * The card of a scheme or a repeat.
@@ -1013,7 +1013,7 @@ mandatory?: boolean,
 /**
  * An optional automation (a bonus that may not come): a run that books nothing is «не было», not a failure.
  */
-optional: boolean, };
+optional?: boolean, };
 
 type BackdateUtilityInput = { item_id: string, rows: Array<BackdateUtilityRow>, 
 /**
