@@ -19,6 +19,7 @@ import { categoryLimits } from './commands-budget-actions'
 import { resolve } from './core'
 import type { MockCommands } from './core'
 import { mockTransactions } from './demo'
+import { devVaultCommands } from './dev-vault'
 import type { MockBasis } from './period'
 
 /** What «Отчёт для печати» was asked with, oldest first: the browser has no file to look at, the e2e reads this. */
@@ -34,6 +35,7 @@ import { mockMonthFlowOf } from './month-flow-now'
 
 /** Commands: developer tools, reports, losses, links and enrichment. */
 export const devReportCommands: MockCommands = {
+  ...devVaultCommands,
   dev_dump_vault: (_call) => {
     return resolve({ json: JSON.stringify(mockVaultDoc(), null, 2) })
   },

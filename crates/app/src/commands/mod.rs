@@ -13,6 +13,7 @@ pub mod categories;
 pub mod contacts;
 pub mod conversion;
 pub mod cryptotrack;
+pub mod dev_vault;
 pub mod documents;
 pub mod enrichment;
 pub mod exchange;

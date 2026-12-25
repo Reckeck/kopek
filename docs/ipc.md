@@ -814,6 +814,19 @@ The graph is stored in the vault as JSON (`WorkflowGraph { version, nodes, edges
 | `dev_open_vault_json_in_editor` | — | `String` — the scratch file path. Writes the document and launches `$EDITOR` detached, without waiting Development builds only: the command does not exist in release builds |
 | `dev_reload_vault_json_from_editor` | — | `String` — the scratch file contents. A path is not accepted: the frontend can read only this file Development builds only: the command does not exist in release builds |
 
+### dev vault browser (`crates/app/src/commands/dev_vault.rs`, logic in `crates/usecases/src/service/vault_browser/`)
+
+Development builds only (`#[cfg(debug_assertions)]`): the commands do not exist in release builds. Read-only. Every
+value passes the mask in Rust first (`vault_browser::mask`: secret collections and fields of the sync registry, a net
+over credential-like key names and addresses, record snapshots inside `sync` and `agent_changes`); a masked value
+reads `••••••` and cannot be revealed. `<vault>.secrets` and the other side files are only stat-ed.
+
+| Command | Input | Output |
+|---|---|---|
+| `dev_vault_overview` | — | `DevVaultOverview { file: DevVaultFile { path, size_bytes, modified_at, header?: DevHeaderFacts, lease: DevLeaseFacts, side_files: DevSideFile[] }, payload_version, doc_id, created_at, collections: DevCollection[] }` — the file card (header without salt and nonce, the lease block, names and sizes of the files next to the vault) and one row per `VaultDoc` field: `kind` list/single, `count`, `approx_bytes` (compact JSON), `scope` synced/device/derived and `rule` from the sync registry, `masked` |
+| `dev_vault_records` | `DevRecordsInput { collection, offset, limit, query? }` (`limit` 0 = 200, at most 1000) | `DevRecordsPage { total, items: DevRecordRow { index, key, label, masked }[] }` — a page of rows; `query` keeps the records whose masked JSON (keys and values) contains it, case-insensitively; a masked collection shows positions only |
+| `dev_vault_record` | `DevRecordInput { collection, index }` | `serde_json::Value` — the record (a single: index 0) with the mask applied; `NOT_FOUND` for an unknown collection or position |
+
 ### taxes (`crates/app/src/commands/taxes.rs`, DTOs in `crates/contract/src/taxes.rs`; redesign v3.5, ADR 07)
 | `get_tax_settings` | `year?: i32` | `TaxSettingsView { settings: TaxSettings, year, values: TaxYear, example }` — «Налоги и отчётность»: the tax object (off by default; regime, reserve, reminders, personal block, requisites) and the year's rates, contributions and deadlines; `example` while the year reads the boards' example values (not confirmed by the user, v35-q4); the year defaults to the current one |
 | `update_tax_settings` | `UpdateTaxSettingsInput { enabled?, regime?, reserve?, remind?, personal?, requisites?, npd_deduction_left?, year?: { year, values, confirm } }` | `TaxSettingsView` of the given (or current) year — changes only the given parts; percents 0…100, sums ≥ 0, real dates, ИНН 10/12 digits and ОГРНИП 15 digits (or empty), else `INVALID_INPUT` and nothing changes; `confirm` stamps the year `checked_on` today; `npd_deduction_left` (0…10 000) is what is left of the НПД deduction before the vault's first self-employed income, unset = 10 000 |

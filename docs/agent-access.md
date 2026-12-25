@@ -197,6 +197,9 @@ workflow variables its steps used.
 | `dev_export_vault` | Development | development only |
 | `dev_open_vault_json_in_editor` | Development | development only |
 | `dev_reload_vault_json_from_editor` | Development | development only |
+| `dev_vault_overview` | Development | development only |
+| `dev_vault_record` | Development | development only |
+| `dev_vault_records` | Development | development only |
 | `dry_run_workflow` | Automations | runs a graph the caller sends; its wire values reach every area and the workflow variables |
 | `exchange_key_status` | Crypto | exchange keys are never the agent's (C5), their state included |
 | `exit_without_saving` | VaultLifecycle | quits the app |

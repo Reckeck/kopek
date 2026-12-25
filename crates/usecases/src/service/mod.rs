@@ -55,6 +55,9 @@ mod rates;
 #[cfg(any(test, feature = "testkit"))]
 pub(crate) mod test_support;
 mod validate;
+/// The developer vault browser: debug builds only, like the commands that call it.
+#[cfg(debug_assertions)]
+pub mod vault_browser;
 mod workflow_templates;
 mod workflows;
 pub use kopek_money::stores::{FirstCard, OpeningBalance};

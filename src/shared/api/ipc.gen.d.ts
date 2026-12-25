@@ -4731,9 +4731,124 @@ partial_withdrawal?: boolean, };
 type DetailKind = "iban" | "account" | "crypto_address" | "card" | "phone" | "url" | "other";
 
 /**
+ * One top-level field of `VaultDoc`.
+ */
+type DevCollection = { name: string, 
+/**
+ * `list` | `single`.
+ */
+kind: string, 
+/**
+ * Array length; 1 for a single.
+ */
+count: number, 
+/**
+ * Length of the field as compact JSON.
+ */
+approx_bytes: number, 
+/**
+ * `synced` | `device` | `derived`.
+ */
+scope: string, 
+/**
+ * `records` | `log` | `union` | `single`; `None` for a device field.
+ */
+rule: string | null, 
+/**
+ * Every value of the collection is masked.
+ */
+masked: boolean, };
+
+/**
  * Output of the dev dump vault command (DEV only).
  */
 type DevDumpVaultOutput = { json: string, };
+
+type DevHeaderFacts = { container_version: number, 
+/**
+ * `argon2id` | `argon2id-hardened` | `none`.
+ */
+kdf: string, kdf_mem_kib: number, kdf_iters: number, kdf_par: number, 
+/**
+ * `json` | `pack` | `unknown`.
+ */
+payload_format: string, 
+/**
+ * Not encrypted (`kdf` is `none`).
+ */
+plain: boolean, header_len: number, };
+
+/**
+ * The 64-byte lease block at file offset 64, as far as it can be read.
+ */
+type DevLeaseFacts = { 
+/**
+ * `free` | `held` | `expired` | `unreadable` (`expired` is the writer's wall clock: a hint).
+ */
+state: string, lease_gen: number, lease_secs: number, 
+/**
+ * The holder's host tag as hex, when held.
+ */
+holder: string | null, 
+/**
+ * RFC 3339: the last heartbeat plus the lease length, when held.
+ */
+expires_at: string | null, };
+
+type DevRecordInput = { collection: string, index: number, };
+
+type DevRecordRow = { 
+/**
+ * Position in the collection: what `dev_vault_record` takes.
+ */
+index: number, key: string, label: string, masked: boolean, };
+
+type DevRecordsInput = { collection: string, offset: number, 
+/**
+ * 0 means the default of 200; capped at 1000.
+ */
+limit: number, 
+/**
+ * Case-insensitive text looked for in the masked record's keys and values.
+ */
+query: string | null, };
+
+type DevRecordsPage = { 
+/**
+ * Records that match (all of them without a query).
+ */
+total: number, items: Array<DevRecordRow>, };
+
+/**
+ * A file next to the vault: its name and size only, its content is never read.
+ */
+type DevSideFile = { name: string, 
+/**
+ * `secrets` | `lock` | `bak` | `presync` | `other`.
+ */
+kind: string, size_bytes: number, modified_at: string | null, };
+
+/**
+ * Facts about the vault file on disk. No key material: salt and nonce are left out.
+ */
+type DevVaultFile = { path: string, size_bytes: number, 
+/**
+ * RFC 3339; empty when the file could not be read.
+ */
+modified_at: string, 
+/**
+ * `None`: the file has no readable header (a sandbox copy, a file that is gone).
+ */
+header: DevHeaderFacts | null, lease: DevLeaseFacts, side_files: Array<DevSideFile>, };
+
+/**
+ * What the vault browser's top card and tree show: the file, and every `VaultDoc` field.
+ */
+type DevVaultOverview = { file: DevVaultFile, 
+/**
+ * `VaultDoc::version`.
+ */
+payload_version: number, doc_id: string, created_at: string, collections: Array<DevCollection>, };
 
 /**
  * Drop staged fills without creating transactions.

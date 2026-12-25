@@ -155,6 +155,7 @@ pub(crate) mod tests {
             crate::commands::security::keys::SECURITY_KEYS_NAMES,
             crate::commands::security::raise::SECURITY_RAISE_NAMES,
             crate::commands::security::state::SECURITY_STATE_NAMES,
+            crate::commands::dev_vault::DEV_VAULT_NAMES,
             crate::commands::settings::SETTINGS_NAMES,
             crate::commands::shared_events::SHARED_EVENTS_NAMES,
             crate::commands::sources::SOURCES_NAMES,
@@ -280,12 +281,13 @@ pub(crate) mod tests {
     /// The number of distinct command names the flat list held on the day of the switch: 400.
     /// It is the count of a debug build with the `schema` feature on (the test run, through
     /// the dev self-dependency); a release build registers 395, since `vault_schema` and the
-    /// five `dev_*` commands are debug-only.
+    /// five `dev_*` commands are debug-only. The three `dev_vault_*` commands of the vault
+    /// browser are debug-only too: they count here and not in a release build.
     ///
     /// The spec's 402 counted `#[tauri::command]` attributes: `get_autostart` and
     /// `set_autostart` each carry one per platform (desktop and mobile twins), so two names
     /// are counted twice.
-    const COMMAND_COUNT: usize = 581;
+    const COMMAND_COUNT: usize = 584;
 
     #[test]
     fn the_command_count_is_unchanged() {

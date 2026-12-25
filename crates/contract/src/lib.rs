@@ -3018,6 +3018,138 @@ pub struct DevDumpVaultOutput {
     pub json: String,
 }
 
+// -- dev vault browser (debug builds only) ----------------------------------
+
+/// What the vault browser's top card and tree show: the file, and every `VaultDoc` field.
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DevVaultOverview {
+    pub file: DevVaultFile,
+    /// `VaultDoc::version`.
+    pub payload_version: u32,
+    pub doc_id: String,
+    pub created_at: String,
+    pub collections: Vec<DevCollection>,
+}
+
+/// Facts about the vault file on disk. No key material: salt and nonce are left out.
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DevVaultFile {
+    pub path: String,
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub size_bytes: u64,
+    /// RFC 3339; empty when the file could not be read.
+    pub modified_at: String,
+    /// `None`: the file has no readable header (a sandbox copy, a file that is gone).
+    pub header: Option<DevHeaderFacts>,
+    pub lease: DevLeaseFacts,
+    pub side_files: Vec<DevSideFile>,
+}
+
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DevHeaderFacts {
+    pub container_version: u32,
+    /// `argon2id` | `argon2id-hardened` | `none`.
+    pub kdf: String,
+    pub kdf_mem_kib: u32,
+    pub kdf_iters: u32,
+    pub kdf_par: u8,
+    /// `json` | `pack` | `unknown`.
+    pub payload_format: String,
+    /// Not encrypted (`kdf` is `none`).
+    pub plain: bool,
+    pub header_len: u32,
+}
+
+/// The 64-byte lease block at file offset 64, as far as it can be read.
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DevLeaseFacts {
+    /// `free` | `held` | `expired` | `unreadable` (`expired` is the writer's wall clock: a hint).
+    pub state: String,
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub lease_gen: u64,
+    pub lease_secs: u32,
+    /// The holder's host tag as hex, when held.
+    pub holder: Option<String>,
+    /// RFC 3339: the last heartbeat plus the lease length, when held.
+    pub expires_at: Option<String>,
+}
+
+/// A file next to the vault: its name and size only, its content is never read.
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DevSideFile {
+    pub name: String,
+    /// `secrets` | `lock` | `bak` | `presync` | `other`.
+    pub kind: String,
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub size_bytes: u64,
+    pub modified_at: Option<String>,
+}
+
+/// One top-level field of `VaultDoc`.
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DevCollection {
+    pub name: String,
+    /// `list` | `single`.
+    pub kind: String,
+    /// Array length; 1 for a single.
+    pub count: u32,
+    /// Length of the field as compact JSON.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub approx_bytes: u64,
+    /// `synced` | `device` | `derived`.
+    pub scope: String,
+    /// `records` | `log` | `union` | `single`; `None` for a device field.
+    pub rule: Option<String>,
+    /// Every value of the collection is masked.
+    pub masked: bool,
+}
+
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DevRecordsInput {
+    pub collection: String,
+    #[serde(default)]
+    pub offset: u32,
+    /// 0 means the default of 200; capped at 1000.
+    #[serde(default)]
+    pub limit: u32,
+    /// Case-insensitive text looked for in the masked record's keys and values.
+    #[serde(default)]
+    pub query: Option<String>,
+}
+
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DevRecordsPage {
+    /// Records that match (all of them without a query).
+    pub total: u32,
+    pub items: Vec<DevRecordRow>,
+}
+
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DevRecordRow {
+    /// Position in the collection: what `dev_vault_record` takes.
+    pub index: u32,
+    pub key: String,
+    pub label: String,
+    pub masked: bool,
+}
+
+#[derive(Default, Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DevRecordInput {
+    pub collection: String,
+    #[serde(default)]
+    pub index: u32,
+}
+
 // -- market data (candles) --------------------------------------------------
 
 /// Single OHLCV candle point for charting.
