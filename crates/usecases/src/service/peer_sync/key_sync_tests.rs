@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use super::tests::{exchange, settle, two_devices};
 use super::*;
-use crate::crypto::level::SecurityLevel;
+use crate::crypto::level::{ExchangeKeyState, SecurityLevel};
 use crate::ipc_contract::cryptotrack::network::SetNetworkSettingsInput;
 use crate::model::chain::Chain;
 use crate::model::store::StoreKind;
@@ -367,4 +367,43 @@ fn a_sentinel_secret_shows_up_in_no_dump_journal_preview_or_read() {
     }
     // The key did arrive: the check above is not vacuous.
     assert!(key_pair(&right, &store).is_some_and(|pair| pair.0.contains(SENTINEL)));
+}
+
+fn indexed_key(vault: &Session, store: &str) -> bool {
+    vault.exchange_key_state(store) != ExchangeKeyState::Missing
+}
+
+#[test]
+fn undoing_a_batch_that_cleared_a_key_brings_it_back_into_the_index() {
+    let (_dir, mut left, mut right, store) = level3_pair();
+    set_key(&mut left, &store, "a");
+    settle(&mut left, &mut right);
+    assert!(indexed_key(&right, &store));
+
+    left.clear_device_key(&store).unwrap();
+    let (_, applied) = exchange(&mut left, &mut right);
+    let batch = applied.expect("the right device lost the key");
+    assert!(right.device_key(&store).unwrap().is_none());
+    assert!(!indexed_key(&right, &store));
+
+    let report = peer_sync::sync_undo(&mut right, &batch.id).unwrap();
+    assert!(report.restored > 0, "{report:?}");
+    assert!(right.device_key(&store).unwrap().is_some());
+    assert!(indexed_key(&right, &store));
+}
+
+#[test]
+fn the_backup_from_before_a_sync_brings_a_cleared_key_back_into_the_index() {
+    let (_dir, mut left, mut right, store) = level3_pair();
+    set_key(&mut left, &store, "a");
+    settle(&mut left, &mut right);
+    peer_sync::sync_backup(&mut right).unwrap();
+
+    left.clear_device_key(&store).unwrap();
+    exchange(&mut left, &mut right);
+    assert!(!indexed_key(&right, &store));
+
+    peer_sync::sync_restore_backup(&mut right).unwrap();
+    assert!(right.device_key(&store).unwrap().is_some());
+    assert!(indexed_key(&right, &store));
 }

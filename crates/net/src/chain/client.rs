@@ -13,7 +13,11 @@ use kopek_base::secret::Secret;
 /// Knobs of the client. The defaults suit public endpoints.
 #[derive(Debug, Clone)]
 pub struct RpcConfig {
+    /// The whole request, the answer included.
     pub timeout: Duration,
+    /// Opening the connection only. A node that connects and then answers
+    /// slowly is there; only one that never connects is unreachable.
+    pub connect_timeout: Duration,
     /// Retries after the first attempt.
     pub max_retries: u32,
     pub backoff_base: Duration,
@@ -38,6 +42,7 @@ impl Default for RpcConfig {
     fn default() -> Self {
         Self {
             timeout: Duration::from_secs(15),
+            connect_timeout: Duration::from_secs(5),
             max_retries: 3,
             backoff_base: Duration::from_millis(500),
             backoff_max: Duration::from_secs(8),
@@ -92,6 +97,7 @@ impl RpcClient {
     pub fn new(config: RpcConfig) -> Result<Self> {
         let http = reqwest::Client::builder()
             .timeout(config.timeout)
+            .connect_timeout(config.connect_timeout)
             // A proxy from the environment would make a stub look remote and
             // a real call leave through something the user did not choose.
             .no_proxy()
@@ -247,15 +253,16 @@ impl RpcClient {
         };
         let response = match request.send().await {
             Ok(response) => response,
-            Err(err) if err.is_connect() || err.is_timeout() => {
-                let refused = err.is_connect();
+            // A connect timeout is both `is_connect` and `is_timeout`; a
+            // timeout after the connection opened is only `is_timeout`.
+            Err(err) if err.is_connect() => {
+                let refused = !err.is_timeout();
                 let reason = err.without_url().to_string();
                 // Nothing listens on the user's own node: waiting will not
                 // change that, and the caller may fall back to the preset.
                 if refused && is_loopback_url(url) {
                     return Attempt::Fail(Error::unreachable(&reason));
                 }
-                // Timeouts and refused connections are transient.
                 return Attempt::Retry(Error::unreachable(&reason), None);
             }
             Err(err) => return Attempt::Retry(Error::Network(err.without_url().to_string()), None),
