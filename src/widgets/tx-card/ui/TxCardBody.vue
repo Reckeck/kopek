@@ -126,9 +126,8 @@ function openSimilar() {
 
     <Button
       v-if="props.similarTo"
-      variant="ghost"
-      size="block"
-      class="-mx-2 h-auto min-h-5 justify-between gap-3 px-2 py-0 font-medium"
+      variant="outline"
+      class="w-fit max-w-full justify-self-start gap-2"
       data-tx-card-similar
       @click="openSimilar"
     >

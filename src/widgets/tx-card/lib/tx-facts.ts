@@ -84,7 +84,9 @@ export function txFacts(tx: Transaction, names: TxFactNames): TxFact[] {
       names.contactName(meta.contact_id),
       contactLink(meta.contact_id),
     )
-  add('note', meta.comment)
+  const note = meta.comment?.trim().toLocaleLowerCase()
+  const saidAbove = facts.some((fact) => fact.key !== 'category' && fact.value.toLocaleLowerCase() === note)
+  if (!saidAbove) add('note', meta.comment)
   return dedupe(facts)
 }
 
