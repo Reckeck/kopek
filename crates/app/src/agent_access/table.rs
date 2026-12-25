@@ -12,7 +12,7 @@ use super::Area::{
 use super::{Command, read, write};
 use kopek_usecases::usecases::agent::Collection;
 use kopek_usecases::usecases::agent::Collection::{
-    AssetClassOf, AssetClasses, AttachmentKeys, Attachments, Budgets, CalcScenarios, Categories,
+    AssetClassOf, AssetClasses, Attachments, Budgets, CalcScenarios, Categories,
     CategorizationRules, Contacts as ContactRecords, CryptoAccounts, CryptoEvents, CryptoOverrides,
     CryptoPositions, CryptoSnapshots, CryptoTokens, DebtTerms, DepositRateSources,
     DiscardedImports, DocumentSettings, DocumentTemplates, Documents as DocumentRecords,
@@ -90,7 +90,6 @@ const DOCUMENTS_WRITE: &[Collection] = &[
     DocumentTemplates,
     DocumentSettings,
     Attachments,
-    AttachmentKeys,
     Transactions,
     Expected,
 ];

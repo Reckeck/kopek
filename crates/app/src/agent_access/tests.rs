@@ -3,6 +3,8 @@
 
 use std::collections::BTreeSet;
 
+use kopek_usecases::usecases::agent::Collection::AttachmentKeys;
+
 use super::{Access, Area, COMMANDS, OWNER_COMMANDS, RELEASES_LOCK_ALLOWED, all_rows, find};
 use crate::ipc::commands::tests::registered_names;
 
@@ -414,4 +416,17 @@ fn every_command_touching_a_key_or_an_endpoint_is_closed() {
             command.name
         );
     }
+}
+
+#[test]
+fn no_agent_write_may_change_an_attachment_key() {
+    let open: Vec<_> = COMMANDS
+        .iter()
+        .filter(|command| command.closed.is_none() && command.touches.contains(&AttachmentKeys))
+        .map(|command| command.name)
+        .collect();
+    assert!(
+        open.is_empty(),
+        "these commands may rewrite attachment keys: {open:?}"
+    );
 }
