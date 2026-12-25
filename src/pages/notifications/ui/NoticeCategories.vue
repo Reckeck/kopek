@@ -9,6 +9,7 @@ import { Card } from '@/shared/ui/card'
 import { SectionState } from '@/shared/ui/section-state'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
+import NoticeDelivery from './NoticeDelivery.vue'
 
 /**
  * What to notify about (boards 397321 phone, 1039771 desktop; the `settings` view of «Уведомления» since soon-notices B):
@@ -34,6 +35,7 @@ const toggle = (row: NoticeRow, on: boolean) => save.mutate(switchRow(row, confi
 <template>
   <SectionState :loading="!settings.vault && !settings.vaultFailed" :error="settings.vaultFailed" skeleton="list" @retry="settings.loadVault()">
     <div class="grid items-start gap-4 lg:gap-6" data-settings-notifications data-tour="settings-notifications">
+      <NoticeDelivery />
       <div v-for="(column, at) in columns" :key="at" class="grid gap-4 lg:gap-6">
         <Card v-for="group in column" :key="group.id" flush class="overflow-hidden px-4 pb-1" :class="group.id === 'other' && 'pt-1'">
           <h3 v-if="group.id !== 'other'" class="truncate pt-4 pb-1 text-base font-medium">{{ t(`settingsScreen.notify.${group.id}`) }}</h3>

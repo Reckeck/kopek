@@ -51,6 +51,7 @@ import { WHATS_NEW_UTILITY_BACKDATE } from './whats-new.utility-backdate.ts'
 import { WHATS_NEW_UTILITY_MONTH } from './whats-new.utility-month.ts'
 import { WHATS_NEW_UTILITY_METER_SUM } from './whats-new.utility-meter-sum.ts'
 import { WHATS_NEW_UTILITY_STATUS } from './whats-new.utility-status.ts'
+import { WHATS_NEW_ANDROID_BG_NOTIFY } from './whats-new.android-bg-notify.ts'
 import { WHATS_NEW_OPS_EXTRAS } from './whats-new.ops-extras.ts'
 import { WHATS_NEW_SMALL_LOSSES } from './whats-new.small-losses.ts'
 import { WHATS_NEW_UTILITY_RATES } from './whats-new.utility-rates.ts'
@@ -132,6 +133,7 @@ import { WHATS_NEW_TOAST_PILL } from './whats-new.toast-pill.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_ANDROID_BG_NOTIFY,
   ...WHATS_NEW_BUDGET_REVIEW_WAVE,
   ...WHATS_NEW_SOON_NOTICES,
   ...WHATS_NEW_TOAST_PILL,
