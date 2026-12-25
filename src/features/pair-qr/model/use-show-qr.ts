@@ -25,6 +25,7 @@ export function useShowQr(purpose: PairQrPurpose, onDone: () => void = () => und
   }
 
   async function start() {
+    await cancel()
     dispatch({ type: 'restart' })
     try {
       const opened = await call<PairQrView>('pair_qr_start', { purpose })

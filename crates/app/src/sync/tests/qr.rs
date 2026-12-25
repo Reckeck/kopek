@@ -853,3 +853,107 @@ async fn qr_a_proof_after_the_shower_already_tapped_is_refused_and_pairs_nothing
     assert!(closed, "the scanner was not told");
     assert_eq!(trusts(&shower), 0);
 }
+
+mod shown_code {
+    use kopek_sync::pairing_qr::{QrPayload, QrPurpose};
+
+    use super::*;
+
+    const PORT: u16 = 4321;
+
+    /// The text of the code the shower's screen would draw for its current window.
+    fn shown_text(shower: &TestHost) -> String {
+        let window = shower.hub().qr.show.clone().expect("a window is shown");
+        let window = window.lock().unwrap();
+        qr_session::payload_of(QrPurpose::Sync, &shower.0.key.public_hex(), &window, PORT)
+            .render()
+            .to_string()
+    }
+
+    /// What the scanner does with the text and "Continue": the hint is the
+    /// listener of the test, since the shower has no real port.
+    fn start(shower: &TestHost) {
+        shower.hub().run.as_mut().unwrap().port = PORT;
+        qr_session::start_sync(shower).unwrap();
+    }
+
+    fn scan_and_dial(
+        scanner: &TestHost,
+        text: &str,
+        addr: std::net::SocketAddr,
+    ) -> impl std::future::Future<Output = ()> + use<> {
+        let payload = QrPayload::parse_for(text, QrPurpose::Sync).expect("the text parses");
+        let target = Pending {
+            token: "token".into(),
+            purpose: payload.purpose,
+            scan: QrScan {
+                fingerprint: payload.fingerprint,
+                secret: payload.secret,
+            },
+            hints: vec![addr],
+        };
+        dial(scanner, target)
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn qr_a_payload_from_start_sync_pairs_through_scan_and_dial() {
+        let (shower, shower_events, scanner, scanner_events, _dir) = two_devices();
+        let shower_log = watch(shower.clone(), shower_events, true);
+        let scanner_log = watch(scanner.clone(), scanner_events, true);
+        start(&shower);
+        let text = shown_text(&shower);
+        let addr = listening(&shower).await;
+        tokio::spawn(scan_and_dial(&scanner, &text, addr));
+        until("both links live", || live(&shower) && live(&scanner)).await;
+        assert!(!told(&shower_log, "SYNC_BAD_CODE"));
+        assert!(!told(&scanner_log, "SYNC_BAD_CODE"));
+        assert_eq!(trusts(&shower), 1);
+        assert_eq!(trusts(&scanner), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn qr_restarting_the_show_screen_keeps_the_scanned_secret_valid() {
+        let (shower, shower_events, scanner, scanner_events, _dir) = two_devices();
+        let shower_log = watch(shower.clone(), shower_events, true);
+        let scanner_log = watch(scanner.clone(), scanner_events, true);
+        start(&shower);
+        let on_screen = shown_text(&shower);
+        start(&shower);
+        let addr = listening(&shower).await;
+        tokio::spawn(scan_and_dial(&scanner, &on_screen, addr));
+        until("both links live", || {
+            (live(&shower) && live(&scanner))
+                || told(&shower_log, "SYNC_BAD_CODE")
+                || told(&scanner_log, "SYNC_BAD_CODE")
+        })
+        .await;
+        assert!(
+            live(&shower) && live(&scanner),
+            "the picture on screen did not pair"
+        );
+        assert_eq!(trusts(&shower), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn qr_a_late_cancel_of_a_replaced_screen_leaves_the_live_window_open() {
+        let (shower, shower_events, scanner, scanner_events, _dir) = two_devices();
+        let shower_log = watch(shower.clone(), shower_events, true);
+        let scanner_log = watch(scanner.clone(), scanner_events, true);
+        start(&shower);
+        start(&shower);
+        let on_screen = shown_text(&shower);
+        qr_session::cancel(&shower, PairQrPurpose::Sync);
+        let addr = listening(&shower).await;
+        tokio::spawn(scan_and_dial(&scanner, &on_screen, addr));
+        until("both links live", || {
+            (live(&shower) && live(&scanner))
+                || told(&shower_log, "SYNC_BAD_CODE")
+                || told(&scanner_log, "SYNC_BAD_CODE")
+        })
+        .await;
+        assert!(
+            live(&shower) && live(&scanner),
+            "the live window was killed"
+        );
+    }
+}
