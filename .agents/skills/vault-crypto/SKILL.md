@@ -46,6 +46,16 @@ and the only path from old files.
 The user has a real vault. Every existing file must open and keep its data
 after an update.
 
+### Store only what cannot be computed
+
+Before adding a stored field or collection, ask whether it can be derived from
+what the vault already holds. If it can (a balance, a total, P&L, cost basis, a
+status, an aggregate, an index), it is not stored: compute it at runtime, in the
+domain crate, on read. A stored derived value goes stale, has to be migrated and
+conflicts in sync. Stored are the facts (operations, records, settings) and what
+no computation can restore: data fetched from outside (price and FX caches,
+readings of a source). If a computation is slow, cache it in memory, not in the file.
+
 ### Adding a field (the most common operation)
 
 1. Add the field with `#[serde(default)]` (and `#[ts(optional)]` if the

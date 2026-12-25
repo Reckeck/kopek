@@ -130,6 +130,11 @@ docs/                 # architecture, data-model, ipc, security, roadmap, ui-des
    chain starts at v1; the frozen `legacy_v4` transition is the one exception
    and the only path from old files. Payload format 1 (the old positional binary) is
    refused. Details: the `vault-crypto` skill.
+   **Store only what cannot be computed.** A value that can be derived from
+   the stored data (balances, totals, P&L, cost basis, statuses, aggregates,
+   indexes) is not written to the vault: it is computed at runtime. Stored are the
+   facts (operations, records, settings) and what no computation can restore:
+   data fetched from outside (price and FX caches, readings of a source).
 6. **IPC contract.** Keep `#[derive(TS)]` on all types from `ipc_contract.rs`
    and on the domain structs that reach commands. After a change, regenerate:
    `mise run gen-types`. Do not edit `src/shared/api/ipc.gen.d.ts` by hand.
