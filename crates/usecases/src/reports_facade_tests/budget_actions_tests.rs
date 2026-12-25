@@ -120,6 +120,7 @@ fn automation(name: &str, template: TransactionDraft) -> AutomationDraft {
         for_month_offset: None,
         operation_template_id: None,
         mandatory: None,
+        optional: false,
         name: name.into(),
         active: true,
         preset: None,

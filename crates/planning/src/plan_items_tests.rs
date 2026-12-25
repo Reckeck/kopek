@@ -71,6 +71,7 @@ fn monthly(name: &str, template: TransferTx, mandatory: Option<bool>) -> Automat
         for_month_offset: None,
         operation_template_id: None,
         mandatory,
+        optional: false,
     }
 }
 

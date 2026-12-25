@@ -141,6 +141,9 @@ pub const CANCELLED_REASON: &str = "cancelled";
 pub const OPERATION_DELETED: &str = "operation_deleted";
 /// The note of a run that went on from a «Нет» answer and did nothing.
 pub const ANSWERED_NO: &str = "answered_no";
+/// The note of a run of an optional automation that booked nothing (refused, failed, answered «Нет» or a question
+/// left unanswered past its day): for the user it did not happen, it is no failure.
+pub const NOT_HAPPENED: &str = "not_happened";
 
 /// One row of the journal: a run or a notice shown.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -301,6 +304,33 @@ pub fn answered_question(doc: &VaultDoc, run: &WorkflowRun) -> bool {
         && !doc.workflow_waits.iter().any(|wait| wait.run_id == run.id)
 }
 
+/// Whether the workflow is an automation the user marked «Необязательно».
+pub fn is_optional(workflow: &Workflow) -> bool {
+    workflow
+        .automation
+        .as_ref()
+        .is_some_and(|spec| spec.optional)
+}
+
+/// A question of an optional automation still unanswered after the end of its planned day: nobody waits on it
+/// any more, it is «не было». `planned_at` is the run's `as_of`, its schedule moment or when it started.
+pub fn question_lapsed(
+    workflow: &Workflow,
+    planned_at: &str,
+    now: i64,
+    cal: &calendar::Calendar,
+) -> bool {
+    is_optional(workflow)
+        && cal
+            .date_of_iso(planned_at)
+            .is_some_and(|day| day < cal.date_of(now))
+}
+
+/// The moment a run or a wait was planned for.
+pub fn planned_moment<'a>(as_of: Option<&'a str>, trigger: &'a str, fallback: &'a str) -> &'a str {
+    as_of.unwrap_or_else(|| trigger.strip_prefix("schedule ").unwrap_or(fallback))
+}
+
 /// One run as a journal row. `asked` reads the money a sleeping run will
 /// move from the graph it slept in (`(graph, memo)`), which only the
 /// scenario may parse.
@@ -309,10 +339,20 @@ pub fn journal_entry(
     workflow: &Workflow,
     run: &WorkflowRun,
     asked: impl Fn(&str, &str) -> CardMoney,
+    now: i64,
+    cal: &calendar::Calendar,
 ) -> JournalEntry {
     let late = booked_late(doc, run);
+    let optional = is_optional(workflow);
+    let lapsed = || {
+        let moment = planned_moment(run.as_of.as_deref(), &run.trigger, &run.started_at);
+        question_lapsed(workflow, moment, now, cal)
+    };
     let (status, note) = match &run.outcome {
         _ if late.is_some() => (JournalStatus::Done, String::new()),
+        RunOutcome::Done if optional && answered_no(run) => {
+            (JournalStatus::Skipped, NOT_HAPPENED.into())
+        }
         RunOutcome::Done if answered_no(run) => (JournalStatus::Skipped, ANSWERED_NO.into()),
         RunOutcome::Done if operations_deleted(doc, run) => {
             (JournalStatus::Skipped, OPERATION_DELETED.into())
@@ -321,9 +361,13 @@ pub fn journal_entry(
         RunOutcome::Dropped { reason } if reason == CANCELLED_REASON => {
             (JournalStatus::Cancelled, String::new())
         }
+        RunOutcome::Asking { .. } if lapsed() => (JournalStatus::Skipped, NOT_HAPPENED.into()),
         RunOutcome::Asking { question, .. } => (JournalStatus::Asking, question.clone()),
         RunOutcome::Waiting { until } => (JournalStatus::Waiting, until.clone()),
         RunOutcome::Partial { failed } => (JournalStatus::Partial, failed.join("; ")),
+        RunOutcome::Failed { .. } | RunOutcome::Rejected { .. } if optional => {
+            (JournalStatus::Skipped, NOT_HAPPENED.into())
+        }
         RunOutcome::Failed { message } => (JournalStatus::Failed, message.clone()),
         RunOutcome::Stopped { reason } => (JournalStatus::Stopped, reason.clone()),
         RunOutcome::Rejected { .. } => (JournalStatus::Rejected, String::new()),

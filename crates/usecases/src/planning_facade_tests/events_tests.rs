@@ -17,6 +17,7 @@ fn salary_automation(store: &str) -> AutomationDraft {
         for_month_offset: None,
         operation_template_id: None,
         mandatory: None,
+        optional: false,
         name: "Pay".into(),
         active: true,
         preset: None,

@@ -32,6 +32,7 @@ fn card_follows_the_salary_and_the_journal_shows_the_asked_share() {
             for_month_offset: None,
             operation_template_id: None,
             mandatory: None,
+            optional: false,
             name: "Salary".into(),
             active: true,
             preset: None,
@@ -144,7 +145,8 @@ fn card_follows_the_salary_and_the_journal_shows_the_asked_share() {
         graph: String::new(),
     });
 
-    let journal = crate::usecases::planning::automation_card::automation_journal(&vault, 20);
+    let journal =
+        crate::usecases::planning::automation_card::automation_journal(&vault, 20, 0, "UTC");
     let asked = journal.iter().find(|entry| entry.id == "run1").unwrap();
     assert_eq!(asked.status, JournalStatus::Asking);
     assert_eq!(asked.wait_id.as_deref(), Some("wait1"));

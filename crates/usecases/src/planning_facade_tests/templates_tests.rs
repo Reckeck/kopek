@@ -104,6 +104,7 @@ fn automation_using(vault: &mut Session, card: &str, template_id: &str) {
             for_month_offset: None,
             operation_template_id: None,
             mandatory: None,
+            optional: false,
         },
     )
     .unwrap();

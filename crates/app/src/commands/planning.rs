@@ -767,11 +767,15 @@ pub async fn preview_automation_dates(
 pub async fn list_automation_journal(
     limit: Option<usize>,
     state: State<'_, AppState>,
+    app: AppHandle,
 ) -> Result<Vec<kopek_planning::automation_card::JournalEntry>, IpcError> {
+    let zone = current_zone(&app);
     with_vault(&state, |vault| {
         Ok(automation_card::automation_journal(
             vault,
             limit.unwrap_or(100).min(500),
+            now_secs(),
+            &zone,
         ))
     })
 }

@@ -76,6 +76,7 @@ pub fn automation_of(
         for_month_offset: spec.for_month_offset,
         operation_template_id: spec.operation_template_id.clone(),
         mandatory: spec.mandatory,
+        optional: spec.optional,
     })
 }
 
@@ -148,7 +149,15 @@ pub fn automation_run_of(doc: &VaultDoc, run: &WorkflowRun) -> Option<Automation
             .strip_prefix("schedule ")
             .map_or_else(|| run.started_at.clone(), str::to_string),
     };
+    let optional = doc
+        .workflows
+        .iter()
+        .find(|workflow| workflow.id == run.workflow_id)
+        .is_some_and(crate::automation_card::is_optional);
     let outcome = match &run.outcome {
+        RunOutcome::Rejected { .. } | RunOutcome::Failed { .. } if optional => {
+            AutomationOutcome::Skipped
+        }
         RunOutcome::Done | RunOutcome::Partial { .. } => AutomationOutcome::Created {
             tx_id: run.created.first()?.clone(),
         },

@@ -190,12 +190,25 @@ fn asked_money(graph: &Graph, memo: &str) -> CardMoney {
 }
 
 /// One run as a journal row; a sleeping run's money is read from its graph.
-fn journal_entry(vault: &Session, workflow: &Workflow, run: &WorkflowRun) -> JournalEntry {
-    let mut entry = rules::journal_entry(&vault.doc, workflow, run, |source, memo| {
-        Graph::parse(source)
-            .map(|graph| asked_money(&graph, memo))
-            .unwrap_or_default()
-    });
+fn journal_entry(
+    vault: &Session,
+    workflow: &Workflow,
+    run: &WorkflowRun,
+    now: i64,
+    cal: &Calendar,
+) -> JournalEntry {
+    let mut entry = rules::journal_entry(
+        &vault.doc,
+        workflow,
+        run,
+        |source, memo| {
+            Graph::parse(source)
+                .map(|graph| asked_money(&graph, memo))
+                .unwrap_or_default()
+        },
+        now,
+        cal,
+    );
     // A run stamps the schedule zone into the settings, so a run always finds it; UTC is a fallback.
     entry.book = book_skipped::book_state(vault, run, "UTC");
     entry
@@ -208,7 +221,13 @@ fn listed(vault: &Session, run: &WorkflowRun) -> bool {
 }
 
 /// Every run and every reminder or alert shown, the newest first.
-pub fn automation_journal(vault: &Session, limit: usize) -> Vec<JournalEntry> {
+pub fn automation_journal(
+    vault: &Session,
+    limit: usize,
+    now: i64,
+    zone: &str,
+) -> Vec<JournalEntry> {
+    let cal = Calendar::new(zone);
     let mut out: Vec<JournalEntry> = vault
         .doc
         .workflow_runs
@@ -220,7 +239,7 @@ pub fn automation_journal(vault: &Session, limit: usize) -> Vec<JournalEntry> {
                 .workflows
                 .iter()
                 .find(|workflow| workflow.id == run.workflow_id)?;
-            Some(journal_entry(vault, workflow, run))
+            Some(journal_entry(vault, workflow, run, now, &cal))
         })
         .collect();
     out.extend(rules::notice_entries(
@@ -246,7 +265,7 @@ pub fn automation_card(vault: &Session, id: &str, now: i64, zone: &str) -> Resul
         .rev()
         .filter(|run| run.workflow_id == id && listed(vault, run))
         .take(CARD_RUNS)
-        .map(|run| journal_entry(vault, workflow, run))
+        .map(|run| journal_entry(vault, workflow, run, now, &cal))
         .collect();
     let mut card = AutomationCard {
         kind: MineKind::Scheme,
