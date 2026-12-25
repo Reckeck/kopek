@@ -9,7 +9,7 @@ export const WHATS_NEW_DELETE_LINKS: WhatsNewEntry[] = [
     points: [
       { key: 'archive', route: 'wallet' },
       { key: 'delete', route: 'wallet' },
-      { key: 'utilities', route: 'money-bills' },
+      { key: 'utilities', route: 'money-upcoming' },
     ],
   },
   {

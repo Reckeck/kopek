@@ -1,7 +1,6 @@
 export { default as AutomationsSection } from './ui/AutomationsSection.vue'
 export { default as AutomationsMine } from './ui/AutomationsMine.vue'
 export { default as AutomationsJournal } from './ui/AutomationsJournal.vue'
-export { default as AutomationsAlerts } from './ui/AutomationsAlerts.vue'
 export { default as AutomationRule } from './ui/AutomationRule.vue'
 export { default as AutomationsSource } from './ui/AutomationsSource.vue'
 export { default as WorkflowEdit } from './ui/WorkflowEdit.vue'

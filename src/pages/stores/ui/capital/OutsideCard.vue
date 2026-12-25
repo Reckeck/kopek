@@ -28,7 +28,7 @@ const { t } = useI18n()
       </template>
       <template #action>
         <RouterLink
-          :to="{ name: 'planned' }"
+          :to="{ name: 'money-upcoming' }"
           :class="[CARD_HEAD_LINK, 'font-medium']"
           data-expected-all
         >

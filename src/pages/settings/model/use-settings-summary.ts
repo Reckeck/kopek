@@ -12,7 +12,7 @@ import { currencySymbol, pluralForm } from '@/shared/lib/format'
 import { useSettingsStore } from '@/shared/store/settings'
 
 import { backupWhen, lastBackup } from '../lib/backups'
-import { fullConfig } from '../lib/notifications'
+import { fullConfig } from '@/shared/lib/notice-categories'
 
 export const BACKUPS_KEY = ['vault-backups'] as const
 

@@ -59,6 +59,7 @@ import { WHATS_NEW_LEVELS } from './whats-new.levels.ts'
 import { WHATS_NEW_ACCOUNT_OPERATION } from './whats-new.account-operation.ts'
 import { WHATS_NEW_BUDGET_TABS } from './whats-new.budget-tabs.ts'
 import { WHATS_NEW_BUDGET_V2 } from './whats-new.budget-v2.ts'
+import { WHATS_NEW_SOON_NOTICES } from './whats-new.soon-notices.ts'
 import { WHATS_NEW_MONTH_FLOW } from './whats-new.month-flow.ts'
 import { WHATS_NEW_MONTH_PLAN } from './whats-new.month-plan.ts'
 import { WHATS_NEW_POTS } from './whats-new.pots.ts'
@@ -130,6 +131,7 @@ import { WHATS_NEW_TOAST_PILL } from './whats-new.toast-pill.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_SOON_NOTICES,
   ...WHATS_NEW_TOAST_PILL,
   ...WHATS_NEW_MONEY_BY_CURRENCY,
   ...WHATS_NEW_BUDGET_V2,

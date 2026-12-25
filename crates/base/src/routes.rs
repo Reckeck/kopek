@@ -1,7 +1,7 @@
 //! Names of the UI routes the backend links to (notices, the tray). The UI
 //! router owns the list; `tests/checks/routes.check.ts` checks each name here
 //! against `src/app/providers/router`, so a renamed route fails `mise run check`.
-//! A link may carry a query after the name (`money-bills?view=reminders`): a
+//! A link may carry a query after the name (`notifications?view=reminders`): a
 //! view of one page rather than a route of its own.
 
 #[macro_export]
@@ -25,9 +25,12 @@ routes! {
     PEOPLE = "contacts",
     AUTOMATIONS = "automations",
     AUTOMATIONS_JOURNAL = "automations-journal",
-    AUTOMATIONS_ALERTS = "automations-alerts",
-    BILLS_REMINDERS = "money-bills?view=reminders",
-    BILLS_UTILITIES = "money-bills?view=utilities",
+    UPCOMING = "money-upcoming",
+    UPCOMING_UTILITIES = "money-upcoming?view=utilities",
+    NOTIFICATIONS = "notifications",
+    NOTIFICATIONS_REMINDERS = "notifications?view=reminders",
+    NOTIFICATIONS_ALERTS = "notifications?view=alerts",
+    NOTIFICATIONS_SETTINGS = "notifications?view=settings",
     SETTINGS = "settings",
     SETTINGS_SOURCES = "settings?section=sources",
     WALLET = "wallet",
@@ -35,6 +38,12 @@ routes! {
     CATEGORIES = "money-categories",
     WORKFLOW_EDIT = "workflow-edit",
 }
+
+/// The former name of [`NOTIFICATIONS_ALERTS`]: `kopek-reports` still names it (another task owns that crate now);
+/// it holds the new link.
+pub const AUTOMATIONS_ALERTS: &str = NOTIFICATIONS_ALERTS;
+/// The former name of [`NOTIFICATIONS_REMINDERS`], see [`AUTOMATIONS_ALERTS`].
+pub const BILLS_REMINDERS: &str = NOTIFICATIONS_REMINDERS;
 
 /// The inflation section of the settings window (`?settings=<group>&section=<id>`).
 pub const SETTINGS_INFLATION: &str = "/?settings=accounting&section=inflation";
@@ -44,12 +53,23 @@ pub const SETTINGS_INFLATION: &str = "/?settings=accounting&section=inflation";
 const RENAMED: &[(&str, &str)] = &[
     ("money-health", MONEY),
     ("/money/health", MONEY),
-    ("automations-reminders", BILLS_REMINDERS),
-    ("/automations/reminders", BILLS_REMINDERS),
-    // «Платежи» lost its address (budget v2): bills and reminders have their own page.
-    ("money-regular?view=reminders", BILLS_REMINDERS),
-    ("money-regular?view=utilities", BILLS_UTILITIES),
-    ("money-regular", BILLS_UTILITIES),
+    ("automations-reminders", NOTIFICATIONS_REMINDERS),
+    ("/automations/reminders", NOTIFICATIONS_REMINDERS),
+    // «Платежи» lost its address (budget v2): bills and reminders had their own page.
+    ("money-regular?view=reminders", NOTIFICATIONS_REMINDERS),
+    ("money-regular?view=utilities", UPCOMING_UTILITIES),
+    ("money-regular", UPCOMING_UTILITIES),
+    // «Счета и напоминания» and «Запланировано» joined «Скоро», the reminders and the price alerts «Уведомления»,
+    // the notification settings left «Настройки» for it (soon-notices).
+    ("money-bills?view=reminders", NOTIFICATIONS_REMINDERS),
+    ("money-bills?view=utilities", UPCOMING_UTILITIES),
+    ("money-bills", UPCOMING),
+    ("/money/bills", UPCOMING),
+    ("planned", UPCOMING),
+    ("/planned", UPCOMING),
+    ("automations-alerts", NOTIFICATIONS_ALERTS),
+    ("/automations/alerts", NOTIFICATIONS_ALERTS),
+    ("settings?section=notifications", NOTIFICATIONS_SETTINGS),
     ("automations-sources", SETTINGS_SOURCES),
     ("/automations/sources", SETTINGS_SOURCES),
     ("stores", CAPITAL),
@@ -111,9 +131,13 @@ mod tests {
 
     #[test]
     fn links_are_known() {
-        assert!(is_known_link(AUTOMATIONS_ALERTS));
+        assert!(is_known_link(NOTIFICATIONS_ALERTS));
         assert!(is_known_link(SETTINGS_INFLATION));
-        assert!(is_known_link(BILLS_REMINDERS));
+        assert!(is_known_link(NOTIFICATIONS_REMINDERS));
+        assert!(is_known_link(UPCOMING_UTILITIES));
+        assert!(!is_known_link("money-bills"));
+        assert!(!is_known_link("planned"));
+        assert!(!is_known_link("automations-alerts"));
         assert!(is_known_link("wallet:abc"));
         assert!(is_known_link("open:goal:abc"));
         assert!(!is_known_link("planning-alerts"));
@@ -124,14 +148,42 @@ mod tests {
     #[test]
     fn old_links_lead_to_the_merged_pages() {
         assert_eq!(current_link("money-health"), MONEY);
-        assert_eq!(current_link("automations-reminders"), BILLS_REMINDERS);
+        assert_eq!(
+            current_link("automations-reminders"),
+            NOTIFICATIONS_REMINDERS
+        );
         assert_eq!(current_link("automations-sources"), SETTINGS_SOURCES);
         assert_eq!(current_link("stores"), CAPITAL);
         assert_eq!(current_link("transactions-calendar"), TRANSACTIONS_CALENDAR);
-        assert_eq!(current_link("/automations/reminders"), BILLS_REMINDERS);
+        assert_eq!(
+            current_link("/automations/reminders"),
+            NOTIFICATIONS_REMINDERS
+        );
         assert_eq!(
             current_link("money-regular?view=reminders"),
-            BILLS_REMINDERS
+            NOTIFICATIONS_REMINDERS
+        );
+        assert_eq!(
+            current_link("money-bills?view=reminders"),
+            "notifications?view=reminders"
+        );
+        assert_eq!(
+            current_link("money-bills?view=utilities"),
+            "money-upcoming?view=utilities"
+        );
+        assert_eq!(current_link("money-bills"), UPCOMING);
+        assert_eq!(current_link("planned"), UPCOMING);
+        assert_eq!(current_link("/planned"), UPCOMING);
+        assert_eq!(
+            current_link("automations-alerts"),
+            "notifications?view=alerts"
+        );
+        assert_eq!(current_link("/automations/alerts"), NOTIFICATIONS_ALERTS);
+        assert_eq!(AUTOMATIONS_ALERTS, NOTIFICATIONS_ALERTS);
+        assert_eq!(BILLS_REMINDERS, NOTIFICATIONS_REMINDERS);
+        assert_eq!(
+            current_link("settings?section=notifications"),
+            NOTIFICATIONS_SETTINGS
         );
         assert_eq!(current_link("transactions"), "money-operations");
         assert_eq!(current_link("/transactions"), TRANSACTIONS);

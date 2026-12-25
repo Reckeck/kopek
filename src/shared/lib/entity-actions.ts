@@ -168,17 +168,22 @@ const ACTIONS: Record<EntityKind, EntityAction[]> = {
   reminder: [
     {
       ...page('entity.action.openReminders', (target) => ({
-        name: 'money-bills',
+        name: 'notifications',
         query: { view: 'reminders', focus: target.id },
       })),
       icon: CalendarClock,
     },
   ],
-  alert: [focusPage('entity.action.openAlerts', 'automations-alerts')],
+  alert: [
+    page('entity.action.openAlerts', (target) => ({
+      name: 'notifications',
+      query: { view: 'alerts', focus: target.id },
+    })),
+  ],
   asset: [
     operations((id) => emptyTxFilter({ text: assetSearchText(id) }), 'entity.action.assetOperations'),
     { id: 'new-alert', icon: Bell, labelKey: 'entity.action.newAlert', dialog: 'alert', area: 'advanced' },
-    page('entity.action.openAlerts', () => ({ name: 'automations-alerts' })),
+    page('entity.action.openAlerts', () => ({ name: 'notifications', query: { view: 'alerts' } })),
   ],
   defi_position: [page('entity.action.openPositions', () => ({ name: 'crypto-positions' }))],
   document: [page('entity.action.openDocument', (target) => ({ name: 'document', params: { id: target.id } }))],

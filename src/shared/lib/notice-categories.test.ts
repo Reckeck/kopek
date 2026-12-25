@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { fullConfig, NOTICE_GROUPS, rowEnabled, switchRow } from './notifications'
+import { fullConfig, NOTICE_GROUPS, rowEnabled, switchRow } from './notice-categories'
 
 const cfg = (category: NoticeCategory, enabled: boolean) => ({ category, enabled }) as NoticeCategoryCfg
 

@@ -7,8 +7,7 @@ How to use Kopek. The wording of the buttons follows the app; the short "What's 
 
 - **The sidebar** has four sections: **Home**, **Budget**, **People** and **Capital**. At the bottom are
   **Settings** and **Lock**. On a phone the four sections are a bottom bar. **Budget** has four pages —
-  **Month**, **Operations** (the journal), **Payments** (what is scheduled; **Automations** open from its **More** block
-  at the advanced level) and **Reports**: sub-items under **Budget** in the sidebar, one row of tabs over the page on a
+  **Month**, **Operations** (the journal), **Upcoming** (what comes and goes in the next 30 days) and **Reports**: sub-items under **Budget** in the sidebar, one row of tabs over the page on a
   phone. Alt 1–4 open the sections.
 - **New transaction** (the button at the top of the sidebar, a "+" on a phone) opens the quick add form from any
   screen. In **Settings › Device › Keys** you can set a shortcut that opens it even from another program (off by
@@ -20,7 +19,7 @@ How to use Kopek. The wording of the buttons follows the app; the short "What's 
   person) in a panel next to the column, on a phone in a sheet over it. Names inside the details are links, and a
   right click (on a phone the "⋯" button) on a row, an account or a person opens its quick actions.
 - **The profile menu** (the round button at the top right) holds the vault: its name and protection level, **Lock**,
-  **Recurring and automations**, **Planned**, **Sync and devices**, **Save a backup**, **Tools**, **Help and learning**
+  **Notifications**, **Recurring and automations**, **Sync and devices**, **Save a backup**, **Tools**, **Help and learning**
   and **Switch vault**. Categories live in **Settings › Accounting**.
 - **Tours and the sandbox.** Every screen has a short tour (**?** in the header; on the first visit it starts by
   itself); **Help and learning** in the profile menu opens it, the lessons, "What's new" and the shortcuts.
@@ -35,7 +34,7 @@ The first screen shows, top to bottom:
   next payment, and the lowest balance in the next 30 days.
 - **To do:** questions that wait for you, for example "Salary arrived: split it?", "Has the money arrived?", an
   interest payment to check, a skipped run to record.
-- **Next 7 days:** payments, receipts, reminders and expectations of the week; "Plan" opens the calendar.
+- **Next 7 days:** payments, receipts, reminders and expectations of the week; "Upcoming" opens **Budget › Upcoming**.
 - **Accounts** with their balances, **Recent operations** and **Where the money went** for the month, with a link to
   the report.
 
@@ -328,14 +327,21 @@ switch on and off): a rule puts an operation into a category by its text. Each c
 mandatory, everyday, savings or bookkeeping); bookkeeping ones (trading, transfers, exchange) are not part of the
 budget. A category can have a default period and can be marked essential or passive income.
 
-### Regular, calendar and utilities
+### Upcoming and utilities
 
-**Budget › Payments** is one page: the month's payments as a list or a **Calendar** by day (the two icons at the top
-left) and **New payment**; the **More** block under them opens **Utilities** and **Reminders** (a chip leads back) and,
-at the advanced level, **Automations** and their **Journal**. The calendar and the budget also show what will
-still go out this month.
+**Budget › Upcoming** is one feed of the next 30 days: the money in transit on top (**Arrived**, **Shift**, **Cancel**
+in the row), then day by day the payments, bills, debts, reminders and the money you expect, with the totals
+**Coming in** and **Going out** in the main currency. **Plan** and **Expecting money** add a planned transfer or
+awaited income (at the advanced level; the simple level shows no expected money), the finished ones fold into
+**Done**, and the **Utilities** of your property follow as a part of the page.
 
-**Utilities** live inside property: a home's page or **Regular › Utilities**. Three kinds of bills:
+### Notifications
+
+**Notifications** in the profile menu is one page with four views: the **Journal** of what the app told you (the
+unread count is on its chip; **Read all**), **Reminders**, **Price alerts** (advanced level) and **What to send**, the
+categories of notifications. **Settings › Accounting › Notifications** leads there.
+
+**Utilities** live inside property: a home's page or **Budget › Upcoming**. Three kinds of bills:
 
 - **By meter** (electricity, water, gas): a unit and a tariff. Once a month you enter a reading; the amount is
   (reading − previous reading) × tariff. The app does not accept a reading lower than the previous one.
@@ -523,7 +529,7 @@ a hidden area (a link, a bookmark) opens a short explanation with a button that 
 | Section | What is in it |
 |---|---|
 | **Appearance** | theme (Light, Dark, Auto) and a colour theme for each, language, main currency, followed currencies and rates |
-| **Accounting** | categories and rules, data sources, notifications |
+| **Accounting** | categories and rules, data sources; a link to **Notifications › What to send** |
 | **Level and modules** | the level (Simple, Advanced) and the modules Crypto, Business and Property on and off |
 | **Taxes and reporting** | the blocks above |
 | **Documents** | country templates, numbering, signature |

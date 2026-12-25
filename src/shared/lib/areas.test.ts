@@ -19,12 +19,13 @@ describe('areas', () => {
 
   it('names the area of a location, by route or by view', () => {
     expect(areaOfLocation('automations')).toBe('advanced')
-    expect(areaOfLocation('planned')).toBe('advanced')
+    expect(areaOfLocation('notifications', { view: 'alerts' })).toBe('advanced')
+    expect(areaOfLocation('notifications')).toBeNull()
     expect(areaOfLocation('money-operations', { view: 'taxes' })).toBe('advanced')
     expect(areaOfLocation('money-operations', { view: 'calendar' })).toBeNull()
     expect(areaOfLocation('money-taxes')).toBe('business')
-    expect(areaOfLocation('money-bills', { view: 'utilities' })).toBe('property')
-    expect(areaOfLocation('money-bills')).toBeNull()
+    expect(areaOfLocation('money-upcoming', { view: 'utilities' })).toBe('property')
+    expect(areaOfLocation('money-upcoming')).toBeNull()
     expect(areaOfLocation('dashboard')).toBeNull()
     for (const name of [...ADVANCED_ROUTES, ...BUSINESS_MODULE_ROUTES])
       expect(areaOfLocation(name), name).not.toBeNull()
@@ -53,7 +54,7 @@ describe('areas', () => {
     expect(areas.shown('automations')).toBe(false)
     expect(areas.shown('money-operations', { view: 'bonuses' })).toBe(false)
     expect(areas.shown('money-taxes')).toBe(false)
-    expect(areas.shown('money-bills', { view: 'utilities' })).toBe(true)
+    expect(areas.shown('money-upcoming', { view: 'utilities' })).toBe(true)
     expect(areas.shown('money-operations')).toBe(true)
   })
 

@@ -38,7 +38,7 @@ for (const width of WIDTHS) {
     await app.waitFor(ready, 'the page')
     const phone = width === 390
     const pages = phone ? '[data-budget-tabs] [role="tab"]' : '[data-section-pages] [data-section-page]'
-    expect(await app.page.eval<number>(`return document.querySelectorAll(${JSON.stringify(pages)}).length`)).toBe(3)
+    expect(await app.page.eval<number>(`return document.querySelectorAll(${JSON.stringify(pages)}).length`)).toBe(4)
     expect(await app.exists('[data-budget-tabs]')).toBe(phone)
     if (phone) {
       expect(await app.text('header h1')).toBe('Budget')
@@ -50,7 +50,7 @@ for (const width of WIDTHS) {
         await app.page.eval<string[]>(
           `return [...document.querySelectorAll('[data-section-pages] [data-section-page]')].map((page) => page.dataset.sectionPage)`,
         ),
-      ).toEqual(['money', 'money-operations', 'money-review'])
+      ).toEqual(['money', 'money-operations', 'money-upcoming', 'money-review'])
       await app.click('[data-section-page="money-review"]')
     }
     await app.waitFor(`return location.pathname === '/money/review'`, 'the review')

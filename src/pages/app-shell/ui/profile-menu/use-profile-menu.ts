@@ -5,7 +5,6 @@ import {
   Archive,
   CircleHelp,
   Bell,
-  CalendarClock,
   FolderOpen,
   Layers,
   Link,
@@ -67,7 +66,6 @@ export function useProfileMenu() {
   const help = useHelp()
 
   const open = ref(false)
-  const notificationsOpen = ref(false)
   const { unread } = useUnreadNotices()
   const sync = useSyncIndicator()
   const facts = useVaultFacts(open)
@@ -105,21 +103,15 @@ export function useProfileMenu() {
       leads: true,
       run: () => go({ name: 'settings' }),
     },
-    // «Запланировано» (v34-q9): planned and in-transit money, from the top bar on a phone too.
-    planned: {
-      id: 'planned',
-      icon: CalendarClock,
-      label: t('planned.titleShort'),
-      leads: true,
-      run: () => go({ name: 'planned' }),
-    },
-    // «Уведомления» (docs/ui-overlays.md, layer 8): the journal opens in place, the count of unread ones is at the end.
+    // «Уведомления» (soon-notices B): the page of the journal, the reminders, the alerts and their settings; the count of
+    // unread ones is at the end.
     notifications: {
       id: 'notifications',
       icon: Bell,
       label: t('notices.title'),
       badge: unread.value || undefined,
-      run: () => close(() => (notificationsOpen.value = true)),
+      leads: true,
+      run: () => go({ name: 'notifications' }),
     },
     // The sync section of «Настройки» (alone on a phone, Q33): the devices and «Добавить устройство» live there.
     sync: {
@@ -193,5 +185,5 @@ export function useProfileMenu() {
   )
   const entries = computed<ProfileEntry[]>(() => groups.value.flatMap((group) => group.entries))
 
-  return { open, notificationsOpen, unread, attention, vaultName, vaultLevel, groups, entries }
+  return { open, unread, attention, vaultName, vaultLevel, groups, entries }
 }

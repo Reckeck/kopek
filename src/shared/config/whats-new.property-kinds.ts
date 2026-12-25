@@ -8,7 +8,7 @@ export const WHATS_NEW_PROPERTY_KINDS: WhatsNewEntry[] = [
     points: [
       { key: 'create', route: 'wallet' },
       { key: 'page', route: 'wallet' },
-      { key: 'utilities', route: 'money-bills' },
+      { key: 'utilities', route: 'money-upcoming' },
     ],
   },
 ]

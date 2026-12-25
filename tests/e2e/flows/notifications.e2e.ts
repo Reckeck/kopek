@@ -1,9 +1,9 @@
 import { expect, test } from '../harness/app'
-import type { App, Width } from '../harness/app'
+import type { App } from '../harness/app'
 
 const ITEM = '[data-overlay="profile-menu"] [data-profile-item="notifications"]'
 const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
-const LIST = '[data-overlay="notifications"]'
+const LIST = '[data-notifications-page]'
 
 /** The mock keeps its notices in the page's memory: every test makes sure one unread notice is there. */
 const sendUnread = (app: App) =>
@@ -11,23 +11,11 @@ const sendUnread = (app: App) =>
     `${CALL} await call('send_test_notification'); const { queryClient } = await import('/src/app/providers/query/index.ts'); await queryClient.invalidateQueries({ queryKey: ['notifications'] }); return true`,
   )
 
-async function openList(app: App, width: Width) {
-  await sendUnread(app)
-  await app.at('/', { width })
-  await app.click('[data-profile-trigger]')
-  await app.waitFor(`return document.querySelector('${ITEM}') !== null`, 'the notifications row')
-  await app.click(ITEM)
-  await app.waitFor(`return document.querySelector('${LIST} [data-notice]') !== null`, 'the notification list')
-  await app.waitFor(`return !document.querySelector('[data-overlay="profile-menu"]')`, 'the menu closed')
-}
-
 const unreadCount = (app: App) =>
   app.page.eval<number>(`return document.querySelectorAll('${LIST} [data-unread]').length`)
 
 for (const width of [1280, 390] as const) {
-  test(`${width}: the profile menu row opens the notification list; reading one and all clears the count`, async ({
-    app,
-  }) => {
+  test(`${width}: the profile menu row opens the notifications page; reading all clears the count`, async ({ app }) => {
     await app.unlock()
     await sendUnread(app)
     await app.at('/', { width })
@@ -36,27 +24,18 @@ for (const width of [1280, 390] as const) {
     const badge = Number(await app.text(`${ITEM} [data-profile-badge]`))
     expect(badge).toBeGreaterThanOrEqual(1)
     await app.click(ITEM)
-    await app.waitFor(`return document.querySelector('${LIST} [data-notice]') !== null`, 'the notification list')
+    await app.waitFor(`return location.pathname === '/notifications'`, 'the page')
+    await app.waitFor(`return document.querySelector('${LIST} [data-notice]') !== null`, 'the journal')
+    expect(await app.exists('[data-overlay="profile-menu"]')).toBe(false)
     expect(await unreadCount(app)).toBe(badge)
-    expect(
-      await app.page.eval<number>(`return document.querySelectorAll('${LIST} [data-notice]').length`),
-    ).toBeGreaterThan(1)
-    await app.screenshot(`notifications-list-${width}`)
+    expect(Number(await app.text('[data-notifications-unread]'))).toBe(badge)
 
     await app.click('[data-notifications-read-all]')
     await app.waitFor(`return document.querySelectorAll('${LIST} [data-unread]').length === 0`, 'all read')
     expect(await app.exists('[data-notifications-read-all]')).toBe(false)
-    await app.screenshot(`notifications-read-${width}`)
-    await app.press('Escape')
+    expect(await app.exists('[data-notifications-unread]')).toBe(false)
   })
 }
-
-test('Escape closes the list', async ({ app }) => {
-  await app.unlock()
-  await openList(app, 1280)
-  await app.press('Escape')
-  await app.waitFor(`return document.querySelector('${LIST}') === null`, 'the list closed')
-})
 
 for (const width of [1280, 390] as const) {
   test(`${width}: «Это устройство» switches the autostart on and off`, async ({ app }) => {

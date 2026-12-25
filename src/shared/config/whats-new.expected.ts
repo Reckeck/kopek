@@ -3,7 +3,7 @@ import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_EXPECTED: WhatsNewEntry[] = [
   { id: 'quickExpected', date: '2026-12-01', points: [{ key: 'quick', route: 'dashboard' }] },
-  { id: 'planned', date: '2026-12-01', points: [{ key: 'list', route: 'planned' }] },
+  { id: 'planned', date: '2026-12-01', points: [{ key: 'list', route: 'money-upcoming' }] },
   {
     id: 'vehicleLog',
     date: '2026-12-01',

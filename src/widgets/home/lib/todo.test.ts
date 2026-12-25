@@ -32,13 +32,16 @@ describe('todoRoute', () => {
   it('opens the overdue bill sheet of its home and month', () => {
     const bill = { ...todo('utility_overdue', 'store', 'home1'), date: '2026-12-10' }
     expect(todoRoute(bill)).toEqual({
-      name: 'money-bills',
+      name: 'money-upcoming',
       query: { view: 'utilities', property: 'home1', bill: '2026-12' },
     })
   })
 
   it('falls back to the bills list without a home or a date', () => {
-    expect(todoRoute(todo('utility_overdue', 'store'))).toEqual({ name: 'money-bills', query: { view: 'utilities' } })
+    expect(todoRoute(todo('utility_overdue', 'store'))).toEqual({
+      name: 'money-upcoming',
+      query: { view: 'utilities' },
+    })
   })
 })
 
@@ -53,7 +56,7 @@ describe('next payment', () => {
       amount: 512.4,
       currency: 'USD',
       overdue: true,
-      to: { name: 'money-bills', query: { property: 'home1', bill: '2026-12' } },
+      to: { name: 'money-upcoming', query: { property: 'home1', bill: '2026-12' } },
     })
   })
 

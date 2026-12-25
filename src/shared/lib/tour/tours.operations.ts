@@ -23,11 +23,6 @@ function workflows(own: TourStep[]): TourStep[] {
   return [{ target: 'section-tabs', key: 'workflows.tabs', side: 'bottom' }, ...own]
 }
 
-/** The tabs «More» holds share the planning strip text. */
-function planning(own: TourStep[]): TourStep[] {
-  return [{ target: 'section-tabs', key: 'planning.tabs', side: 'bottom' }, ...own]
-}
-
 /** The node editor: new and saved workflows alike (a saved one shows this tour, see `TOUR_ALIASES`). */
 const WORKFLOW_EDITOR: TourStep[] = [
   { target: 'workflow-canvas', key: 'workflowEditor.canvas', side: 'top' },
@@ -168,13 +163,13 @@ export const OPERATIONS_TOURS: Record<string, TourStep[]> = {
     { target: 'journal-book', key: 'workflows.book', side: 'left' },
     { target: 'workflow-queue', key: 'workflows.queue', side: 'top' },
   ]),
-  // «Регулярные › Напоминания» (Q33): the reminders and «Новое».
+  // «Уведомления › Напоминания» (soon-notices B): the reminders and «Новое».
   'automations-reminders': [
     { target: 'reminder-new', key: 'planningReminders.content', side: 'bottom' },
     // Shown only while the sheet of a repeating reminder is open.
     { target: 'reminder-finish-series', key: 'reminderFinishSeries.tour', side: 'top' },
   ],
-  'automations-alerts': planning([{ target: 'section-content', key: 'planningAlerts.content', side: 'top' }]),
+  'notifications-alerts': [{ target: 'notifications-alerts', key: 'planningAlerts.content', side: 'top' }],
   'automation-source': [
     { target: 'source-url', key: 'planningSources.url', side: 'bottom' },
     { target: 'source-picker', key: 'planningSources.picker', side: 'top' },

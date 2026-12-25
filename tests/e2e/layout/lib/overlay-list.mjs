@@ -126,15 +126,15 @@ export const OVERLAYS = [
   { id: 'automation-wizard', route: '/automations', phone: true, open: [{ query: { new: 'blank' } }], layer: overlay('automation-wizard'), keys: ['new'] },
   { id: 'automation-salary', route: '/automations', phone: true, open: [{ query: { new: 'salary' } }], layer: overlay('automation-salary'), keys: ['new'] },
   { id: 'automation-save-share', route: '/automations', phone: true, open: [{ query: { new: 'save_share' } }], layer: overlay('automation-save-share'), keys: ['new'] },
-  { id: 'reminder', route: '/money/bills?view=reminders', phone: true, open: [{ query: { new: 'reminder' } }], layer: overlay('reminder'), keys: ['new'] },
-  { id: 'price-alert', route: '/automations/alerts', phone: true, open: [{ query: { new: 'alert' } }], layer: overlay('price-alert'), keys: ['new'] },
+  { id: 'reminder', route: '/notifications?view=reminders', phone: true, open: [{ query: { new: 'reminder' } }], layer: overlay('reminder'), keys: ['new'] },
+  { id: 'price-alert', route: '/notifications?view=alerts', phone: true, open: [{ query: { new: 'alert' } }], layer: overlay('price-alert'), keys: ['new'] },
   { id: 'automation-edit', route: '/automations/journal?edit={automation}', phone: true, fresh: true, open: [{ wait: 900 }], layer: overlay('automation-edit'), keys: ['edit'] },
   // Q116: «Автоматизации» open the goal picker and a row's editor in the detail panel (a sheet on a phone).
   { id: 'automation-picker', route: '/automations', phone: 'only', open: [{ click: '[data-mine-create]' }], layer: '[data-automation-editor-sheet]', keys: ['new'] },
   { id: 'automation-editor', route: '/automations', phone: 'only', open: [{ query: { edit: '{automation}' } }], layer: '[data-automation-editor-sheet]', keys: ['edit'] },
   { id: 'automation-editor-panel', route: '/automations', open: [{ query: { edit: '{automation}' } }], layer: '[data-automation-editor-panel]', keys: ['edit'], focus: false, steady: true },
   // «Новое правило» / «Изменить» in the desktop detail panel (Q67): opens at its final size, not on defaults that grow.
-  { id: 'confirm', route: '/automations/alerts', phone: true, open: [{ click: '[data-slot="confirm-button"]' }], layer: overlay('confirm') },
+  { id: 'confirm', route: '/notifications?view=alerts', phone: true, open: [{ click: '[data-slot="confirm-button"]' }], layer: overlay('confirm') },
   { id: 'workflow-import', route: '/automations', open: [{ query: { import: '1' } }], layer: overlay('workflow-import'), keys: ['import'] },
   { id: 'workflow-vars', route: '/automations', phone: true, open: [{ query: { vars: '1' } }], layer: overlay('workflow-vars'), keys: ['vars'] },
   { id: 'sync-plan', route: '/', phone: 'only', open: [{ eval: SYNC_SESSION('awaiting_confirm'), wait: 600 }], layer: overlay('sync-plan'), cleanup: SYNC_RESET },

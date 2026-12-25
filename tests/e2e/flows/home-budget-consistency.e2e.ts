@@ -45,12 +45,12 @@ test('the overdue utility to-do opens the bill sheet of its home and month', asy
     'the bill to-do',
   )
   const href = await app.page.eval<string>(`return ${homeTodo}.getAttribute('href')`)
-  expect(href).toContain('/money/bills')
+  expect(href).toContain('/money/upcoming')
   expect(href).toContain(`property=${home.id}`)
   expect(href).toContain('bill=2026-12')
   await app.page.eval(`${homeTodo}.click(); return true`)
   await app.waitFor(
-    `return location.pathname === '/money/bills' && location.search.includes('bill=2026-12')`,
+    `return location.pathname === '/money/upcoming' && location.search.includes('bill=2026-12')`,
     'the bills page',
   )
   await app.waitFor(`return Boolean(document.querySelector('[role="dialog"]'))`, 'the month sheet')
@@ -160,7 +160,7 @@ test('a rented home is not an account of «Счета»', async ({ app }) => {
 
 test('Home, Budget and bills do not scroll sideways at 360, 390 and 1440', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
-  for (const route of ['/', '/money', '/money/bills?view=utilities']) {
+  for (const route of ['/', '/money', '/money/upcoming?view=utilities']) {
     expect(await sideways(app, route), route).toEqual([])
   }
 })

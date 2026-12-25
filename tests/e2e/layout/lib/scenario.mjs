@@ -30,8 +30,10 @@ const ROUTES = [
   '/money',
   '/money/categories',
   '/automations',
-  '/money/bills?view=reminders',
-  '/automations/alerts',
+  '/money/upcoming',
+  '/notifications',
+  '/notifications?view=reminders',
+  '/notifications?view=alerts',
   '/automations/journal',
   '/settings?section=sources',
 ]
@@ -247,10 +249,10 @@ export async function backCloses(page) {
 
 /** A confirm button opens its question beside itself: the button keeps its box and its place, the layer does not cover it, Esc closes it. */
 export async function confirmStable(page) {
-  await page.eval(`${APP} await gp.$router.push('/money/bills?view=reminders'); return true`)
+  await page.eval(`${APP} await gp.$router.push('/notifications?view=reminders'); return true`)
   await page.sleep(700)
   const at = await pointOf(page, '[data-slot="confirm-button"]')
-  if (!at) return ['no [data-slot="confirm-button"] on /money/bills?view=reminders']
+  if (!at) return ['no [data-slot="confirm-button"] on /notifications?view=reminders']
   const box = `const b = document.querySelector('[data-slot="confirm-button"][data-armed]') ?? [...document.querySelectorAll('[data-slot="confirm-button"]')].find((el) => el.getBoundingClientRect().width); const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]`
   const before = await page.eval(box)
   await page.mouse(at[0], at[1])

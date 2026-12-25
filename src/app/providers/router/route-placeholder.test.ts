@@ -6,7 +6,7 @@ import { routePlaceholder } from './route-placeholder'
 /** Screens already rebuilt; each W4 task adds its route here. */
 const REBUILT = new Set([
   'dashboard',
-  'planned',
+  'notifications',
   'contacts',
   'people-contact',
   'people-contact-requisites',
@@ -33,13 +33,12 @@ const REBUILT = new Set([
   'money-tax-export',
   'money-tax-personal',
   'money-tax-foreign',
-  'money-bills',
+  'money-upcoming',
   'money-together',
   'money-together-event',
   'money-operations',
   'automations',
   'automations-journal',
-  'automations-alerts',
   'automation-source',
   'automation-rule',
   'workflow-new',

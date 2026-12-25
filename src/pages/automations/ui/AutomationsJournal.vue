@@ -70,8 +70,8 @@ function open(entry: JournalEntry) {
 
 /** The rule of a run: a card in place, a reminder or an alert in its list. */
 function openRule(entry: JournalEntry) {
-  if (entry.kind === 'reminder') return void router.push({ name: 'money-bills', query: { view: 'reminders' } })
-  if (entry.kind === 'alert') return void router.push({ name: 'automations-alerts' })
+  if (entry.kind === 'reminder') return void router.push({ name: 'notifications', query: { view: 'reminders' } })
+  if (entry.kind === 'alert') return void router.push({ name: 'notifications', query: { view: 'alerts' } })
   void router.push({ name: 'automations', query: { edit: entry.source_id, kind: entry.kind } })
 }
 /** The run's actions (Q123): right click and «⋯» on every row, «Записать» beside a skipped one. */

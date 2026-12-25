@@ -12,7 +12,8 @@ import { useVaultStore } from '@/shared/store/vault'
 
 import { useProfileMenu } from './use-profile-menu'
 
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn(), currentRoute: { value: { query: {} } } }) }))
+const push = vi.hoisted(() => vi.fn())
+vi.mock('vue-router', () => ({ useRouter: () => ({ push, currentRoute: { value: { query: {} } } }) }))
 
 const syncState = {
   enabled: ref(true),
@@ -61,41 +62,27 @@ describe('useProfileMenu', () => {
     phone.value = true
     const menu = setup()
     const ids = () => menu.entries.value.map((entry) => entry.id)
-    expect(ids()).toEqual([
-      'planned',
-      'notifications',
-      'tools',
-      'sync',
-      'backup',
-      'raise',
-      'switch',
-      'lock',
-      'settings',
-      'help',
-    ])
+    expect(ids()).toEqual(['notifications', 'tools', 'sync', 'backup', 'raise', 'switch', 'lock', 'settings', 'help'])
     useVaultStore().status = { encrypted: false } as VaultStatus
     expect(ids()).not.toContain('lock')
     expect(ids()).not.toContain('switch')
   })
 
-  it('has no planned row at the simple level, nor before the settings arrive', () => {
+  it('starts with the notifications row at every level', () => {
     phone.value = true
     const settings = useSettingsStore()
     const menu = setup()
     const ids = () => menu.entries.value.map((entry) => entry.id)
     settings.vault = { ...mockSettings, ui_level: 'simple' }
-    expect(ids()).not.toContain('planned')
     expect(ids()[0]).toBe('notifications')
-    settings.vault = null
     settings.vault = { ...mockSettings, ui_level: 'advanced' }
-    expect(ids().slice(0, 2)).toEqual(['planned', 'notifications'])
+    expect(ids()[0]).toBe('notifications')
   })
 
   it('leaves Settings and Lock to the sidebar on a desktop', () => {
     phone.value = false
     const menu = setup()
     expect(menu.entries.value.map((entry) => entry.id)).toEqual([
-      'planned',
       'notifications',
       'tools',
       'sync',
@@ -159,11 +146,11 @@ describe('useProfileMenu', () => {
     syncState.unreliable.value = false
   })
 
-  it('opens the notification list from its row, then closes the menu', () => {
+  it('leads to the notifications page from its row, then closes the menu', () => {
     const menu = setup()
     menu.open.value = true
     menu.entries.value.find((entry) => entry.id === 'notifications')?.run()
-    expect(menu.notificationsOpen.value).toBe(true)
+    expect(push).toHaveBeenCalledWith({ name: 'notifications' })
     expect(menu.open.value).toBe(false)
   })
 })

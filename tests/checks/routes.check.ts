@@ -12,7 +12,7 @@ import { walk } from './lib/walk'
 
 const routes = routeNames(ROOT)
 const source = readFileSync(join(ROOT, 'crates/base/src/routes.rs'), 'utf8')
-// A link may carry a view after the name (`money-bills?view=reminders`): the name is what the router must know.
+// A link may carry a view after the name (`notifications?view=reminders`): the name is what the router must know.
 const listed = [...source.matchAll(/^\s+[A-Z_]+ = "([^"?]+)(?:\?[^"]*)?",$/gm)].map((match) => match[1])
 
 describe('check-routes', () => {

@@ -331,7 +331,7 @@ test('4: an envelope, a cashback rule and a utility made at advanced stay visibl
   await app.waitFor(`return document.querySelector('[data-account-cashback]') !== null`, 'the cashback card')
   await app.waitFor(`return document.querySelector('[data-cashback-percent]') !== null`, 'the cashback rule')
 
-  await app.at('/money/bills?view=utilities', { width: 1280 })
+  await app.at('/money/upcoming?view=utilities', { width: 1280 })
   await app.waitFor(
     `return document.querySelector('[data-utilities-page] [data-tour="utilities-bill"]') !== null`,
     'the utility bill on the utilities view',

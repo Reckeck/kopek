@@ -1,13 +1,14 @@
 import type { LocationQuery } from 'vue-router'
 
 /**
- * The pages of «Бюджет» (budget v2, D1): the month, the journal and the review, each a
- * route of its own. «Накопления» joins in W5. The i18n key of a page is `budgetTabs.<id>`. A desktop lists them under
+ * The pages of «Бюджет» (budget v2, D1): the month, the journal, «Скоро» and the review, each a
+ * route of its own. The i18n key of a page is `budgetTabs.<id>`. A desktop lists them under
  * «Бюджет» in the sidebar; a phone, and a sidebar folded to icons, gets them as the one tab row over the page.
  */
 export const BUDGET_TABS = [
   { id: 'month', name: 'money' },
   { id: 'operations', name: 'money-operations' },
+  { id: 'upcoming', name: 'money-upcoming' },
   { id: 'review', name: 'money-review' },
 ] as const
 

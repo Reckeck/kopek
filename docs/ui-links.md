@@ -187,6 +187,20 @@ Closed in stage 6½ (part B2): 11 — the hint "Scheme deleted" on a name withou
 
 Closed in stage 6½ (part A): the core route names are collected in `crates/base/src/routes.rs` (in a debug build `notice()` checks the link), the comparison with the router is `tests/checks/routes.check.ts` (in `mise run check`); `reachable()` in `notice-link.ts` leads home if the route does not exist (bell, toast, tray). Along the way `workflows-journal` -> `automations-journal` was found and fixed. New attributes: `data-entity-open="page|card"` on `EntityLink`, `data-entity-card="kind:id"` on `?open=` sheets, `data-entity` on the `Glance` trigger (the `entity` prop).
 
+Merged in soon-notices (19.12, owner): **«Скоро»** (`money-upcoming`, `/money/upcoming`, a Budget tab) took the place of «Счета и напоминания» (`money-bills`) and «Запланировано» (`planned`); **«Уведомления»** (`notifications`, `/notifications`, views `journal`, `reminders`, `alerts`, `settings`) took the place of the notification list dialog, `money-bills?view=reminders`, `automations-alerts` and `settings?section=notifications`. The old addresses are gone without a redirect; every link was moved:
+
+| Old place | New place | Who links there |
+|---|---|---|
+| `money-bills` | `money-upcoming` | Home «Ближайшие 7 дней» header, «Вне бюджета», «Ожидаемые» on an account, budget-month utility links, What's new |
+| `money-bills?view=utilities` | `money-upcoming?view=utilities` | `upcoming-link.ts`, `todo.ts`, `utility-link.ts`, `store-links` (mock and `kopek_money::store_links`), `routes::UPCOMING_UTILITIES` |
+| `money-bills?view=reminders` | `notifications?view=reminders` | `upcoming-link.ts`, `todo.ts`, `entity-actions.ts` (a reminder), the automations journal, `routes::NOTIFICATIONS_REMINDERS` |
+| `automations-alerts` | `notifications?view=alerts` | `entity-actions.ts` (an alert, an asset's «Алерты»), the automations journal, `routes::NOTIFICATIONS_ALERTS` (the scheduler's alert notice) |
+| `planned` | `money-upcoming` | the profile menu row (removed), «Ожидаемые» around an account |
+| `settings?section=notifications` | `notifications?view=settings` | «Настройки › Учёт › Уведомления» |
+| the dialog `notifications` | `notifications` | the profile menu row «Уведомления» |
+
+A link already stored in a vault (a notice in the log) is read as its new place: `routes::current_link` lists every old name and path.
+
 ## 5. DOM markers for `tests/e2e/links/links.e2e.ts`
 
 What exists now:

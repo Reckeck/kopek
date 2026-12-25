@@ -22,10 +22,11 @@ export interface NavPage {
   key: string
 }
 
-/** The pages of «Бюджет», in order (budget rework W2; «Накопления» joins in W5). */
+/** The pages of «Бюджет», in order (budget rework W2; «Скоро» took the place of «Платежи», soon-notices A). */
 export const BUDGET_PAGES: readonly NavPage[] = [
   { name: 'money', key: 'budgetTabs.month' },
   { name: 'money-operations', key: 'budgetTabs.operations' },
+  { name: 'money-upcoming', key: 'budgetTabs.upcoming' },
   { name: 'money-review', key: 'budgetTabs.review' },
 ]
 
@@ -47,7 +48,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       'money-category',
       'money-goal',
       'money-review',
-      'money-bills',
+      'money-upcoming',
       'money-categories',
       'money-taxes',
       'money-tax-calendar',
@@ -58,7 +59,6 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       // «Автоматизации» is a button of the Budget page: its screens sit under Budget, which stays the active section.
       'automations',
       'automations-journal',
-      'automations-alerts',
       'automation-rule',
       'automation-source',
       'workflow-new',
@@ -107,8 +107,8 @@ export const SECTION_TOP_ROUTES: readonly string[] = NAV_SECTIONS.flatMap((secti
   ...(section.tops ?? []),
 ])
 
-/** Routes outside the sections: the profile menu's (settings, planned, the vault screen) and the explain screen of a hidden area. */
-export const PROFILE_MENU_ROUTES: readonly string[] = ['planned', 'settings', 'unlock', 'area-off']
+/** Routes outside the sections: the profile menu's (notifications, settings, the vault screen) and the explain screen of a hidden area. */
+export const PROFILE_MENU_ROUTES: readonly string[] = ['notifications', 'settings', 'unlock', 'area-off']
 
 /** The section a route name belongs to; `undefined` for the profile menu and unknown names. */
 export function sectionOfRoute(name: string): NavSection | undefined {

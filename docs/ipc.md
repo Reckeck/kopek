@@ -121,7 +121,7 @@ call `app.emit("..")` with a literal: add the event to `app_events!`.
 | `price-alert` | a price alert fired (once) |
 | `reminder-due` | reminder time has come — refresh their list |
 | `reminders-changed` | sync created or moved auto-reminders |
-| `notification` | a notification was shown (a reminder, an alert, insufficient funds, a budget, an automation, a Bybit import): the bell and a toast. `link` is a route name or `wallet:<id>`. Each `key` is shown once for all time — the journal is in the vault |
+| `notification` | a notification was shown (a reminder, an alert, insufficient funds, a budget, an automation, a Bybit import): the bell and a toast. `link` is a route name (`kopek_base::routes`, e.g. `notifications?view=reminders`) or `wallet:<id>`; a stored link of a merged page is read as its new place (`routes::current_link`: `money-bills` → `money-upcoming`, `automations-alerts` → `notifications?view=alerts`). Each `key` is shown once for all time — the journal is in the vault |
 | `enrichment-ready` | the explorer returned data by the transaction hash; the finding awaits "Apply / Dismiss" |
 | `vault-mirror-failed` | the vault copy to an external file was not written (`platform_fs::mirror_sink`); the vault is intact, the status is `vault_link_status` |
 | `sync-status` | the device sync state changed: role, connections, phases, progress (`docs/sync.md`) |

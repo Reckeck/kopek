@@ -69,11 +69,11 @@ export const router = createRouter({
           meta: { i18n: 'nav.section.people' },
         },
         {
-          // «Запланировано и в пути» (spec redesign-b v3.4, ADR 06): planned and in-transit money; the profile menu leads here.
-          path: 'planned',
-          name: 'planned',
-          component: () => import('@/pages/planned').then((page) => page.PlannedPage),
-          meta: { i18n: 'planned.title' },
+          // «Уведомления» (soon-notices B): the journal, the reminders, the price alerts and what to notify about, as `?view=`.
+          path: 'notifications',
+          name: 'notifications',
+          component: () => import('@/pages/notifications').then((page) => page.NotificationsPage),
+          meta: { i18n: 'notices.title' },
         },
         {
           // «Документы» (spec redesign-b v3.6, ADR 08): invoices, acts and contracts.

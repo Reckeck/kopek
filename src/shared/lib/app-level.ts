@@ -10,10 +10,8 @@ import { useSettingsStore } from '@/shared/store/settings'
  * command palette, the navigation and «Что нового» read this one list.
  */
 export const ADVANCED_ROUTES: readonly string[] = [
-  'planned',
   'automations',
   'automations-journal',
-  'automations-alerts',
   'automation-source',
   'automation-rule',
   'workflow-new',
@@ -25,6 +23,7 @@ export const ADVANCED_ROUTES: readonly string[] = [
 export const ADVANCED_VIEWS: readonly GatedView[] = [
   { route: 'money-operations', key: 'view', value: 'taxes', tour: 'transactions-taxes' },
   { route: 'money-operations', key: 'view', value: 'bonuses', tour: 'transactions-bonuses' },
+  { route: 'notifications', key: 'view', value: 'alerts', tour: 'notifications-alerts' },
 ]
 
 export const ADVANCED_AREA: GatedArea = { routes: ADVANCED_ROUTES, views: ADVANCED_VIEWS }

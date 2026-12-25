@@ -41,9 +41,6 @@
   "expectedActions.operation": "Operation",
   "expectedActions.link": "That's it",
   "expectedActions.book": "Book the operation",
-  "tour.planned.filter.title": "Planned and in transit",
-  "tour.planned.filter.body": "Money not here yet or waiting for its day: «Arrived» books it or links a booked operation, «Move» and «Cancel» when plans change.",
   "whatsNew.planned.title": "Planned and in transit",
-  "whatsNew.planned.list": "A new «Planned» page (profile menu): what is in transit, awaited and set aside; «Arrived» offers to link an operation already booked (±2 %).",
-  "tourName.planned": "Planned and in transit"
+  "whatsNew.planned.list": "A new «Planned» page (profile menu): what is in transit, awaited and set aside; «Arrived» offers to link an operation already booked (±2 %)."
 }
