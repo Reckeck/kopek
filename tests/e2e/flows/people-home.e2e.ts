@@ -5,7 +5,7 @@ const PANEL = '[data-people-panel]'
 
 test('a person of «Балансы» opens the panel on a click, «×» and Esc close it', async ({ app }) => {
   await app.unlock()
-  await app.at('/contacts')
+  await app.at('/contacts?view=balances')
   await app.waitFor(
     `return document.querySelector('[data-people-card="balances"] [data-debt-row]') !== null`,
     'the balances',
@@ -37,7 +37,7 @@ test('a person of «Балансы» opens the panel on a click, «×» and Esc 
 
 test('the events section stays with «Все ›» on «Люди»', async ({ app }) => {
   await app.unlock()
-  await app.at('/contacts')
+  await app.at('/contacts?view=balances')
   await app.waitFor(
     `return document.querySelector('[data-people-card="events"] [data-people-all]') !== null`,
     'the events section',

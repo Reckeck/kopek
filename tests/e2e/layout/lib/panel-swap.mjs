@@ -5,8 +5,8 @@ const APP = `const gp = document.querySelector('#app').__vue_app__.config.global
 
 /** Pages with a panel on selection, and two items to pick one after the other. */
 export const PANEL_PAGES = [
-  { route: '/contacts', row: '[data-people-card="balances"] [data-debt-row]' },
-  { route: '/contacts?view=contacts', row: '[data-contacts-row]' },
+  { route: '/contacts?view=balances', row: '[data-people-card="balances"] [data-debt-row]' },
+  { route: '/contacts', row: '[data-contacts-row]' },
   { route: '/money/operations', row: '[data-tx-row] [data-tx-open]' },
   { route: '/automations', row: ':is([data-mine-row="scheme"], [data-mine-row="repeat"]) a' },
 ]

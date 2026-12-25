@@ -38,7 +38,7 @@ function line(row: DebtRowData): string {
 
 <template>
   <Card flush class="overflow-hidden" data-tour="people-balances" data-people-card="balances">
-    <PeopleCardHeader :title="t('peopleScreen.balances')" :link="t('peopleScreen.contacts')" :to="{ name: 'contacts', query: { view: 'contacts' } }" />
+    <PeopleCardHeader :title="t('peopleScreen.balances')" :link="t('peopleScreen.contacts')" :to="{ name: 'contacts' }" />
     <SectionState
       compact
       :loading="people.pending.value"

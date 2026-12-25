@@ -156,7 +156,7 @@ test('Contacts: no bank details or event to add at the simple level; existing de
   await app.at(`/contacts/${ids.full}`, { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-contact-requisites-card]') !== null`, 'the existing details')
 
-  await app.at('/contacts', { width: 1280 })
+  await app.at('/contacts?view=balances', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-people-new-contact]') !== null`, 'the people page')
   expect(await present(app, '[data-people-new-event]')).toBe(false)
   expect(await present(app, '[data-people-all]')).toBe(false)

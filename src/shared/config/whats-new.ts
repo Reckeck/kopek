@@ -122,6 +122,7 @@ import { WHATS_NEW_QUICK_BUSINESS } from './whats-new.quick-business.ts'
 import { WHATS_NEW_TAX_BOARD } from './whats-new.tax-board.ts'
 import { WHATS_NEW_IN_TRANSIT } from './whats-new.in-transit.ts'
 import { WHATS_NEW_OP_PERIOD } from './whats-new.op-period.ts'
+import { WHATS_NEW_PEOPLE_TABS } from './whats-new.people-tabs.ts'
 import { WHATS_NEW_KOPEK } from './whats-new.kopek.ts'
 import { WHATS_NEW_VAULT_TRANSFER } from './whats-new.vault-transfer.ts'
 import { WHATS_NEW_KEYS_IN_VAULT } from './whats-new.keys-in-vault.ts'
@@ -179,6 +180,7 @@ export const WHATS_NEW: WhatsNewEntry[] = [
   ...WHATS_NEW_TX_PERIOD,
   ...WHATS_NEW_CATEGORY_PERIOD_RULE,
   ...WHATS_NEW_OPERATIONS_PERIOD,
+  ...WHATS_NEW_PEOPLE_TABS,
   ...WHATS_NEW_OP_PERIOD,
   ...WHATS_NEW_REPORT_BASIS,
   ...WHATS_NEW_ARCHIVED_SUBACCOUNTS,

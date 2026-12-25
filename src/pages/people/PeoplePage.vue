@@ -9,17 +9,17 @@ import ContactsList from './ContactsList.vue'
 import PeopleHome from './PeopleHome.vue'
 
 /**
- * «Люди» as one page (owner, 27.11, Q33): «Балансы» — who owes whom, the events and the debts — and «Контакты», the
- * whole contact table with its chips and panel (`?view=contacts`; the old `/contacts/list` and `/contacts/debts` are
- * gone). A view starts clean: the other view's picked contact or filter stays behind.
+ * «Люди» as one page (owner, 27.11, Q33): «Контакты», the whole contact table with its chips and panel (the first tab and the
+ * default, 26.12), and «Балансы» — who owes whom, the events and the debts (`?view=balances`; the old `/contacts/list`
+ * and `/contacts/debts` are gone). A view starts clean: the other view's picked contact or filter stays behind.
  */
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const VIEWS = ['balances', 'contacts'] as const
+const VIEWS = ['contacts', 'balances'] as const
 const view = computed({
-  get: () => (route.query.view === 'contacts' ? 'contacts' : 'balances'),
-  set: (next: string) => void router.replace({ query: next === 'contacts' ? { view: next } : {} }),
+  get: () => (route.query.view === 'balances' ? 'balances' : 'contacts'),
+  set: (next: string) => void router.replace({ query: next === 'balances' ? { view: next } : {} }),
 })
 const tabs = computed(() => VIEWS.map((value) => ({ value, label: t(`fewerPages.people.${value}`) })))
 </script>
@@ -27,7 +27,7 @@ const tabs = computed(() => VIEWS.map((value) => ({ value, label: t(`fewerPages.
 <template>
   <div class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:gap-6" data-people-page>
     <Tabs v-model="view" :tabs="tabs" data-tour="people-views" />
-    <ContactsList v-if="view === 'contacts'" />
-    <PeopleHome v-else />
+    <PeopleHome v-if="view === 'balances'" />
+    <ContactsList v-else />
   </div>
 </template>
