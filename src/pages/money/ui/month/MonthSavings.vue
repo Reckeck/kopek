@@ -30,7 +30,7 @@ const currency = computed(() => props.flow.currency)
 </script>
 
 <template>
-  <Card class="grid min-w-0 gap-3" data-month-savings data-tour="month-savings">
+  <Card class="grid min-w-0 content-start gap-3" data-month-savings data-tour="month-savings">
     <div class="flex min-w-0 items-center gap-3">
       <SavingsRing v-if="props.block.ring !== null" :share="props.block.ring" />
       <div class="grid min-w-0 gap-0.5">
