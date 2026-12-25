@@ -60,6 +60,22 @@ describe('optionalBlock', () => {
     expect(block.actual).toBe(350)
   })
 
+  it('treats a usual of 0 as no baseline: no delta, no state, first time; a limit of 0 stays a limit', () => {
+    const block = optionalBlock(
+      flow([
+        group('flexible', '0', '30', [
+          row('new', { actual: '10', usual_to_date: '0' }),
+          row('zero', { actual: '10', limit: '0', usual_to_date: '0' }),
+          row('none', { actual: '10' }),
+        ]),
+      ]),
+    )
+    const byKey = Object.fromEntries([...block.top, ...block.rest].map((entry) => [entry.key, entry]))
+    expect(byKey.new).toMatchObject({ baseline: null, delta: null, state: null, firstTime: true })
+    expect(byKey.zero).toMatchObject({ baseline: 0, delta: 10, state: 'over', hasLimit: true, firstTime: false })
+    expect(byKey.none).toMatchObject({ baseline: null, firstTime: false })
+  })
+
   it('shows five and keeps the rest from six categories', () => {
     const rows = Array.from({ length: 6 }, (_, index) => row(`r${index}`, { actual: String(index) }))
     const block = optionalBlock(flow([group('flexible', '0', '15', rows)]))

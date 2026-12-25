@@ -4,7 +4,7 @@
   "tour.budgetV2.chart.title": "This month and a usual one",
   "tour.budgetV2.chart.body": "Your spending line next to a usual month: you can see whether you spend faster or slower than usual.",
   "tour.budgetV2.optional.title": "Optional",
-  "tour.budgetV2.optional.body": "Spending you could do without: cafes, clothes, fun. A row opens the category with its operations.",
+  "tour.budgetV2.optional.body": "Spending you could do without: cafes, clothes, fun. A bar is the sum against the biggest row, the tick is the limit or the usual level, and the excess past it is red. A row opens the category with its operations.",
   "tour.budgetV2.mandatory.title": "Mandatory",
   "tour.budgetV2.mandatory.body": "Rent, phone, loans. Tap a payment to change its amount, day and account right here, in the side panel.",
   "tour.budgetV2.savings.title": "Put aside",

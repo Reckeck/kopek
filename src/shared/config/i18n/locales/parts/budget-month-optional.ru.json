@@ -3,6 +3,7 @@
   "monthBudget.optional.limit": "лимит {amount}",
   "monthBudget.optional.usual": "обычно {amount}",
   "monthBudget.optional.noBaseline": "без лимита",
+  "monthBudget.optional.firstTime": "впервые в этом месяце",
   "monthBudget.optional.all": "Все · {count}",
   "monthBudget.optional.less": "Свернуть",
   "monthBudget.optional.none": "Трат нет",

@@ -3,6 +3,7 @@
   "monthBudget.optional.limit": "limit {amount}",
   "monthBudget.optional.usual": "usually {amount}",
   "monthBudget.optional.noBaseline": "no limit",
+  "monthBudget.optional.firstTime": "first time this month",
   "monthBudget.optional.all": "All · {count}",
   "monthBudget.optional.less": "Show less",
   "monthBudget.optional.none": "No spending",

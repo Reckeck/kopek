@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/button'
 import { ContextMenu, type UiAction } from '@/shared/ui/context-menu'
 import { ProgressBar } from '@/shared/ui/progress-bar'
 
-import { fillPct } from '../../lib/flow-view'
+import { optionalBar } from '../../lib/optional-bar'
 import type { OptionalRow } from '../../lib/month-blocks'
 
 /**
@@ -16,13 +16,14 @@ import type { OptionalRow } from '../../lib/month-blocks'
  * signed difference, red over and green under, so colour is never the only cue. The row is one tap target; the right
  * click and «⋯» give «Лимит».
  */
-const props = defineProps<{ row: OptionalRow; name: string; currency: string; selected: boolean }>()
+const props = defineProps<{ row: OptionalRow; name: string; scale: number; currency: string; selected: boolean }>()
 const emit = defineEmits<{ pick: []; limit: [] }>()
 const { t } = useI18n()
 
 const TONE = { over: 'text-destructive', under: 'text-success', even: 'text-muted-foreground' } as const
 const tone = computed(() => (props.row.state ? TONE[props.row.state] : ''))
 const baselineKey = computed(() => (props.row.hasLimit ? 'monthBudget.optional.limit' : 'monthBudget.optional.usual'))
+const bar = computed(() => optionalBar(props.row, props.scale))
 const actions = (): UiAction[] => [{ id: 'limit', label: t('monthBudget.optional.setLimit'), run: () => emit('limit') }]
 </script>
 
@@ -58,16 +59,13 @@ const actions = (): UiAction[] => [{ id: 'limit', label: t('monthBudget.optional
       </span>
       <ActionMenu class="relative row-span-2" :actions="actions()" :label="t('monthBudget.optional.menu')" :sheet="{ title: props.name }" data-optional-menu />
       <div class="pointer-events-none col-span-2 grid gap-1">
-        <ProgressBar
-          v-if="props.row.baseline !== null"
-          size="sm"
-          :value="fillPct(props.row.actual, props.row.baseline)"
-          :tone="props.row.state === 'over' ? 'destructive' : 'primary'"
-        />
+        <ProgressBar size="sm" :value="bar.fill" :marker="bar.marker ?? undefined" overflow />
         <i18n-t v-if="props.row.baseline !== null" :keypath="baselineKey" tag="span" class="text-xs text-muted-foreground" data-optional-baseline>
           <template #amount><Money :amount="props.row.baseline" :currency="props.currency" :decimals="0" /></template>
         </i18n-t>
-        <span v-else class="text-xs text-muted-foreground" data-optional-baseline>{{ t('monthBudget.optional.noBaseline') }}</span>
+        <span v-else class="text-xs text-muted-foreground" data-optional-baseline>
+          {{ t(props.row.firstTime ? 'monthBudget.optional.firstTime' : 'monthBudget.optional.noBaseline') }}
+        </span>
       </div>
     </li>
   </ContextMenu>

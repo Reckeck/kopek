@@ -13,6 +13,8 @@ export interface OptionalRow {
   delta: number | null
   state: 'over' | 'under' | 'even' | null
   hasLimit: boolean
+  /** No limit and the usual to this day is 0: nothing to compare with, the category is new this month. */
+  firstTime: boolean
   txIds: string[]
 }
 
@@ -23,7 +25,8 @@ export interface OptionalBlock {
 }
 
 function optionalRow(row: FlowRow): OptionalRow {
-  const baselineRaw = row.limit ?? row.usual_to_date
+  const firstTime = row.limit === null && row.usual_to_date !== null && !(Number(row.usual_to_date) > 0)
+  const baselineRaw = firstTime ? null : (row.limit ?? row.usual_to_date)
   const baseline = baselineRaw === null ? null : Number(baselineRaw)
   const actual = Number(row.actual)
   const delta = baseline === null ? null : actual - baseline
@@ -37,6 +40,7 @@ function optionalRow(row: FlowRow): OptionalRow {
     delta,
     state,
     hasLimit: row.limit !== null,
+    firstTime,
     txIds: row.tx_ids,
   }
 }

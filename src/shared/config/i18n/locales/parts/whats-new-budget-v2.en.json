@@ -3,5 +3,8 @@
   "whatsNew.budgetV2.tabs": "Budget has two main pages: “Month” for how your money stands now, and “Totals” for what happened over a month, quarter or year.",
   "whatsNew.budgetV2.payment": "Edit a payment right from “Mandatory”: tap it and change the amount, day and account in the side panel.",
   "whatsNew.budgetV2.bills": "“Bills and reminders” is now its own page: utilities and reminders in one place.",
-  "whatsNew.budgetV2.optional": "“Flexible” spending is now called “Optional”."
+  "whatsNew.budgetV2.optional": "“Flexible” spending is now called “Optional”.",
+  "whatsNew.optionalBars.title": "Clearer bars in “Optional”",
+  "whatsNew.optionalBars.bars": "A bar shows the sum against the biggest row, the tick is the limit or the usual level, and the excess is red.",
+  "whatsNew.optionalBars.firstTime": "A category with no earlier spending says “first time this month” instead of “usual 0”."
 }

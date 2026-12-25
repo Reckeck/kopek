@@ -7,6 +7,8 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 
 import { GROUP_KEYS, categoryOf } from '../../lib/flow-view'
+import { optionalName } from '../../lib/optional-name'
+import { optionalScale } from '../../lib/optional-bar'
 import type { OptionalBlock, OptionalRow } from '../../lib/month-blocks'
 import type { BudgetPage } from '../../model/use-budget-page'
 import MonthOptionalRow from './MonthOptionalRow.vue'
@@ -27,10 +29,8 @@ const showRest = computed(
   () => expanded.value || props.block.rest.some((row) => row.key === props.page.selected.value),
 )
 const rows = computed(() => (showRest.value ? [...props.block.top, ...props.block.rest] : props.block.top))
-const nameOf = (row: OptionalRow) => {
-  const id = categoryOf(row.key)
-  return id === null ? row.name : props.page.nameOf(id, row.name)
-}
+const nameOf = (row: OptionalRow) => optionalName(categoryOf(row.key), row.name, props.page.nameOf, t('money.categories.none'))
+const scale = computed(() => optionalScale(props.block))
 const limitOf = (row: OptionalRow) => props.page.sheets.show('limits', categoryOf(row.key) ?? '')
 </script>
 
@@ -63,6 +63,7 @@ const limitOf = (row: OptionalRow) => props.page.sheets.show('limits', categoryO
           :key="row.key"
           :row="row"
           :name="nameOf(row)"
+          :scale="scale"
           :currency="props.flow.currency"
           :selected="props.page.selected.value === row.key"
           @pick="props.page.pick(row.key)"
