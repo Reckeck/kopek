@@ -58,7 +58,7 @@ const open = ref(false)
         </li>
       </ul>
     </div>
-    <Button variant="outline" class="justify-start gap-2" data-tx-card-period-change data-tour="tx-card-period" @click="open = true">
+    <Button variant="outline" class="w-fit max-w-full justify-self-start gap-2" data-tx-card-period-change data-tour="tx-card-period" @click="open = true">
       <CalendarRange class="size-4" aria-hidden="true" />{{ t('txPeriod.change') }}
     </Button>
     <TxPeriodChange v-model:open="open" :tx="props.tx" />
