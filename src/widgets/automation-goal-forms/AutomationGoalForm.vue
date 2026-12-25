@@ -8,6 +8,7 @@ import { ChevronRight } from 'lucide-vue-next'
 import { call } from '@/shared/api/ipc'
 import { WORKFLOW_KEYS } from '@/shared/lib/workflow'
 import { Button } from '@/shared/ui/button'
+import { DetailPanelScroll } from '@/shared/ui/detail-panel'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { goalOf } from './lib/goal-engine'
@@ -65,7 +66,7 @@ const relay = {
     :empty="false"
     @retry="workflow.refetch()"
   />
-  <div v-else class="grid grid-cols-[minmax(0,1fr)] gap-4" data-testid="automation-goal-form" :data-goal-shown="shown ?? 'scheme'">
+  <div v-else class="flex min-h-0 min-w-0 flex-1 flex-col gap-4" data-testid="automation-goal-form" :data-goal-shown="shown ?? 'scheme'">
     <RegularGoalForm
       v-if="shown === 'regular'"
       ref="form"
@@ -103,7 +104,8 @@ const relay = {
       @saved="relay.saved"
       @close="relay.close"
     />
-    <div v-else class="grid grid-cols-[minmax(0,1fr)] gap-3 pb-4" data-goal-scheme-only>
+    <DetailPanelScroll v-else>
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-3 pb-4" data-goal-scheme-only>
       <SchemeSteps v-if="props.automationId && loaded" :automation-id="props.automationId" :graph="loaded.graph" />
       <p class="text-sm text-muted-foreground">{{ t('automationGoals.schemeOnly') }}</p>
       <Button v-if="props.automationId" as-child variant="outline" >
@@ -112,5 +114,6 @@ const relay = {
         </RouterLink>
       </Button>
     </div>
+    </DetailPanelScroll>
   </div>
 </template>

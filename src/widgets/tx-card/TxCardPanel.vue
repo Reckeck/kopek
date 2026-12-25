@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { X } from 'lucide-vue-next'
 
 import { Button } from '@/shared/ui/button'
-import { DetailPanel } from '@/shared/ui/detail-panel'
+import { DetailPanel, DetailPanelScroll } from '@/shared/ui/detail-panel'
 
 import { useTxChain } from './model/use-tx-chain'
 import TxCardStep from './ui/TxCardStep.vue'
@@ -32,16 +32,18 @@ const chain = useTxChain(() => props.txId)
     data-tour="tx-card"
     :aria-label="t('opCard.title')"
   >
-    <div class="flex flex-col gap-4 p-6">
-      <div class="flex items-center justify-between gap-3">
-        <h2 class="heading-section min-w-0 flex-1 truncate">{{ chain.title.value ?? t('opCard.title') }}</h2>
-        <TxCardStep v-if="!chain.flow.value" :tx-id="props.txId" />
-        <Button variant="ghost" size="icon-lg" class="-mr-2 shrink-0 [&_svg]:size-5" :aria-label="t('actions.close')" data-tx-card-close @click="emit('close')">
-          <X />
-        </Button>
+    <DetailPanelScroll>
+      <div class="flex flex-col gap-4 p-6">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="heading-section min-w-0 flex-1 truncate">{{ chain.title.value ?? t('opCard.title') }}</h2>
+          <TxCardStep v-if="!chain.flow.value" :tx-id="props.txId" />
+          <Button variant="ghost" size="icon-lg" class="-mr-2 shrink-0 [&_svg]:size-5" :aria-label="t('actions.close')" data-tx-card-close @click="emit('close')">
+            <X />
+          </Button>
+        </div>
+        <TxChainView v-if="chain.flow.value && chain.view.value" :flow="chain.flow.value" :view="chain.view.value" @close="emit('close')" />
+        <TxCardView v-else :tx-id="props.txId" @close="emit('close')" />
       </div>
-      <TxChainView v-if="chain.flow.value && chain.view.value" :flow="chain.flow.value" :view="chain.view.value" @close="emit('close')" />
-      <TxCardView v-else :tx-id="props.txId" @close="emit('close')" />
-    </div>
+    </DetailPanelScroll>
   </DetailPanel>
 </template>

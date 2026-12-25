@@ -10,14 +10,14 @@ import { EntityLink } from '@/shared/ui/entity-link'
  * A currency's detail (Q7): how much is held in it and where — each account with its amount — then the operations
  * with a leg in this currency (`TxFilter.asset`), the newest first.
  */
-const props = defineProps<{ row: CurrencyHolding; budgetCurrency: string }>()
+const props = defineProps<{ row: CurrencyHolding; budgetCurrency: string; fill?: boolean }>()
 const { t } = useI18n()
 const code = computed(() => props.row.currency.toUpperCase())
 const locked = computed(() => ({ asset: code.value }))
 </script>
 
 <template>
-  <div class="grid min-w-0 gap-4 py-4" data-currency-detail :data-currency-code="props.row.currency">
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 py-4" data-currency-detail :data-currency-code="props.row.currency">
     <header class="grid min-w-0 gap-1 px-4 pr-14">
       <h2 class="text-lg font-medium" data-currency-detail-title>{{ t('monthBudget.currencies.detail.title', { currency: code }) }}</h2>
       <p class="flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground tabular-nums">
@@ -46,6 +46,7 @@ const locked = computed(() => ({ asset: code.value }))
       :filters="['period', 'search']"
       :rows="10"
       bare
+      :fill="props.fill"
       pad="panel"
       day-last
       counted

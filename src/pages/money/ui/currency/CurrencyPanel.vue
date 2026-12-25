@@ -39,6 +39,6 @@ const title = computed(() => t('monthBudget.currencies.detail.title', { currency
     </SheetContent>
   </Sheet>
   <DetailPanel v-else-if="row" :content-key="`currency:${row.currency}`" :aria-label="title" data-currency-panel @close="open = false">
-    <CurrencyDetail :row="row" :budget-currency="props.budgetCurrency" />
+    <CurrencyDetail :row="row" :budget-currency="props.budgetCurrency" fill />
   </DetailPanel>
 </template>

@@ -31,6 +31,8 @@ export interface OperationsFeedProps {
   emptyTitle?: string
   /** No card around it: the feed sits inside a detail panel. */
   bare?: boolean
+  /** In a detail panel: the feed takes the height left under the blocks above it and its rows scroll there, whatever their number. */
+  fill?: boolean
   /** Side padding of the head and the rows: a card's or a panel's. */
   pad?: 'card' | 'panel'
   /** A tag beside a row's title, by operation id (the month's reading: «из ноября», «за январь»). */

@@ -25,8 +25,8 @@ useCryptoOpCardHost(active)
 
 <template>
   <DetailPanel v-if="active && openId" :content-key="openId" :aria-label="t('opCard.title')" data-crypto-op-panel @close="close">
-    <div class="flex flex-col gap-4 px-6 pt-4 pb-6">
-      <h2 class="heading-section min-w-0 truncate pr-8">{{ t('opCard.title') }}</h2>
+    <div class="flex min-h-0 flex-1 flex-col gap-4 px-6 pt-4 pb-6">
+      <h2 class="heading-section min-w-0 shrink-0 truncate pr-8">{{ t('opCard.title') }}</h2>
       <CryptoOpCard :op-id="openId" />
     </div>
   </DetailPanel>

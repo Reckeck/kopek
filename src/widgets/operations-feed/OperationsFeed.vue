@@ -51,6 +51,7 @@ const props = withDefaults(defineProps<OperationsFeedProps>(), {
   counted: false,
   emptyTitle: undefined,
   bare: false,
+  fill: false,
   pad: 'card',
   marks: undefined,
   journal: true,
@@ -101,7 +102,12 @@ function toJournal() {
 </script>
 
 <template>
-  <component :is="props.bare ? 'section' : Card" :flush="props.bare ? undefined : true" :class="['min-w-0', !props.bare && 'overflow-hidden']" data-operations-feed>
+  <component
+    :is="props.bare ? 'section' : Card"
+    :flush="props.bare ? undefined : true"
+    :class="['min-w-0', !props.bare && 'overflow-hidden', props.fill && 'flex min-h-0 flex-1 flex-col']"
+    data-operations-feed
+  >
     <FeedHead
       v-model:open="filtersOpen"
       :title="props.title"
@@ -138,8 +144,8 @@ function toJournal() {
       </template>
       <!-- The scrollbar's room is kept only once the rows scroll: a short feed's rows reach the card's edge. -->
       <Scroller
-        :gutter="rows.length > FEED_SCROLL_FROM"
-        :class="['divide-y divide-border', rows.length > FEED_SCROLL_FROM && 'max-h-[60dvh] overscroll-contain']"
+        :gutter="props.fill || rows.length > FEED_SCROLL_FROM"
+        :class="['divide-y divide-border', props.fill ? 'min-h-0 flex-1 overscroll-contain' : rows.length > FEED_SCROLL_FROM && 'max-h-[60dvh] overscroll-contain']"
         data-feed-rows
       >
         <template v-for="day in groups" :key="day.date">

@@ -43,9 +43,9 @@ const open = computed({
     </SheetContent>
   </Sheet>
   <DetailPanel v-else-if="moved.length" :content-key="`${props.flow.month}:${MOVED_KEY}`" :aria-label="t('reportBasis.moved.title')" data-flow-panel @close="open = false">
-    <MovedDetail :month="props.flow.month" :moved="moved" />
+    <MovedDetail :month="props.flow.month" :moved="moved" fill />
   </DetailPanel>
   <DetailPanel v-else-if="picked" :content-key="`${props.flow.month}:${picked.key}`" :aria-label="t('monthFlow.detail.title')" data-flow-panel @close="open = false">
-    <FlowDetail :page="props.page" :flow="props.flow" :picked="picked" />
+    <FlowDetail :page="props.page" :flow="props.flow" :picked="picked" fill />
   </DetailPanel>
 </template>
