@@ -1,7 +1,7 @@
 import { effectScope, nextTick, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 
-import { claimTxCard, txCardInline, txNeighbours, useTxCardHost } from './tx-details'
+import { claimTxCard, openTxDetails, txCardInline, txDetailsList, txNeighbours, useTxCardHost } from './tx-details'
 
 describe('tx card host registry', () => {
   it('falls back to the sheet when nobody claims the card', () => {
@@ -54,5 +54,30 @@ describe('txNeighbours', () => {
     expect(txNeighbours(list, 'elsewhere')).toBeNull()
     expect(txNeighbours([list[0]], 'first')).toBeNull()
     expect(txNeighbours(list, null)).toBeNull()
+  })
+})
+
+describe('txDetailsList', () => {
+  const row = (id: string) => ({ payment: { meta: { id } } }) as unknown as Transaction
+
+  it('keeps a given array as it was', () => {
+    const list = [row('a'), row('b')]
+    openTxDetails(list[0], list)
+    expect(txDetailsList.value).toEqual(list)
+  })
+
+  it('follows a getter: rows the list gains later join the card’s list', () => {
+    const loaded = ref([row('a'), row('b')])
+    openTxDetails(loaded.value[0], () => loaded.value)
+    expect(txNeighbours(txDetailsList.value, 'b')?.next).toBeNull()
+    loaded.value = [...loaded.value, row('c')]
+    expect(txNeighbours(txDetailsList.value, 'b')?.next).toBe(loaded.value[2])
+  })
+
+  it('drops a followed list when a card opens without one outside it', () => {
+    const loaded = ref([row('a'), row('b')])
+    openTxDetails(loaded.value[0], () => loaded.value)
+    openTxDetails(row('z'))
+    expect(txDetailsList.value).toEqual([])
   })
 })

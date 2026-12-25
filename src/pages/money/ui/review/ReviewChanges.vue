@@ -2,23 +2,24 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { Money } from '@/entities/currency'
 import { useCategories } from '@/shared/api/queries'
 import { categoryKeyLabel } from '@/shared/lib/categories'
-import { formatPct } from '@/shared/lib/format'
-import { Button } from '@/shared/ui/button'
-import { Delta } from '@/shared/ui/delta'
 import { SectionState } from '@/shared/ui/section-state'
 
 import { reviewChanges } from '../../lib/review-changes'
 import { previousLabel } from '../../lib/review-period'
+import { useExpandedKeys } from '../../model/use-expanded-keys'
 import type { ReviewScreen } from '../../model/use-review'
 import BudgetBlock from '../budget/BudgetBlock.vue'
+import ReviewCategoryFilter from './ReviewCategoryFilter.vue'
+import ReviewChangeRow from './ReviewChangeRow.vue'
+import ReviewRowToggle from './ReviewRowToggle.vue'
 
 /**
  * R5 «Что изменилось к …»: the categories whose spending moved most against the previous period, «было → стало» and
- * the change (`lib/review-changes.ts`, at most `CHANGES_LIMIT`); a row opens its category in the page's panel. Hidden
- * when the previous period spent nothing.
+ * the change (`lib/review-changes.ts`, at most `CHANGES_LIMIT`), under the same filter as «Куда уходит». A parent's
+ * chevron opens its subcategories as indented rows; a row opens its category in the page's panel. Hidden when the
+ * previous period spent nothing.
  */
 const props = defineProps<{ screen: ReviewScreen }>()
 const { t } = useI18n()
@@ -27,7 +28,15 @@ const to = computed(() => previousLabel(props.screen.month.value, props.screen.p
 const queries = computed(() => [props.screen.queries.categories, props.screen.queries.previousCategories])
 const loading = computed(() => queries.value.some((query) => query.isPending.value))
 const error = computed(() => queries.value.find((query) => query.error.value)?.error.value ?? null)
-const changes = computed(() => reviewChanges(props.screen.periodCategories.value, props.screen.previousCategories.value))
+const changes = computed(() =>
+  reviewChanges(props.screen.periodCategories.value, props.screen.previousCategories.value, props.screen.categoryFilter.value),
+)
+/** A toggle column at the row's end exists only when some row opens: amounts then stay in one column. */
+const nested = computed(() => changes.value?.some((change) => change.children.length > 0) ?? false)
+/** The block stays (with its filter) while the previous period spent anything, whatever the filter leaves in the list. */
+const compared = computed(() => reviewChanges(props.screen.periodCategories.value, props.screen.previousCategories.value) !== null)
+const { isOpen, toggle } = useExpandedKeys()
+const labelOf = (key: string) => categoryKeyLabel(key, categories.data.value, t)
 const currency = computed(() => props.screen.periodCategories.value?.meta.currency ?? '')
 const pickedKey = computed(() => {
   const pick = props.screen.panel.selection.value
@@ -39,43 +48,49 @@ const retry = () => {
 </script>
 
 <template>
-  <BudgetBlock v-if="loading || error || changes" :title="t('budgetReview.changes.title', { to })" data-review-changes data-tour="review-changes">
+  <BudgetBlock v-if="loading || error || compared" :title="t('budgetReview.changes.title', { to })" data-review-changes data-tour="review-changes">
     <SectionState
       :loading="loading"
       :error="error"
-      :empty="changes?.length === 0"
-      :empty-title="t('budgetReview.mid.changes.none')"
       skeleton="list"
       :rows="4"
       compact
       @retry="retry"
     >
-      <ul class="grid min-w-0 divide-y divide-border" data-changes-list>
-        <li v-for="change in changes ?? []" :key="change.key" :data-change-row="change.key">
-          <Button
-            variant="row"
-            :class="[
-              'grid h-auto min-h-10 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-md px-0 py-1.5 text-left text-sm font-normal whitespace-normal',
-              change.key === pickedKey && 'bg-accent',
-            ]"
-            :aria-pressed="change.key === pickedKey"
-            data-change-pick
-            @click="props.screen.pickCategory(change.key)"
-          >
-            <span class="truncate">{{ categoryKeyLabel(change.key, categories.data.value, t) }}</span>
-            <span v-if="change.deltaPct === null" class="text-right text-xs text-muted-foreground" data-change-delta>
-              {{ t('budgetReview.mid.changes.new') }}
-            </span>
-            <Delta v-else class="text-right" :value="change.delta" :text="formatPct(Math.abs(change.deltaPct), { decimals: 0 })" inverse data-change-delta />
-            <span class="col-span-2 flex min-w-0 flex-wrap items-baseline gap-x-1 text-xs text-muted-foreground tabular-nums" data-change-was-now>
-              <Money :amount="change.was" :currency="currency" :decimals="0" />
-              <span aria-hidden="true">→</span>
-              <span class="sr-only">{{ t('budgetReview.mid.changes.now') }}</span>
-              <Money class="text-foreground" :amount="change.now" :currency="currency" :decimals="0" />
-            </span>
-          </Button>
-        </li>
-      </ul>
+      <div class="grid min-w-0 gap-3">
+        <ReviewCategoryFilter :screen="props.screen" />
+        <p v-if="!changes?.length" class="text-sm text-muted-foreground" data-changes-none>{{ t('budgetReview.mid.changes.none') }}</p>
+        <ul v-else class="grid min-w-0 divide-y divide-border" data-changes-list>
+          <li v-for="change in changes ?? []" :key="change.key" :data-change-row="change.key">
+            <div class="flex min-w-0 items-center gap-1">
+              <ReviewChangeRow
+                :change="change"
+                :label="labelOf(change.key)"
+                :currency="currency"
+                :picked="change.key === pickedKey"
+                @pick="props.screen.pickCategory(change.key)"
+              />
+              <ReviewRowToggle v-if="change.children.length" :expanded="isOpen(change.key)" @toggle="toggle(change.key)" />
+              <span v-else-if="nested" class="w-8 shrink-0 pointer-coarse:w-10" aria-hidden="true" />
+            </div>
+            <ul
+              v-if="isOpen(change.key)" class="ml-1 grid min-w-0 border-l border-border pl-4"
+              :class="nested && 'mr-9 pointer-coarse:mr-11'"
+              data-change-children
+            >
+              <li v-for="child in change.children" :key="child.key" class="flex min-w-0" :data-change-child="child.key">
+                <ReviewChangeRow
+                  :change="child"
+                  :label="labelOf(child.key)"
+                  :currency="currency"
+                  :picked="child.key === pickedKey"
+                  @pick="props.screen.pickCategory(child.key)"
+                />
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </div>
     </SectionState>
   </BudgetBlock>
 </template>

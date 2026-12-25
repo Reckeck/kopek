@@ -3,6 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useReportBasisStore } from '@/shared/store'
 
+import type { CategoryFilter } from '../lib/review-categories'
 import type { ReportPick, ReportPickHost } from '../lib/report-panel'
 import {
   monthsOfReview,
@@ -48,6 +49,9 @@ export function useReview() {
   }
   const on = (...blocks: ReviewBlock[]) => computed(() => blocks.some((block) => seen.value.has(block)))
 
+  /** The filter of the categories blocks R4 and R5: all, the mandatory or the flexible ones. */
+  const categoryFilter = ref<CategoryFilter>('all')
+
   const data = useReviewQueries({ month, range, previous, months, on })
 
   /** What the page's panel shows: a month of R3 or a category of R4/R5; none until one is picked. */
@@ -73,6 +77,7 @@ export function useReview() {
     until,
     basis: computed(() => reading.basis),
     see,
+    categoryFilter,
     ...data,
     panel,
     pickMonth: (key: string) => (selection.value = { kind: 'month', month: key }),

@@ -1,4 +1,12 @@
-import { purchaseNetBase, txNetBase } from '@/entities/transaction'
+import {
+  type CurrencySum,
+  addSums,
+  nativeLegs,
+  nativePurchase,
+  purchaseNetBase,
+  totalSums as currencySums,
+  txNetBase,
+} from '@/entities/transaction'
 import { localDay } from '@/shared/lib/drill'
 
 import type { FeedEntry } from './feed-entries'
@@ -6,8 +14,16 @@ import type { FeedEntry } from './feed-entries'
 export interface FeedTotal {
   /** Net money in the base currency: what came in minus what went out. */
   amount: number
-  /** Some operation had no price: the total leaves it out. */
+  /** Some operation had no price: the base total leaves it out. */
   partial: boolean
+  /** The same net per currency, in that currency's own units: no price needed. Base currency first, then by size. */
+  currencies: CurrencySum[]
+}
+
+/** What one entry adds to a total: its value in the base currency (`null` — no price) and its moves in own units. */
+export interface EntryFigures {
+  base: number | null
+  native: CurrencySum[]
 }
 
 export interface FeedDay {
@@ -20,20 +36,37 @@ export interface FeedDay {
   month: { key: string; total: FeedTotal | null } | null
 }
 
-/** One entry's net money in the base currency; `null` — it has no price. */
-export type EntryNet = (entry: FeedEntry) => number | null
+export type EntryNet = (entry: FeedEntry) => EntryFigures
 
-/** How a feed counts an entry: an operation at its recorded price, a purchase by what the core values it at in the base currency. */
+/**
+ * How a feed counts an entry: an operation at its recorded price (base) and by its legs (own units), a purchase by
+ * what the core values it at in the base currency and by its own price.
+ */
 export function entryNet(options: {
   fxPerUsd: number
   rootOf: (storeId: string) => string
   storeId?: string | null
+  baseCurrency?: string | null
 }): EntryNet {
+  const storeId = options.storeId ?? null
   return (entry) =>
     entry.kind === 'tx'
-      ? txNetBase(entry.tx, options.fxPerUsd, options.rootOf, options.storeId ?? null)
-      : purchaseNetBase(entry.purchase)
+      ? {
+          base: txNetBase(entry.tx, options.fxPerUsd, options.rootOf, storeId),
+          native: nativeLegs(entry.tx, options.rootOf, storeId),
+        }
+      : {
+          base: purchaseNetBase(entry.purchase),
+          native: nativePurchase(entry.purchase, options.baseCurrency ?? null),
+        }
 }
+
+/**
+ * What a header shows when it is not the plain base total: one sum per currency (base first, then by size), or `null`
+ * for a total that is empty or all in the base currency — that one is the base total, with its `*`.
+ */
+export const totalSums = (total: FeedTotal, baseCurrency: string): CurrencySum[] | null =>
+  currencySums(total.currencies, baseCurrency)
 
 interface Span {
   key: string
@@ -43,8 +76,11 @@ interface Span {
   days: number
 }
 
-const grow = (total: FeedTotal, net: number | null): FeedTotal =>
-  net === null ? { ...total, partial: true } : { ...total, amount: total.amount + net }
+const grow = (total: FeedTotal, figures: EntryFigures): FeedTotal => ({
+  amount: figures.base === null ? total.amount : total.amount + figures.base,
+  partial: total.partial || figures.base === null,
+  currencies: addSums(total.currencies, figures.native),
+})
 
 function spansOf(loaded: readonly FeedEntry[], net: EntryNet): { days: Span[]; months: Span[] } {
   const days: Span[] = []
@@ -52,7 +88,7 @@ function spansOf(loaded: readonly FeedEntry[], net: EntryNet): { days: Span[]; m
   const open = (list: Span[], key: string): Span => {
     const last = list.at(-1)
     if (last?.key === key) return last
-    const span: Span = { key, rows: [], total: { amount: 0, partial: false }, days: 0 }
+    const span: Span = { key, rows: [], total: { amount: 0, partial: false, currencies: [] }, days: 0 }
     list.push(span)
     return span
   }

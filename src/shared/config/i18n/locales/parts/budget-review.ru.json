@@ -21,6 +21,9 @@
   "budgetReview.todo.title": "Сделать",
   "budgetReview.figures.title": "Итог периода",
   "budgetReview.months.title": "Доходы и расходы по месяцам",
+  "budgetReview.filter.label": "Категории",
+  "budgetReview.filter.all": "Все",
+  "budgetReview.where.none": "Нет расходов",
   "budgetReview.where.title": "Куда уходит",
   "budgetReview.changes.title": "Что изменилось {to}",
   "budgetReview.compare.title": "Сравнить месяцы",
@@ -29,5 +32,9 @@
   "budgetReview.inflation.title": "Ваша инфляция",
   "tourName.money-review": "Итоги",
   "tour.budgetReview.period.title": "Период",
-  "tour.budgetReview.period.body": "Месяц, квартал или год, в который входит выбранный месяц. Стрелки и название месяца выбирают его."
+  "tour.budgetReview.period.body": "Месяц, квартал или год, в который входит выбранный месяц. Стрелки и название месяца выбирают его.",
+  "whatsNew.budgetReviewWave.title": "«Итоги» и суммы по валютам",
+  "whatsNew.budgetReviewWave.subcategories": "В «Итогах» у категории видны подкатегории: нажмите на стрелку слева — откроются её подкатегории со своими суммами.",
+  "whatsNew.budgetReviewWave.filter": "Блоки «Куда уходит» и «Что изменилось» можно сузить до обязательных или необязательных трат.",
+  "whatsNew.budgetReviewWave.currencies": "Итог дня в «Операциях» и на «Главной» теперь по валютам: «−4 500 USDT · −4 480 ₽», без пересчёта по курсу."
 }

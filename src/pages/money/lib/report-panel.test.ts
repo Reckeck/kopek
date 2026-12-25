@@ -4,17 +4,27 @@ import { pickKey, pickScope, pickShown } from './report-panel'
 
 describe('report panel', () => {
   it('a month is exactly its days', () => {
-    expect(pickScope({ kind: 'month', month: '2026-02' }, '2025-07', '2026-06')).toEqual({
+    expect(pickScope({ kind: 'month', month: '2026-02' }, '2025-07', '2026-06', 'money_date')).toEqual({
       from: '2026-02-01',
       to: '2026-02-28',
     })
   })
 
   it('a category is its operations over the months the report reads', () => {
-    expect(pickScope({ kind: 'category', key: 'groceries' }, '2025-07', '2026-06')).toEqual({
+    expect(pickScope({ kind: 'category', key: 'groceries' }, '2025-07', '2026-06', 'money_date')).toEqual({
       from: '2025-07-01',
       to: '2026-06-30',
       category: 'groceries',
+    })
+  })
+
+  it('read «По периоду», the span is the operations’ period, not their date', () => {
+    expect(pickScope({ kind: 'month', month: '2026-02' }, '2025-07', '2026-06', 'period')).toEqual({
+      period: { from: '2026-02-01', to: '2026-02-28' },
+    })
+    expect(pickScope({ kind: 'category', key: 'taxi' }, '2025-07', '2026-06', 'period')).toEqual({
+      period: { from: '2025-07-01', to: '2026-06-30' },
+      category: 'taxi',
     })
   })
 

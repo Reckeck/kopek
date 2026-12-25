@@ -126,3 +126,51 @@ describe('groupEntriesByDay', () => {
     expect([before.entries.length, before.txs.length, before.totalBase, before.partial]).toEqual([2, 0, 5, true])
   })
 })
+
+describe('per-currency sums', () => {
+  const inCurrency = (id: string, timestamp: string, amount: string, symbol: string) => {
+    const tx = payment(id, timestamp, amount, '1')
+    const leg = (tx as unknown as { payment: { asset: { symbol: string } } }).payment
+    leg.asset = { ...leg.asset, symbol }
+    return tx
+  }
+  const sorted = (sums: { currency: string; amount: number }[]) =>
+    [...sums].sort((left, right) => left.currency.localeCompare(right.currency))
+
+  it('keeps one net per currency on a multi-currency day and leaves own moves out', () => {
+    const [day] = groupByDay(
+      [
+        inCurrency('a', noon('2026-11-26'), '2650', 'RUB'),
+        inCurrency('b', noon('2026-11-26'), '-100', 'USD'),
+        inCurrency('c', noon('2026-11-26'), '-480', 'USDT'),
+        inCurrency('d', noon('2026-11-26'), '50', 'RUB'),
+        transfer('t', noon('2026-11-26'), 'cash/a', 'cash/b'),
+      ],
+      1,
+      rootOf,
+    )
+    expect(sorted(day.currencies)).toEqual([
+      { currency: 'rub', amount: -2700 },
+      { currency: 'usd', amount: 100 },
+      { currency: 'usdt', amount: 480 },
+    ])
+  })
+
+  it('folds the days of a month into one list of currencies', () => {
+    const [month] = groupByMonth(
+      groupByDay(
+        [
+          inCurrency('a', noon('2026-11-26'), '-10', 'USD'),
+          inCurrency('b', noon('2026-11-25'), '-5', 'USD'),
+          inCurrency('c', noon('2026-11-25'), '300', 'RUB'),
+        ],
+        1,
+        rootOf,
+      ),
+    )
+    expect(sorted(month.currencies)).toEqual([
+      { currency: 'rub', amount: -300 },
+      { currency: 'usd', amount: 15 },
+    ])
+  })
+})

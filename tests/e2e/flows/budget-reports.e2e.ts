@@ -178,3 +178,39 @@ test('«Итоги» at 1440 has no sideways scroll', async ({ app }) => {
   await app.waitFor(`return document.querySelector('[data-review-figure]') !== null`, 'the figures')
   expect(await fitsWidth(app)).toBe(true)
 })
+
+for (const width of [1280, 390, 360] as const) {
+  test(`«Куда уходит»: a parent opens its subcategories, a child is picked, the filter narrows the list at ${width}`, async ({
+    app,
+  }) => {
+    await app.unlock({ locale: 'ru' })
+    await app.at('/money/review', { width })
+    await reveal(app, '[data-review-where] [data-where-row="groceries"]', 'the groceries row')
+    expect(await app.exists('[data-where-child]')).toBe(false)
+    const parentTotal = await app.text('[data-where-row="groceries"] [data-where-pick]')
+    await app.click('[data-where-row="groceries"] [data-review-row-toggle]')
+    await app.waitFor(
+      `return document.querySelector('[data-where-row="groceries"] [data-where-child]') !== null`,
+      'a child',
+    )
+    expect(await app.text('[data-where-row="groceries"] [data-where-pick]')).toBe(parentTotal)
+    expect(await app.page.eval<string>(`return location.search`)).toBe('')
+    expect(await fitsWidth(app)).toBe(true)
+    await app.click('[data-where-row="groceries"] [data-where-child-pick]')
+    await app.waitFor(
+      `return document.querySelector('[data-where-child-pick][aria-pressed="true"]') !== null`,
+      'the child picked',
+    )
+    await app.click('[data-review-where] [data-review-filter-chip="fixed"]')
+    await app.waitFor(
+      `return document.querySelector('[data-where-row="groceries"]') === null`,
+      'a flexible category hidden',
+    )
+    expect(await app.exists('[data-review-where] [data-where-row]')).toBe(true)
+    expect(await fitsWidth(app)).toBe(true)
+    await app.click('[data-review-where] [data-review-filter-chip="daily"]')
+    await app.waitFor(`return document.querySelector('[data-where-row="groceries"]') !== null`, 'the flexible ones')
+    await app.click('[data-review-where] [data-review-filter-chip="all"]')
+    await app.waitFor(`return document.querySelector('[data-where-row="groceries"]') !== null`, 'all again')
+  })
+}

@@ -21,8 +21,8 @@ const sumOf = (values: number[]) => values.reduce((sum, value) => sum + value, 0
 describe('whereShares', () => {
   it('lists the categories biggest first with their share of the spending', () => {
     expect(whereShares(daily(row('taxi', 25), row('food', 75)))).toEqual([
-      { key: 'food', total: 75, pct: 75 },
-      { key: 'taxi', total: 25, pct: 25 },
+      { key: 'food', total: 75, pct: 75, children: [] },
+      { key: 'taxi', total: 25, pct: 25, children: [] },
     ])
   })
 
@@ -49,5 +49,34 @@ describe('whereShares', () => {
   it('is null without spending', () => {
     expect(whereShares(null)).toBeNull()
     expect(whereShares(daily(row('none', 0)))).toBeNull()
+  })
+})
+
+describe('whereShares: subcategories and the filter', () => {
+  const report = {
+    groups: [
+      { group: 'fixed', rows: [{ ...row('rent', 100), group: 'fixed' }], totals: [], total: '0' },
+      {
+        group: 'daily',
+        rows: [row('food', 100), { ...row('water', 30), parent: 'food' }, { ...row('bread', 50), parent: 'food' }],
+        totals: [],
+        total: '0',
+      },
+    ],
+  } as unknown as CategoriesReport
+
+  it("lists a parent's subcategories biggest first, the parent keeping the whole", () => {
+    const food = whereShares(report)?.find((share) => share.key === 'food')
+    expect(food?.total).toBe(100)
+    expect(food?.children).toEqual([
+      { key: 'bread', total: 50, pct: 25 },
+      { key: 'water', total: 30, pct: 15 },
+    ])
+  })
+
+  it('counts only the chosen group in the totals and the shares', () => {
+    expect(whereShares(report, 'fixed')?.map((share) => [share.key, share.pct])).toEqual([['rent', 100]])
+    expect(whereShares(report, 'daily')?.map((share) => [share.key, share.pct])).toEqual([['food', 100]])
+    expect(whereShares(report, 'daily')?.[0].children[0]).toEqual({ key: 'bread', total: 50, pct: 50 })
   })
 })

@@ -6,12 +6,13 @@ import { ChevronRight } from 'lucide-vue-next'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { ContextMenu } from '@/shared/ui/context-menu'
-import { formatMonthKey } from '@/shared/lib/format'
+import { formatMoney, formatMonthKey } from '@/shared/lib/format'
 import { useCoarsePointer, useIsPhone } from '@/shared/lib/phone'
 import { txId } from '@/shared/lib/transactions'
 import { provideTxContext } from '@/shared/lib/tx-context'
 import { cn } from '@/shared/lib/utils'
 
+import type { CurrencySum } from '../../lib/currency-sums'
 import { dayHeading } from '../../lib/day-heading'
 import TransactionRow from '../transaction-row/TransactionRow.vue'
 import { ChainRow } from '../chain-row'
@@ -43,8 +44,8 @@ const props = withDefaults(defineProps<TransactionsListProps>(), {
 const emit = defineEmits<{ open: [tx: Transaction, list: Transaction[]]; more: []; month: [key: string]; chain: [tx: Transaction, flowId: string] }>()
 /** The day's net total in the base currency: the host renders it (an entity does not import `currency`). */
 defineSlots<{
-  'day-total'?(props: { amount: number; partial: boolean; date: string }): unknown
-  'month-total'?(props: { amount: number; partial: boolean }): unknown
+  'day-total'?(props: { amount: number; partial: boolean; date: string; sums: CurrencySum[] | null }): unknown
+  'month-total'?(props: { amount: number; partial: boolean; sums: CurrencySum[] | null }): unknown
   /** An amount with its currency in a chain or a distributed income's parts. */
   money?(props: { amount: number; currency: string; decimals?: number }): unknown
   head?(): unknown
@@ -68,6 +69,16 @@ const dated = computed(() => props.flat || props.months)
 const monthName = (key: string) => {
   const name = formatMonthKey(key, { month: 'long' })
   return name.charAt(0).toUpperCase() + name.slice(1)
+}
+/** The header's hint: the base total's, or all currencies with their sums when the group moved more than one. */
+const totalTitle = (group: { sums: CurrencySum[] | null; partial: boolean }, month = false) => {
+  const { sums } = group
+  if (sums) {
+    const all = sums.map((sum) => formatMoney(sum.amount, { currency: sum.currency, decimals: 0, signed: true }))
+    return `${t(month ? 'tx.monthTotalCurrencies' : 'tx.dayTotalCurrencies')}: ${all.join(' · ')}`
+  }
+  if (month) return undefined
+  return group.partial ? t('tx.dayTotalPartial') : t('tx.dayTotal')
 }
 const words = computed(() => ({ today: t('ui.today'), yesterday: t('ui.yesterday') }))
 const rest = computed(() => props.total - entries.value.length)
@@ -111,10 +122,11 @@ const { rowMenu, menuActions } = useListMenu(props, root, entries, coarse)
             <Button
               variant="ghost"
               class="h-10 gap-1 px-2 text-sm font-normal text-muted-foreground tabular-nums"
+              :title="totalTitle(day, true)"
               data-tx-month-open
               @click="emit('month', day.date)"
             >
-              <slot v-if="ratesReady" name="month-total" :amount="day.totalBase" :partial="day.partial" />
+              <slot v-if="ratesReady" name="month-total" :amount="day.totalBase" :partial="day.partial" :sums="day.sums" />
               <ChevronRight class="size-4" />
             </Button>
           </div>
@@ -140,9 +152,9 @@ const { rowMenu, menuActions } = useListMenu(props, root, entries, coarse)
               {{ t('bulk.pickDayAll') }}
             </Button>
             <!-- No total until the summary brought the base code and rate: a USD sum under «₽» would be a lie. -->
-            <span v-if="ratesReady" class="font-normal tabular-nums" :title="day.partial ? t('tx.dayTotalPartial') : t('tx.dayTotal')">
-              <slot name="day-total" :amount="day.totalBase" :partial="day.partial" :date="day.date" />
-              <template v-if="day.partial">*</template>
+            <span v-if="ratesReady" class="shrink-0 whitespace-nowrap font-normal tabular-nums" :title="totalTitle(day)">
+              <slot name="day-total" :amount="day.totalBase" :partial="day.partial" :date="day.date" :sums="day.sums" />
+              <template v-if="day.partial && !day.sums">*</template>
             </span>
           </h3>
           <div class="divide-y divide-border">

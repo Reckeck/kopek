@@ -83,7 +83,7 @@ const currencyOpen = computed(() => currencyOfKey(page.selected.value) !== null)
       <MonthHero :flow="data" :phase="view.phase.value" data-month-block="hero" @plan="sheets.show('plan')" />
       <MonthChart v-if="view.chart.value" :page="page" :flow="data" :model="view.chart.value" data-month-block="chart" />
       <div class="min-w-0 @container" data-month-blocks>
-        <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl:grid-cols-2 lg:gap-6">
+        <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 @4xl:grid-cols-2 lg:gap-6">
           <MonthOptional
             v-if="view.optional.value"
             class="@4xl:col-start-1 @4xl:row-start-1"
