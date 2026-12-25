@@ -8,7 +8,11 @@ const routerDir = join(process.cwd(), 'src/app/providers/router')
 
 function namedRoutes(): string[] {
   const names = new Set<string>()
-  for (const file of readdirSync(routerDir).filter((entry) => entry.endsWith('.ts') && !entry.endsWith('.d.ts'))) {
+  const routeFiles = readdirSync(routerDir).filter(
+    // Developer routes (dev.routes.ts, debug builds only) belong to no section and to no menu.
+    (entry) => entry.endsWith('.ts') && !entry.endsWith('.d.ts') && entry !== 'dev.routes.ts',
+  )
+  for (const file of routeFiles) {
     for (const match of readFileSync(join(routerDir, file), 'utf8').matchAll(/^\s*name: '([^']+)'/gm)) {
       names.add(match[1])
     }
