@@ -377,6 +377,9 @@ impl LockSteps for AppLockSteps<'_> {
 
     fn snapshot(&mut self) {
         crate::scheduler::snapshot_tick(self.app, true);
+        // From here Android fires the plan the snapshot left it.
+        #[cfg(target_os = "android")]
+        crate::platform_notify::set_open(self.app, false);
     }
 
     fn stop_sync(&mut self) {

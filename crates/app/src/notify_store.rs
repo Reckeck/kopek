@@ -38,6 +38,9 @@ pub struct NotifyMemory {
     pub fired_bases: HashMap<String, AlertBase>,
     /// Whether the snapshot can be kept on disk (a keyring answered).
     pub persistent: bool,
+    /// Android fires the scheduled notices from a plan it was handed: the
+    /// locked app then tells none itself. Always false elsewhere.
+    pub armed: bool,
     pub last_snapshot: Option<Instant>,
     pub last_alert_check: Option<Instant>,
 }
@@ -53,6 +56,8 @@ struct Stored {
     fired_alerts: Vec<(String, String)>,
     /// Absent in a file of an older build: those firings apply as before.
     fired_bases: HashMap<String, AlertBase>,
+    /// Android holds a plan of this snapshot (see `NotifyMemory::armed`).
+    armed: bool,
 }
 
 fn file(app: &AppHandle) -> Option<PathBuf> {
@@ -184,6 +189,7 @@ pub fn load(app: &AppHandle) -> NotifyMemory {
             memory.shown = stored.shown;
             memory.fired_alerts = stored.fired_alerts;
             memory.fired_bases = stored.fired_bases;
+            memory.armed = stored.armed;
         }
         // It decrypted, so the keyring key is right and the file is ours:
         // nothing to retry, but a silent empty snapshot would look like a
@@ -217,6 +223,7 @@ fn adopt(memory: &mut NotifyMemory, loaded: NotifyMemory) {
     memory.persistent = memory.persistent || loaded.persistent;
     if memory.snapshot.is_none() {
         memory.snapshot = loaded.snapshot;
+        memory.armed = loaded.armed;
     }
     let mut shown: Vec<NoticeRecord> = loaded
         .shown
@@ -250,6 +257,7 @@ pub fn save(app: &AppHandle, memory: &mut NotifyMemory) {
         shown: memory.shown.clone(),
         fired_alerts: memory.fired_alerts.clone(),
         fired_bases: memory.fired_bases.clone(),
+        armed: memory.armed,
     };
     let Ok(plain) = serde_json::to_vec(&stored) else {
         return;
@@ -282,6 +290,7 @@ mod tests {
         assert!(stored.shown.is_empty());
         assert!(stored.fired_alerts.is_empty());
         assert!(stored.fired_bases.is_empty());
+        assert!(!stored.armed);
 
         let partial: Stored = serde_json::from_slice(br#"{"shown":[]}"#).expect("older file");
         assert!(partial.fired_alerts.is_empty());

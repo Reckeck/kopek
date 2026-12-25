@@ -87,9 +87,15 @@ nothing to the webview, Rust calls them (`run_mobile_plugin`):
 - `crates/plugin-saf` — picking a document with a persistent permission (`platform_fs`);
 - `crates/plugin-net` — local-network sync: multicast lock, foreground
   service, device key in the Keystore;
-- `crates/plugin-notify` — notices while the app is closed: a Keystore key without user
-  authentication (a boot receiver must use it) that wraps the key of `notify-snapshot.bin`
-  (`notify_store.rs`, `platform_notify.rs`) and seals the plugin's own files in `noBackupFilesDir/notify/`;
+- `crates/plugin-notify` — notices while the app is closed, killed or after a reboot. A Keystore key
+  without user authentication (a boot receiver must use it) wraps the key of `notify-snapshot.bin`
+  (`notify_store.rs`) and seals the plugin's own files in `noBackupFilesDir/notify/`: the **plan** (what may
+  be shown, already stripped of hidden details; `notify_plan.rs` builds it from the snapshot at every change
+  and at lock), the keys fired for it and the **journal** of what was shown. Kotlin fires the plan with no
+  vault and no Rust: one exact alarm for the earliest notice, a 15-minute WorkManager catch-up, a boot
+  receiver that arms again. While the vault is open the app tells the notices itself (`set_open`); locked, it
+  drains the journal into `shown`, which the next unlock merges into the vault's log
+  (`platform_notify.rs`, `scheduler.rs`);
 - `crates/plugin-biometric` — quick unlock: a Keystore key released only by `BiometricPrompt`
   with a `CryptoObject` (`biometric/android.rs`);
 - `crates/plugin-insets` — system bars: status bar, navigation, cutout and keyboard

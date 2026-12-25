@@ -82,6 +82,9 @@ pub fn spawn(app: AppHandle) {
                 locked_tick(&app);
                 continue;
             }
+            // The vault is open: the app tells the notices, Android's plan stays silent.
+            #[cfg(target_os = "android")]
+            crate::platform_notify::set_open(&app, true);
             // First take in what was told while locked, so nothing repeats
             // (a client drops it: see `merge_findings`).
             merge_locked(&app);
@@ -337,8 +340,22 @@ pub fn snapshot_tick(app: &AppHandle, force: bool) {
             ru,
         );
         snapshot.role_client = matches!(crate::sync::current_role(app), Some(SyncRole::Client));
+        // What the log already holds must not reach Android's plan.
+        #[cfg(target_os = "android")]
+        let snapshot = {
+            let logged: HashSet<String> = vault
+                .books()
+                .doc()
+                .notification_log
+                .iter()
+                .map(|record| record.key.clone())
+                .collect();
+            (snapshot, logged)
+        };
         snapshot
     };
+    #[cfg(target_os = "android")]
+    let (snapshot, logged) = snapshot;
     if let Ok(mut notify) = state.notify.lock() {
         // The same notices as a minute ago: no keyring call, no encrypted write.
         let unchanged = notify.snapshot.as_ref().is_some_and(|kept| {
@@ -353,7 +370,14 @@ pub fn snapshot_tick(app: &AppHandle, force: bool) {
         notify.snapshot = Some(snapshot);
         notify.last_snapshot = Some(Instant::now());
         if force || !unchanged {
+            // The first save says whether the snapshot can be kept; the plan is
+            // armed only then, and the second save keeps `armed`.
             crate::notify_store::save(app, &mut notify);
+            #[cfg(target_os = "android")]
+            {
+                crate::platform_notify::push_plan(app, &mut notify, &logged, now_secs(), ru);
+                crate::notify_store::save(app, &mut notify);
+            }
         }
     }
 }
@@ -403,6 +427,11 @@ fn merge_findings(vault: &mut Session, found: LockedFindings, runs_jobs: bool) -
 /// Merge what was shown while locked into the vault's log (same vault only).
 fn merge_locked(app: &AppHandle) {
     let state = app.state::<AppState>();
+    // What Android showed while the app was closed joins what the locked app told.
+    #[cfg(target_os = "android")]
+    if let Ok(mut notify) = state.notify.lock() {
+        crate::platform_notify::drain(app, &mut notify);
+    }
     let Some(found) = state
         .notify
         .lock()
@@ -435,6 +464,16 @@ fn locked_tick(app: &AppHandle) {
     let state = app.state::<AppState>();
     let ru = russian(app);
     let now = now_secs();
+    // What Android showed from its plan: into `shown`, and to the bell only.
+    #[cfg(target_os = "android")]
+    {
+        let drained = state
+            .notify
+            .lock()
+            .map(|mut notify| crate::platform_notify::drain(app, &mut notify))
+            .unwrap_or_default();
+        show_locked(app, drained, false);
+    }
     let (fresh, system, alert_assets) = {
         let Ok(mut notify) = state.notify.lock() else {
             return;
@@ -447,7 +486,12 @@ fn locked_tick(app: &AppHandle) {
             .iter()
             .map(|record| record.key.clone())
             .collect();
-        let fresh = snapshot.due(now, &shown);
+        // An armed plan (Android) fires the scheduled notices itself.
+        let fresh = if notify.armed {
+            Vec::new()
+        } else {
+            snapshot.due(now, &shown)
+        };
         notify.shown.extend(fresh.iter().cloned());
         let check_alerts = !snapshot.alerts.is_empty()
             && !snapshot.role_client

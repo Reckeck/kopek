@@ -15,6 +15,8 @@ mod cryptotrack;
 mod ipc;
 #[cfg(desktop)]
 mod legacy;
+#[cfg(any(target_os = "android", test))]
+mod notify_plan;
 mod notify_store;
 mod platform_fs;
 #[cfg(target_os = "android")]
