@@ -12,4 +12,12 @@ export const WHATS_NEW_BUDGET_V2: WhatsNewEntry[] = [
       { key: 'optional', route: 'money' },
     ],
   },
+  {
+    id: 'optionalBars',
+    date: '2026-12-26',
+    points: [
+      { key: 'bars', route: 'money' },
+      { key: 'firstTime', route: 'money' },
+    ],
+  },
 ]

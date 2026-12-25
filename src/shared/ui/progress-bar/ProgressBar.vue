@@ -11,10 +11,14 @@ import type { ProgressBarProps } from './progress-bar.types'
  * full width and slides by `translateX`: a change animates the transform, not
  * `width`, which re-laid the page out on every frame (rule 17).
  */
-const props = withDefaults(defineProps<ProgressBarProps>(), { tone: 'primary', size: 'md', label: undefined, marker: undefined })
+const props = withDefaults(defineProps<ProgressBarProps>(), { tone: 'primary', size: 'md', label: undefined, marker: undefined, overflow: false })
 const clamp = (percent: number) => Math.min(100, Math.max(0, Number.isFinite(percent) ? percent : 0))
 const shown = computed(() => clamp(props.value))
 const markerAt = computed(() => (props.marker === undefined ? null : clamp(props.marker)))
+const splitAt = computed(() => (props.overflow && markerAt.value !== null && shown.value > markerAt.value ? markerAt.value : null))
+const baseShown = computed(() => (splitAt.value === null ? shown.value : splitAt.value))
+/** The overflow layer spans from the tick to the end, so its own fill is the share of that span. */
+const overShift = computed(() => (splitAt.value === null ? -100 : ((shown.value - splitAt.value) / (100 - splitAt.value)) * 100 - 100))
 </script>
 
 <template>
@@ -28,8 +32,14 @@ const markerAt = computed(() => (props.marker === undefined ? null : clamp(props
   >
     <div
       :class="cn('h-full w-full rounded-full transition-transform duration-(--motion-base) ease-out motion-reduce:transition-none', PROGRESS_TONE_CLASS[props.tone])"
-      :style="{ transform: `translateX(${shown - 100}%)` }"
+      :style="{ transform: `translateX(${baseShown - 100}%)` }"
     />
+    <div v-if="splitAt !== null" class="absolute inset-y-0 right-0 overflow-hidden" :style="{ left: `${splitAt}%` }" data-progress-over>
+      <div
+        :class="cn('h-full w-full transition-transform duration-(--motion-base) ease-out motion-reduce:transition-none', PROGRESS_TONE_CLASS.destructive)"
+        :style="{ transform: `translateX(${overShift}%)` }"
+      />
+    </div>
     <!-- The limit's tick: a left offset on a 1px line, not a width (rule 17). -->
     <div v-if="markerAt !== null" class="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-foreground" :style="{ left: `${markerAt}%` }" data-progress-marker />
   </div>
