@@ -46,7 +46,6 @@ use crate::storage::VaultFile;
 use crate::sync::state::RecordState;
 use crate::vault_io::backups;
 use crate::vault_io::copies::{self, CopySeal, VaultCopy};
-use crate::vault_io::device_secrets;
 
 pub use crate::limits::MIN_PIN_DIGITS;
 /// A level-3 password: at least this many characters (and not weak).
@@ -174,11 +173,11 @@ pub(crate) enum RaiseStep {
 
 impl Session {
     /// The lowest level this vault may be protected at: level 3 once it holds
-    /// crypto-module data (stage 1: exchange keys on this device, or their
-    /// file next to the vault), else level 1.
+    /// crypto-module data (exchange key records, network settings, the
+    /// module's collections), else level 1. The legacy device secrets file
+    /// plays no part: only the migration reads it.
     pub fn min_allowed_level(&self) -> SecurityLevel {
-        let secrets_file = !self.sandbox && device_secrets::secrets_path(&self.path).exists();
-        if self.has_device_keys() || secrets_file || doc_carries_crypto_data(&self.doc) {
+        if self.has_device_keys() || doc_carries_crypto_data(&self.doc) {
             SecurityLevel::Crypto
         } else {
             SecurityLevel::Ledger
@@ -345,13 +344,10 @@ impl Session {
         self.password = Zeroizing::new(new_password.into());
         fault(RaiseStep::Reencrypted)?;
 
-        // Below level 3 the device file is not used; one left from earlier
-        // that the old key opens follows the new key, any other stays.
-        match device_secrets::rekey_device_secrets(&self.path, &old_key, &new_key) {
-            Ok(()) | Err(Error::Secret) => {}
-            Err(err) => return Err(err),
-        }
-        self.migrate_device_secrets()?;
+        // Below level 3 the legacy device file is not used; one left from
+        // earlier that the old key opens moves into the records now, any
+        // other stays untouched.
+        self.migrate_device_secrets_with(&old_key, |_| Ok(()))?;
         fault(RaiseStep::Adopted)?;
 
         // Without the keys the old document held, and to the external copy.

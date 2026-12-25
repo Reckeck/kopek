@@ -8,6 +8,7 @@ use super::super::test_support::{empty_vault, setup};
 use super::*;
 use crate::crypto::kdf_profile::KDF_MEM_KIB_MIN;
 use crate::model::store::{ExchangeProvider, StoreKind};
+use crate::vault_io::device_secrets;
 
 const STRONG: &str = "Tr0ub4dor&3-Horse-Battery!";
 
@@ -464,16 +465,40 @@ fn a_vault_with_crypto_data_does_not_go_below_level_three() {
 }
 
 #[test]
-fn a_secrets_file_keeps_a_plain_vault_from_taking_a_pin() {
+fn a_legacy_secrets_file_no_longer_decides_the_lowest_level() {
     let dir = tempfile::tempdir().unwrap();
     let mut plain = Session::create_with(dir.path().join("p.wallet"), None).unwrap();
     std::fs::write(device_secrets::secrets_path(&plain.path), b"sealed").unwrap();
-    assert_eq!(plain.min_allowed_level(), SecurityLevel::Crypto);
+    assert_eq!(plain.min_allowed_level(), SecurityLevel::Ledger);
+    plain.set_password("482913", false).unwrap();
+    assert!(plain.is_encrypted());
+}
+
+#[test]
+fn a_network_setting_ties_the_vault_to_level_three_like_an_exchange_key() {
+    let (_dir, mut vault) = empty_vault();
+    vault.raise_to_level3_for_tests();
+    assert_eq!(vault.min_allowed_level(), SecurityLevel::Ledger);
+    assert!(!vault.has_device_keys());
+    vault
+        .doc
+        .crypto_networks
+        .push(crate::vault_io::device_secrets::NetworkEndpoints {
+            chain: crate::model::Chain::Base,
+            rpc: Some("https://node.example.org".into()),
+            blockscout: None,
+            explorer: None,
+            blockscout_key: None,
+        });
+    assert!(vault.has_device_keys());
+    assert!(crate::service::security_level::doc_carries_crypto_data(
+        &vault.doc
+    ));
+    assert_eq!(vault.min_allowed_level(), SecurityLevel::Crypto);
     assert!(matches!(
-        plain.set_password("482913", false),
+        vault.remove_password("pw"),
         Err(Error::SecurityDowngradeRefused)
     ));
-    assert!(!plain.is_encrypted());
 }
 
 #[test]

@@ -1,20 +1,20 @@
-//! Device secrets: a file next to the vault, `<vault>.secrets`, that holds
-//! what must never leave this device (exchange API keys).
+//! The legacy device secrets file, `<vault>.secrets` (exchange API keys,
+//! network endpoints), read only. The keys are records of the vault document
+//! now; this module opens an old file for the one-time migration
+//! (`Session::migrate_device_secrets`) and removes it. Nothing writes it.
 //!
 //! - The key is derived from the open vault's key with HKDF-SHA256 and its own
 //!   `info`, so the vault key itself is never reused for a second file.
 //! - The cipher is the vault's one (XChaCha20-Poly1305); the file header is
 //!   the AAD, so a swapped header byte does not open.
-//! - The file is written only through `atomic_write`; it is never part of the
-//!   vault bytes, so the mirror, sync, transfers and backups never carry it.
+//! - The file was never part of the vault bytes, so the mirror, sync,
+//!   transfers and backups did not carry it.
 //! - Any failure to open (wrong key, a changed byte, a cut file) is
 //!   [`Error::Secret`], never a panic.
 //!
-//! A new vault key re-seals the file in two steps so a crash never loses it:
-//! [`stage_rekey`] writes `<vault>.secrets.next` under the new key, the caller
-//! writes the vault, then [`finish_rekey`] moves `.next` over the file. A load
-//! settles a crash in between: the file opens → `.next` is stale and removed;
-//! it does not open but `.next` does → `.next` is promoted.
+//! An older app re-sealed the file in two steps (`<vault>.secrets.next`); a
+//! load settles a crash left in between: the file opens → `.next` is stale
+//! and removed; it does not open but `.next` does → `.next` is promoted.
 
 use std::path::{Path, PathBuf};
 
@@ -83,7 +83,7 @@ fn read_sealed(path: &Path, key: &SealKey) -> Result<DeviceSecrets> {
 }
 
 /// The secrets of the vault at `vault`, or none when there is no file.
-/// Settles an interrupted rekey (see the module docs).
+/// Settles an interrupted rekey of an older app (see the module docs).
 pub fn load(vault: &Path, key: &SealKey) -> Result<DeviceSecrets> {
     let main = secrets_path(vault);
     let staged = staged_path(vault);
@@ -107,14 +107,11 @@ pub fn load(vault: &Path, key: &SealKey) -> Result<DeviceSecrets> {
     Ok(DeviceSecrets::default())
 }
 
-/// Write the secrets; none at all removes the file.
-pub fn save(vault: &Path, key: &SealKey, secrets: &DeviceSecrets) -> Result<()> {
-    let main = secrets_path(vault);
-    if secrets.is_empty() {
-        remove(vault)?;
-        return Ok(());
-    }
-    atomic_write(&main, &seal(key, secrets)?)
+/// Write a legacy file, for tests that need one to migrate (nothing in the
+/// app writes it any more).
+#[cfg(any(test, feature = "testing"))]
+pub fn write_for_tests(vault: &Path, key: &SealKey, secrets: &DeviceSecrets) -> Result<()> {
+    atomic_write(&secrets_path(vault), &seal(key, secrets)?)
 }
 
 /// Remove the secrets file and a staged one.
@@ -127,33 +124,6 @@ pub fn remove(vault: &Path) -> Result<()> {
         }
     }
     Ok(())
-}
-
-/// Step one of a rekey: the secrets re-sealed under `new` in `.next`; the
-/// file under `old` stays until [`finish_rekey`].
-pub fn stage_rekey(vault: &Path, old: &SealKey, new: &SealKey) -> Result<()> {
-    let secrets = load(vault, old)?;
-    if secrets.is_empty() {
-        return Ok(());
-    }
-    atomic_write(&staged_path(vault), &seal(new, &secrets)?)
-}
-
-/// Step two of a rekey, after the vault is written under the new key.
-pub fn finish_rekey(vault: &Path) -> Result<()> {
-    let staged = staged_path(vault);
-    if staged.exists() {
-        std::fs::rename(&staged, secrets_path(vault))?;
-    }
-    Ok(())
-}
-
-/// Re-seal the secrets of `vault` from `old` to `new`. A caller that also
-/// rewrites the vault calls [`stage_rekey`], writes the vault and then
-/// [`finish_rekey`], so a crash at any point leaves a file one of the keys opens.
-pub fn rekey_device_secrets(vault: &Path, old: &SealKey, new: &SealKey) -> Result<()> {
-    stage_rekey(vault, old, new)?;
-    finish_rekey(vault)
 }
 
 #[cfg(test)]
@@ -196,7 +166,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("dir");
         let vault = dir.path().join("v.wallet");
         let key = level3_key("pw");
-        save(&vault, &key, &sample()).expect("save");
+        write_for_tests(&vault, &key, &sample()).expect("save");
         assert!(secrets_path(&vault).exists());
         let raw = std::fs::read(secrets_path(&vault)).expect("raw");
         assert!(!raw.windows(6).any(|win| win == b"SECRET"));
@@ -204,14 +174,17 @@ mod tests {
     }
 
     #[test]
-    fn no_file_is_no_secrets_and_empty_removes_the_file() {
+    fn no_file_is_no_secrets_and_remove_takes_the_file_and_a_staged_one() {
         let dir = tempfile::tempdir().expect("dir");
         let vault = dir.path().join("v.wallet");
         let key = level3_key("pw");
         assert!(load(&vault, &key).expect("load").is_empty());
-        save(&vault, &key, &sample()).expect("save");
-        save(&vault, &key, &DeviceSecrets::default()).expect("clear");
+        write_for_tests(&vault, &key, &sample()).expect("save");
+        std::fs::write(staged_path(&vault), b"x").expect("staged");
+        remove(&vault).expect("remove");
         assert!(!secrets_path(&vault).exists());
+        assert!(!staged_path(&vault).exists());
+        remove(&vault).expect("nothing to remove is fine");
     }
 
     #[test]
@@ -219,7 +192,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("dir");
         let vault = dir.path().join("v.wallet");
         let key = level3_key("pw");
-        save(&vault, &key, &sample()).expect("save");
+        write_for_tests(&vault, &key, &sample()).expect("save");
         let good = std::fs::read(secrets_path(&vault)).expect("raw");
 
         assert!(matches!(
@@ -269,7 +242,7 @@ mod tests {
             explorer: None,
             blockscout_key: Some(BlockscoutKey::parse(&key_text).expect("key")),
         });
-        save(&vault, &key, &secrets).expect("save");
+        write_for_tests(&vault, &key, &secrets).expect("save");
         let raw = std::fs::read(secrets_path(&vault)).expect("raw");
         assert!(
             !raw.windows(key_text.len())
@@ -291,41 +264,29 @@ mod tests {
         assert!(BlockscoutKey::parse(" proapi_abc ").is_ok());
     }
 
-    #[test]
-    fn rekey_moves_the_secrets_to_the_new_key() {
-        let dir = tempfile::tempdir().expect("dir");
-        let vault = dir.path().join("v.wallet");
-        let old = level3_key("old");
-        let new = level3_key("new");
-        save(&vault, &old, &sample()).expect("save");
-        rekey_device_secrets(&vault, &old, &new).expect("rekey");
-        assert_eq!(load(&vault, &new).expect("new"), sample());
-        assert!(matches!(load(&vault, &old), Err(Error::Secret)));
-        assert!(!staged_path(&vault).exists());
+    fn stage_for_tests(vault: &Path, new: &SealKey) {
+        atomic_write(&staged_path(vault), &seal(new, &sample()).expect("seal")).expect("staged");
     }
 
     #[test]
-    fn a_rekey_cut_before_the_vault_write_keeps_the_old_key() {
+    fn a_staged_file_beside_a_readable_one_is_stale_and_removed() {
         let dir = tempfile::tempdir().expect("dir");
         let vault = dir.path().join("v.wallet");
         let old = level3_key("old");
-        let new = level3_key("new");
-        save(&vault, &old, &sample()).expect("save");
-        stage_rekey(&vault, &old, &new).expect("stage");
-        // The vault was never rewritten: it still opens with the old key.
+        write_for_tests(&vault, &old, &sample()).expect("save");
+        stage_for_tests(&vault, &level3_key("new"));
         assert_eq!(load(&vault, &old).expect("old"), sample());
         assert!(!staged_path(&vault).exists());
     }
 
     #[test]
-    fn a_rekey_cut_after_the_vault_write_promotes_the_staged_file() {
+    fn a_staged_file_the_key_opens_is_promoted_when_the_main_one_does_not_open() {
         let dir = tempfile::tempdir().expect("dir");
         let vault = dir.path().join("v.wallet");
         let old = level3_key("old");
         let new = level3_key("new");
-        save(&vault, &old, &sample()).expect("save");
-        stage_rekey(&vault, &old, &new).expect("stage");
-        // The vault is now under the new key, `finish_rekey` never ran.
+        write_for_tests(&vault, &old, &sample()).expect("save");
+        stage_for_tests(&vault, &new);
         assert_eq!(load(&vault, &new).expect("new"), sample());
         assert!(!staged_path(&vault).exists());
         assert_eq!(load(&vault, &new).expect("again"), sample());

@@ -14,7 +14,8 @@ use kopek_model::VaultDoc;
 /// sync. Counting the mark as data would mean a wiped vault could never go
 /// back below level 3.
 pub fn doc_carries_crypto_data(doc: &VaultDoc) -> bool {
-    !doc.crypto_accounts.is_empty()
+    doc_holds_keys(doc)
+        || !doc.crypto_accounts.is_empty()
         || !doc.crypto_events.is_empty()
         || !doc.crypto_overrides.is_empty()
         || !doc.crypto_tokens.is_empty()
@@ -22,4 +23,12 @@ pub fn doc_carries_crypto_data(doc: &VaultDoc) -> bool {
         || !doc.crypto_snapshots.is_empty()
         || !doc.crypto_cursors.is_empty()
         || !doc.crypto_prices.is_empty()
+}
+
+/// Whether the document holds a key of the module: an exchange key record or
+/// a network setting (node address, explorer, Blockscout key; a URL may carry
+/// a provider key) that is not blank.
+pub fn doc_holds_keys(doc: &VaultDoc) -> bool {
+    !doc.crypto_exchange_keys.is_empty()
+        || doc.crypto_networks.iter().any(|entry| !entry.is_blank())
 }

@@ -25,7 +25,8 @@ use crate::vault_io::device_secrets::{self, DeviceKey, DeviceSecrets};
 #[derive(Default)]
 pub(crate) struct DeviceKeys {
     /// The legacy file exists but does not open (damaged or foreign key):
-    /// it is left as it is and no key of it is used.
+    /// it is left as it is and nothing of it is used. Informational only:
+    /// the records are the keys and are read whatever the file is.
     unreadable: bool,
 }
 
@@ -57,11 +58,8 @@ impl Session {
     }
 
     /// The keys and endpoints of the records, for one request (the caller
-    /// drops them soon). A legacy file that did not open: `Secret`.
+    /// drops them soon).
     pub(crate) fn device_secrets_for_request(&self) -> Result<DeviceSecrets> {
-        if self.device_keys.unreadable {
-            return Err(Error::Secret);
-        }
         Ok(DeviceSecrets {
             bybit: self
                 .doc
@@ -101,9 +99,6 @@ impl Session {
         if !self.keys_on_device() {
             return Err(Error::SecurityLevelRequired);
         }
-        if self.device_keys.unreadable {
-            return Err(Error::Secret);
-        }
         let Some(owner) =
             kopek_model::bybit_key_for(&self.doc, store_id).map(|keys| keys.store_id.clone())
         else {
@@ -125,7 +120,6 @@ impl Session {
             .map(|keys| keys.store_id.clone())
         {
             Some(store_id) => self.device_key(&store_id),
-            None if self.device_keys.unreadable => Err(Error::Secret),
             None if self.keys_on_device() => Ok(None),
             None => Err(Error::SecurityLevelRequired),
         }
@@ -162,9 +156,6 @@ impl Session {
         let Some(keys) = kopek_model::bybit_key_for(&self.doc, store_id) else {
             return ExchangeKeyState::Missing;
         };
-        if self.device_keys.unreadable {
-            return ExchangeKeyState::Missing;
-        }
         match self.key_record(&keys.store_id) {
             Some(record) if record.verified => ExchangeKeyState::ReadOnly,
             Some(_) => ExchangeKeyState::NotVerified,
@@ -172,9 +163,17 @@ impl Session {
         }
     }
 
-    /// Whether this vault holds an exchange key record.
+    /// Whether the legacy device secrets file did not open at the last
+    /// migration (damaged, or sealed under another key). It is left as it
+    /// is; nothing depends on it. For the open report.
+    pub fn legacy_secrets_unreadable(&self) -> bool {
+        self.device_keys.unreadable
+    }
+
+    /// Whether this vault holds a key: an exchange key record or a network
+    /// setting that carries a key (a Blockscout key).
     pub fn has_device_keys(&self) -> bool {
-        self.keys_on_device() && !self.doc.crypto_exchange_keys.is_empty()
+        self.keys_on_device() && crate::kernel::crypto_data::doc_holds_keys(&self.doc)
     }
 
     /// The checks a key passes before anything is asked of the exchange:
@@ -290,16 +289,32 @@ impl Session {
             return Ok(false);
         }
         let key = self.device_seal_key()?;
-        let file = match device_secrets::load(&self.path, &key) {
-            Ok(secrets) => secrets,
-            Err(Error::Secret) => {
-                self.device_keys.unreadable = true;
-                self.doc.rebuild_exchange_index();
-                return Ok(false);
-            }
+        self.migrate_device_secrets_with(&key, |_| Ok(()))
+    }
+
+    /// [`Self::migrate_device_secrets`] reading the legacy file with
+    /// `file_key` (the raise reads it with the key of the old level, the
+    /// vault is already under the new one) and calling `fault` after each
+    /// step, so a test can stop the run there.
+    ///
+    /// A legacy file that does not open never blocks the records: it stays
+    /// as it is, is reported by [`Self::legacy_secrets_unreadable`], and the
+    /// keys of the document itself still move.
+    pub(crate) fn migrate_device_secrets_with(
+        &mut self,
+        file_key: &SealKey,
+        mut fault: impl FnMut(MigrateStep) -> Result<()>,
+    ) -> Result<bool> {
+        if !self.keys_on_device() {
+            return Ok(false);
+        }
+        let key = self.device_seal_key()?;
+        let (file, readable) = match device_secrets::load(&self.path, file_key) {
+            Ok(secrets) => (secrets, true),
+            Err(Error::Secret) => (DeviceSecrets::default(), false),
             Err(err) => return Err(err),
         };
-        self.device_keys.unreadable = false;
+        self.device_keys.unreadable = !readable;
         let mut changed = false;
         // Keys an old document still holds in its own field: unverified, so
         // the next import checks them.
@@ -333,18 +348,32 @@ impl Session {
             }
         }
         self.doc.rebuild_exchange_index();
+        fault(MigrateStep::Merged)?;
         let had_legacy = !legacy.is_empty();
         if changed || had_legacy {
             self.persist_now()?;
+            fault(MigrateStep::Persisted)?;
             self.verify_on_disk(&key)?;
+            fault(MigrateStep::Verified)?;
         }
-        if let Err(err) = device_secrets::remove(&self.path) {
+        if readable && let Err(err) = device_secrets::remove(&self.path) {
             eprintln!(
                 "vault: the legacy device secrets file stays, retried on the next open: {err}"
             );
         }
         Ok(changed || had_legacy)
     }
+}
+
+/// Where a migration of the legacy secrets can be stopped by a test.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MigrateStep {
+    /// Records merged in memory, nothing written.
+    Merged,
+    /// The document with the records is on disk, the file still there.
+    Persisted,
+    /// The document read back; the file is next to go.
+    Verified,
 }
 
 #[cfg(test)]
@@ -528,7 +557,7 @@ mod tests {
     }
 
     #[test]
-    fn an_old_vault_with_keys_moves_them_to_the_device_file() {
+    fn an_old_vault_with_keys_moves_them_into_the_records() {
         let (dir, mut vault) = empty_vault();
         let store = bybit(&mut vault, "Bybit");
         // A document from before H2: the key sits in the vault itself.
@@ -613,21 +642,27 @@ mod tests {
     }
 
     #[test]
-    fn a_damaged_legacy_file_is_a_secret_error_not_a_panic_and_is_left_alone() {
+    fn a_damaged_legacy_file_does_not_block_the_records_and_is_left_alone() {
         let (_dir, vault, store) = level3_with_key();
         let path = vault.path.clone();
         drop(vault);
         let secrets = device_secrets::secrets_path(&path);
         std::fs::write(&secrets, b"not a sealed file").unwrap();
-        // The vault still opens; the legacy file does not, and stays.
         let vault = Session::open(path, "pw").unwrap();
-        assert!(matches!(vault.device_key(&store), Err(Error::Secret)));
-        assert!(matches!(
-            vault.device_secrets_for_request(),
-            Err(Error::Secret)
-        ));
-        assert!(crate::usecases::cryptotrack::exchange_import::import_schedule(&vault).is_empty());
-        assert!(secrets.exists());
+        assert!(vault.legacy_secrets_unreadable(), "reported, informational");
+        let key = vault
+            .device_key(&store)
+            .unwrap()
+            .expect("the record is used");
+        assert_eq!(key.keys.api_secret, "SECRETSECRET456");
+        assert_eq!(vault.exchange_key_state(&store), ExchangeKeyState::ReadOnly);
+        assert_eq!(vault.device_secrets_for_request().unwrap().bybit.len(), 1);
+        assert!(vault.first_device_key().unwrap().is_some());
+        assert_eq!(
+            std::fs::read(&secrets).unwrap(),
+            b"not a sealed file",
+            "the file is untouched"
+        );
     }
 
     #[test]
@@ -661,7 +696,7 @@ mod tests {
             ],
             crypto_networks: Vec::new(),
         };
-        device_secrets::save(&vault.path, &key, &file).unwrap();
+        device_secrets::write_for_tests(&vault.path, &key, &file).unwrap();
         assert!(vault.migrate_device_secrets().unwrap());
         assert_eq!(vault.doc.crypto_exchange_keys.len(), 2);
         assert_eq!(
@@ -683,7 +718,7 @@ mod tests {
     }
 
     #[test]
-    fn retargets_and_removals_reach_the_device_file() {
+    fn retargets_and_removals_reach_the_records() {
         let (_dir, mut vault, store) = level3_with_key();
         let sub = crate::usecases::money::stores::create_store_with(
             &mut vault,
@@ -751,35 +786,185 @@ mod tests {
     }
 
     #[test]
-    fn a_rekey_keeps_the_keys_under_the_new_vault_key() {
-        let (_dir, vault, store) = level3_with_key();
-        let old = vault.key.clone().unwrap();
-        let new = SealKey::fresh_with(b"new", old.kdf()).unwrap();
-        // A legacy file (the records no longer write one) still follows a rekey until T4.
-        device_secrets::save(
-            &vault.path,
-            &old,
-            &vault.device_secrets_for_request().unwrap(),
-        )
-        .unwrap();
-        device_secrets::rekey_device_secrets(&vault.path, &old, &new).unwrap();
-        let secrets = device_secrets::load(&vault.path, &new).unwrap();
-        assert_eq!(
-            secrets.bybit_for(&store).unwrap().keys.api_secret,
-            "SECRETSECRET456"
-        );
-        assert!(matches!(
-            device_secrets::load(&vault.path, &old),
-            Err(Error::Secret)
-        ));
-    }
-
-    #[test]
     fn a_new_vault_drops_a_stale_device_file_of_the_same_name() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("v.wallet");
         std::fs::write(device_secrets::secrets_path(&path), b"stale").unwrap();
         let _vault = Session::create(path.clone(), "pw").unwrap();
         assert!(!device_secrets::secrets_path(&path).exists());
+    }
+
+    // ---- fault points of the migration: keys are never lost ----
+
+    const FILE_KEY: &str = "FILEONLYKEY1";
+
+    fn file_with_a_key_and_a_network(vault: &Session) {
+        let key = vault.device_seal_key().unwrap();
+        let file = DeviceSecrets {
+            bybit: vec![DeviceKey {
+                keys: ExchangeKeys {
+                    store_id: "file-store".into(),
+                    api_key: FILE_KEY.into(),
+                    api_secret: "FILEONLYSECRET".into(),
+                    spot_store_id: None,
+                    futures_store_id: None,
+                },
+                verified: true,
+            }],
+            crypto_networks: vec![crate::vault_io::device_secrets::NetworkEndpoints {
+                chain: crate::model::Chain::Base,
+                rpc: Some("https://node.example.org/key".into()),
+                blockscout: None,
+                explorer: None,
+                blockscout_key: None,
+            }],
+        };
+        device_secrets::write_for_tests(&vault.path, &key, &file).unwrap();
+    }
+
+    /// Where the migrated entries are right now: (in the file, in the
+    /// document on the disk).
+    fn where_the_keys_are(path: &std::path::Path, key: &SealKey) -> (bool, bool) {
+        let in_file = device_secrets::load(path, key)
+            .map(|file| file.bybit_for("file-store").is_some() && !file.crypto_networks.is_empty())
+            .unwrap_or(false);
+        let (doc, _) = crate::storage::VaultFile::open(path, "pw").unwrap();
+        let in_doc = doc
+            .crypto_exchange_keys
+            .iter()
+            .any(|record| record.store_id == "file-store")
+            && !doc.crypto_networks.is_empty();
+        (in_file, in_doc)
+    }
+
+    #[test]
+    fn a_crash_at_any_step_of_the_migration_never_loses_the_keys_and_a_reopen_finishes_it() {
+        for stop in [
+            MigrateStep::Merged,
+            MigrateStep::Persisted,
+            MigrateStep::Verified,
+        ] {
+            let (_dir, mut vault, store) = level3_with_key();
+            file_with_a_key_and_a_network(&vault);
+            let path = vault.path.clone();
+            let key = vault.device_seal_key().unwrap();
+            let result = vault.migrate_device_secrets_with(&key, |at| {
+                if at == stop {
+                    Err(Error::Io("injected".into()))
+                } else {
+                    Ok(())
+                }
+            });
+            assert!(result.is_err(), "{stop:?}");
+            // The process dies here: no drop, no last flush.
+            std::mem::forget(vault);
+
+            let (in_file, in_doc) = where_the_keys_are(&path, &key);
+            assert!(in_file || in_doc, "{stop:?}: the keys are lost");
+            assert_eq!(
+                in_doc,
+                stop != MigrateStep::Merged,
+                "{stop:?}: the document is written only from the persist on"
+            );
+            assert!(in_file, "{stop:?}: the file goes only after the read-back");
+
+            let mut reopened = Session::open(path.clone(), "pw").unwrap();
+            let (in_file, in_doc) = where_the_keys_are(&path, &key);
+            assert!(!in_file && in_doc, "{stop:?}: the reopen completes it");
+            assert!(!device_secrets::secrets_path(&path).exists());
+            let moved = reopened.device_secrets_for_request().unwrap();
+            assert_eq!(moved.bybit.len(), 2, "{stop:?}: no duplicate, nothing lost");
+            assert_eq!(moved.crypto_networks.len(), 1, "{stop:?}");
+            assert!(reopened.device_key(&store).unwrap().is_some());
+            assert!(
+                !reopened.migrate_device_secrets().unwrap(),
+                "{stop:?}: a second run is a no-op"
+            );
+        }
+    }
+
+    /// A level-3 file written as an older app did: its key sits in the
+    /// document's own `exchanges` field.
+    fn old_level3_file_with_a_doc_key(dir: &tempfile::TempDir) -> std::path::PathBuf {
+        let path = dir.path().join("old.wallet");
+        let kdf = crate::crypto::kdf_profile::KdfParams::hardened(
+            crate::crypto::kdf_profile::KDF_MEM_KIB_MIN,
+            1,
+            1,
+        );
+        let mut doc = crate::model::vault::VaultDoc::default();
+        doc.exchanges.bybit.push(ExchangeKeys {
+            store_id: "s1".into(),
+            api_key: "DOCKEY123456".into(),
+            api_secret: "DOCSECRET789".into(),
+            spot_store_id: None,
+            futures_store_id: None,
+        });
+        let key = SealKey::fresh_with(b"pw", kdf).unwrap();
+        let fmt = crate::storage::SnapshotFormat::Pack;
+        crate::storage::VaultFile::seal_and_write(
+            &path,
+            &key,
+            &crate::storage::encode(&doc, fmt).unwrap(),
+            fmt,
+        )
+        .unwrap();
+        path
+    }
+
+    #[test]
+    fn a_level_3_document_with_old_keys_and_a_file_with_networks_moves_everything() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = old_level3_file_with_a_doc_key(&dir);
+        // The legacy file next to it: another key and a network.
+        let mut vault = Session::open(path.clone(), "pw").unwrap();
+        assert_eq!(
+            vault.doc.crypto_exchange_keys.len(),
+            1,
+            "doc key moved on open"
+        );
+        file_with_a_key_and_a_network(&vault);
+        assert!(vault.migrate_device_secrets().unwrap());
+        drop(vault);
+
+        let reopened = Session::open(path.clone(), "pw").unwrap();
+        let moved = reopened.device_secrets_for_request().unwrap();
+        assert_eq!(moved.bybit.len(), 2);
+        assert_eq!(
+            moved.bybit_for("s1").unwrap().keys.api_secret,
+            "DOCSECRET789"
+        );
+        assert!(
+            !moved.bybit_for("s1").unwrap().verified,
+            "doc keys re-check"
+        );
+        assert!(moved.bybit_for("file-store").unwrap().verified);
+        assert_eq!(moved.crypto_networks.len(), 1);
+        assert!(!device_secrets::secrets_path(&path).exists());
+        let (doc, _) = crate::storage::VaultFile::open(&path, "pw").unwrap();
+        assert!(doc.exchanges.bybit.is_empty());
+        assert_eq!(doc.crypto_exchange_keys.len(), 2);
+        assert_eq!(doc.crypto_networks.len(), 1);
+    }
+
+    #[test]
+    fn a_damaged_file_still_lets_the_documents_own_keys_move() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = old_level3_file_with_a_doc_key(&dir);
+        let secrets = device_secrets::secrets_path(&path);
+        std::fs::write(&secrets, b"damaged").unwrap();
+        let reopened = Session::open(path.clone(), "pw").unwrap();
+        assert!(reopened.legacy_secrets_unreadable());
+        assert!(
+            reopened
+                .device_secrets_for_request()
+                .unwrap()
+                .bybit_for("s1")
+                .is_some()
+        );
+        assert_eq!(std::fs::read(&secrets).unwrap(), b"damaged");
+        drop(reopened);
+        let (doc, _) = crate::storage::VaultFile::open(&path, "pw").unwrap();
+        assert_eq!(doc.crypto_exchange_keys.len(), 1, "written to the document");
     }
 }

@@ -186,6 +186,13 @@ pub struct AppSettings {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub pin_failures: BTreeMap<String, PinFailures>,
+    /// Per vault file (the path): whether it held keys when it was last open
+    /// or changed. The vault cannot be asked while it is locked, and the
+    /// autolock must not be switchable off while keys exist, so a vault that
+    /// is not in the map counts as holding keys.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub keys_present: BTreeMap<String, bool>,
 }
 
 /// Autolock range and default, minutes of idle time.
@@ -396,6 +403,7 @@ impl Default for AppSettings {
             pending_trusts: Vec::new(),
             autolock: None,
             pin_failures: BTreeMap::new(),
+            keys_present: BTreeMap::new(),
         }
     }
 }
@@ -422,6 +430,18 @@ impl AppSettings {
     /// Forget the wrong PINs for `path` after it opened; `true` if any were kept.
     pub fn reset_pin_failures(&mut self, path: &str) -> bool {
         self.pin_failures.remove(path).is_some()
+    }
+
+    /// Whether the vault at `path` holds keys, as last seen; unknown counts
+    /// as yes (the safe answer for the autolock).
+    pub fn keys_present_for(&self, path: &str) -> bool {
+        self.keys_present.get(path).copied().unwrap_or(true)
+    }
+
+    /// Remember whether the vault at `path` holds keys; `true` if that changed
+    /// what is stored.
+    pub fn set_keys_present(&mut self, path: &str, present: bool) -> bool {
+        self.keys_present.insert(path.to_string(), present) != Some(present)
     }
 
     /// The autolock in force: the stored one, else the defaults.
@@ -1242,10 +1262,24 @@ mod tests {
                     last_failed_at_secs: 1_700_000_000,
                 },
             )]),
+            keys_present: BTreeMap::from([("/v.wallet".to_string(), false)]),
         };
         save_settings(&dir, &settings).expect("save");
         assert_eq!(load_settings(&dir), settings);
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_vault_never_seen_counts_as_holding_keys() {
+        let mut settings = AppSettings::default();
+        assert!(settings.keys_present_for("/new.wallet"));
+        assert!(settings.set_keys_present("/new.wallet", false));
+        assert!(!settings.keys_present_for("/new.wallet"));
+        assert!(
+            !settings.set_keys_present("/new.wallet", false),
+            "no change"
+        );
+        assert!(settings.keys_present_for("/other.wallet"));
     }
 
     fn autolock_of(enabled: bool, minutes: u32) -> AutolockSettings {

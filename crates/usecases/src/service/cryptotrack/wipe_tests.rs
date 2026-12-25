@@ -216,25 +216,50 @@ fn a_vault_without_the_module_is_wiped_without_risking_anything() {
     );
 }
 
-/// The exchange keys, the per-network endpoints and the Blockscout key live
-/// in one file next to the vault, and the wipe removes that file whole.
+/// The exchange keys, the per-network endpoints and the Blockscout key are
+/// records of the document: the wipe empties them in its one write, and no
+/// legacy file is involved either way.
 #[test]
-fn the_device_secrets_file_goes_with_the_module() {
+fn the_keys_go_with_the_module_in_the_one_write() {
     let (_dir, mut vault, _wallet) = followed();
+    vault
+        .doc
+        .crypto_exchange_keys
+        .push(crate::model::vault::StoredExchangeKey::new(
+            &crate::model::vault::ExchangeKeys {
+                store_id: "s1".into(),
+                api_key: "KEYKEYKEY123".into(),
+                api_secret: "SECRETSECRET456".into(),
+                spot_store_id: None,
+                futures_store_id: None,
+            },
+            true,
+        ));
+    vault.persist().expect("saved");
     let secrets_file = crate::vault_io::device_secrets::secrets_path(&vault.path);
-    // The file itself is what the wipe removes; what is sealed inside it is
-    // the key module's business and never this one's.
-    std::fs::write(&secrets_file, b"sealed bytes").expect("the device keeps a file");
     assert!(crate::usecases::cryptotrack::wipe::crypto_wipe_preview(&vault).device_secrets);
 
     let report = crate::usecases::cryptotrack::wipe::crypto_wipe_module(&mut vault, WIPE_CONFIRM)
         .expect("the wipe runs");
 
     assert!(report.device_secrets_removed);
-    assert!(
-        !secrets_file.exists(),
-        "the keys of this device went with it"
-    );
+    assert!(vault.doc.crypto_exchange_keys.is_empty());
+    assert!(!secrets_file.exists(), "no file was ever involved");
+    let reopened = Session::open(vault.path.clone(), "pw").expect("opens");
+    assert!(reopened.doc.crypto_exchange_keys.is_empty());
+    assert!(!doc_carries_crypto_data(&reopened.doc));
+}
+
+/// A legacy file left beside the vault plays no part in the wipe.
+#[test]
+fn a_legacy_file_is_not_the_wipes_business() {
+    let (_dir, mut vault, _wallet) = followed();
+    let secrets_file = crate::vault_io::device_secrets::secrets_path(&vault.path);
+    std::fs::write(&secrets_file, b"sealed bytes").expect("a stray file");
+    assert!(!crate::usecases::cryptotrack::wipe::crypto_wipe_preview(&vault).device_secrets);
+    crate::usecases::cryptotrack::wipe::crypto_wipe_module(&mut vault, WIPE_CONFIRM)
+        .expect("the wipe runs");
+    assert!(secrets_file.exists(), "left alone");
 }
 
 /// Two devices, one of which was offline while the module was wiped. It must
