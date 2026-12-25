@@ -12,6 +12,7 @@ use kopek_base::Amount;
 use kopek_base::calendar::{self, Calendar};
 use kopek_base::error::{Error, Result};
 use kopek_base::time::secs_or_now;
+use kopek_household::utilities::payment_month;
 use kopek_model::{BudgetPeriod, BudgetTarget, CategoryTree, Transaction};
 use kopek_money::books::Books;
 use kopek_money::worth::{FlowClass, goal_store_ids};
@@ -440,15 +441,26 @@ fn blank_row(key: String, name: String, source: FlowSource) -> FlowRow {
     }
 }
 
-fn booked_by(item: &PlannedItem, flow: &Flow, txs: &Transactions<'_>) -> bool {
+fn booked_by(
+    scope: &Scope<'_, '_>,
+    item: &PlannedItem,
+    flow: &Flow,
+    txs: &Transactions<'_>,
+) -> bool {
     match item.source {
         PlannedSource::Automation => txs
             .get(flow.tx_id.as_str())
             .and_then(|tx| automation_id_of(tx))
             .is_some_and(|id| id == item.id),
         PlannedSource::Loan => flow.stores.contains(&item.id),
-        // A rent paid by hand carries no link to its item.
-        PlannedSource::Utility | PlannedSource::UtilityBill => false,
+        // A rent paid by hand names its item and the month it is for.
+        PlannedSource::Utility | PlannedSource::UtilityBill => {
+            txs.get(flow.tx_id.as_str()).is_some_and(|tx| {
+                let meta = tx.meta();
+                meta.utility_item_id.as_deref() == Some(item.id.as_str())
+                    && payment_month(meta, &scope.cal) == scope.month
+            })
+        }
     }
 }
 
@@ -467,7 +479,7 @@ fn planned_rows(
         .map(|item| {
             let booked = left
                 .iter()
-                .position(|flow| booked_by(item, flow, txs))
+                .position(|flow| booked_by(scope, item, flow, txs))
                 .map(|index| left.remove(index));
             let (source, key) = match item.source {
                 PlannedSource::Automation => (FlowSource::Automation, automation_key(item)),
