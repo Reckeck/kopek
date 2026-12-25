@@ -3,6 +3,12 @@ import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_ACCOUNT_SETTINGS: WhatsNewEntry[] = [
   {
+    // Owner 26.12: the cash page is one wallet, no «По валютам» card.
+    id: 'cashOneWallet',
+    date: '2026-12-26',
+    points: [{ key: 'wallet', route: 'wallet' }],
+  },
+  {
     // Owner 07.12: no switches that cannot be flipped, no fixed «Группа», one door to the change of kind.
     id: 'accountSettings2',
     date: '2026-12-07',
@@ -17,7 +23,6 @@ export const WHATS_NEW_ACCOUNT_SETTINGS: WhatsNewEntry[] = [
     points: [
       { key: 'color', route: 'wallet' },
       { key: 'subAccount', route: 'wallet' },
-      { key: 'cash', route: 'wallet' },
     ],
   },
 ]
