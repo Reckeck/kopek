@@ -8,7 +8,7 @@ import { activeLocale } from '@/shared/lib/locale'
 import { useIsPhone } from '@/shared/lib/phone'
 import { Card } from '@/shared/ui/card'
 import { ChartSpanHead, ChartSpanLink } from '@/shared/ui/chart-span'
-import { DetailPanel } from '@/shared/ui/detail-panel'
+import { DetailPanel, DetailPanelScroll } from '@/shared/ui/detail-panel'
 import { MonthCalendar } from '@/shared/ui/month-calendar'
 
 import { useSpendingCalendar } from './model/use-spending-calendar'
@@ -83,14 +83,16 @@ function pick(date: string) {
 
     <Teleport defer :to="`#${props.aside}`" :disabled="!props.aside || phone">
       <DetailPanel v-if="day" :content-key="day" @close="day = null">
-        <DayPanel
-          :date="day"
-          :today="view.today"
-          :month="calendar.data.value"
-          :day="view.shownDay.value"
-        >
-          <template #operations="{ date }"><slot name="day-operations" :date="date" /></template>
-        </DayPanel>
+        <DetailPanelScroll>
+          <DayPanel
+            :date="day"
+            :today="view.today"
+            :month="calendar.data.value"
+            :day="view.shownDay.value"
+          >
+            <template #operations="{ date }"><slot name="day-operations" :date="date" /></template>
+          </DayPanel>
+        </DetailPanelScroll>
       </DetailPanel>
     </Teleport>
     <CalendarAhead v-if="view.ahead.value.length" :items="view.ahead.value" />

@@ -7,7 +7,7 @@ import { Money } from '@/entities/currency'
 import { OperationsFeed } from '@/widgets/operations-feed'
 import { Button } from '@/shared/ui/button'
 import { ButtonRow } from '@/shared/ui/button-row'
-import { DetailPanel } from '@/shared/ui/detail-panel'
+import { DetailPanel, DetailPanelScroll } from '@/shared/ui/detail-panel'
 import { Skeleton } from '@/shared/ui/skeleton'
 
 import { debtSide } from '../lib/people-balances'
@@ -43,50 +43,52 @@ watch(
 
 <template>
   <DetailPanel from="md" :content-key="props.contactId" :aria-label="debt.contact.value?.name" data-people-panel @close="emit('close')">
-    <div class="flex flex-col gap-4 p-6">
-      <RouterLink
-        :to="{ name: 'people-contact', params: { id: props.contactId } }"
-        :class="[TEXT_LINK_UNDERLINE, 'mr-10 min-w-0 truncate rounded-md text-xl font-semibold']"
-        data-people-panel-name
-      >
-        {{ debt.contact.value?.name ?? '' }}
-      </RouterLink>
-      <div class="grid min-w-0" data-tour="contact-debt">
-        <p class="truncate text-sm text-muted-foreground">{{ t(`peopleScreen.side.${side}`) }}</p>
-        <p class="figure truncate" :class="TONE[side]">
-          <Skeleton v-if="debt.pending.value" class="my-1 h-6.5 w-32" />
-          <Money v-else :amount="Math.abs(debt.net.value)" :currency="debt.currency.value" :decimals="0" />
-        </p>
-        <p class="truncate text-sm text-muted-foreground" data-people-panel-parts>
-          <template v-for="(part, index) in debt.parts.value" :key="index">
-            <template v-if="index"> + </template>
-            <Money :amount="part.amount" :currency="part.currency" :decimals="0" />
-            {{ part.kind === 'loan' ? t('peopleScreen.part.loan') : t('peopleScreen.part.event', { title: part.title }) }}
-          </template>
-          <template v-if="!debt.parts.value.length">&nbsp;</template>
-        </p>
+    <DetailPanelScroll>
+      <div class="flex flex-col gap-4 p-6">
+        <RouterLink
+          :to="{ name: 'people-contact', params: { id: props.contactId } }"
+          :class="[TEXT_LINK_UNDERLINE, 'mr-10 min-w-0 truncate rounded-md text-xl font-semibold']"
+          data-people-panel-name
+        >
+          {{ debt.contact.value?.name ?? '' }}
+        </RouterLink>
+        <div class="grid min-w-0" data-tour="contact-debt">
+          <p class="truncate text-sm text-muted-foreground">{{ t(`peopleScreen.side.${side}`) }}</p>
+          <p class="figure truncate" :class="TONE[side]">
+            <Skeleton v-if="debt.pending.value" class="my-1 h-6.5 w-32" />
+            <Money v-else :amount="Math.abs(debt.net.value)" :currency="debt.currency.value" :decimals="0" />
+          </p>
+          <p class="truncate text-sm text-muted-foreground" data-people-panel-parts>
+            <template v-for="(part, index) in debt.parts.value" :key="index">
+              <template v-if="index"> + </template>
+              <Money :amount="part.amount" :currency="part.currency" :decimals="0" />
+              {{ part.kind === 'loan' ? t('peopleScreen.part.loan') : t('peopleScreen.part.event', { title: part.title }) }}
+            </template>
+            <template v-if="!debt.parts.value.length">&nbsp;</template>
+          </p>
+        </div>
+        <ButtonRow>
+          <Button data-people-panel-return @click="side === 'settled' ? (lend = true) : (settle = true)">
+            {{ t(side === 'settled' ? 'peopleScreen.recordDebt' : 'peopleScreen.recordReturn') }}
+          </Button>
+          <Button variant="outline" class="bg-card" :disabled="side !== 'owesMe'" data-people-panel-remind @click="remind = true">
+            {{ t('peopleScreen.remind') }}
+          </Button>
+        </ButtonRow>
+        <OperationsFeed
+          bare
+          pad="panel"
+          class="-mx-6"
+          :title="t('peopleScreen.history', { name: debt.contact.value?.name ?? '' })"
+          :locked="{ contact_id: props.contactId }"
+          day-last
+          :empty-title="t('peopleScreen.noHistory')"
+          data-people-panel-history
+        />
+        <RemindDialog v-model:open="remind" :debt="debt" />
+        <SettleDebtDialog v-model:open="settle" :debt="debt" />
+        <DebtDialog v-model:open="lend" :person="props.contactId" />
       </div>
-      <ButtonRow>
-        <Button data-people-panel-return @click="side === 'settled' ? (lend = true) : (settle = true)">
-          {{ t(side === 'settled' ? 'peopleScreen.recordDebt' : 'peopleScreen.recordReturn') }}
-        </Button>
-        <Button variant="outline" class="bg-card" :disabled="side !== 'owesMe'" data-people-panel-remind @click="remind = true">
-          {{ t('peopleScreen.remind') }}
-        </Button>
-      </ButtonRow>
-      <OperationsFeed
-        bare
-        pad="panel"
-        class="-mx-6"
-        :title="t('peopleScreen.history', { name: debt.contact.value?.name ?? '' })"
-        :locked="{ contact_id: props.contactId }"
-        day-last
-        :empty-title="t('peopleScreen.noHistory')"
-        data-people-panel-history
-      />
-      <RemindDialog v-model:open="remind" :debt="debt" />
-      <SettleDebtDialog v-model:open="settle" :debt="debt" />
-      <DebtDialog v-model:open="lend" :person="props.contactId" />
-    </div>
+    </DetailPanelScroll>
   </DetailPanel>
 </template>

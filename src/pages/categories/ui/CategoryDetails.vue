@@ -14,6 +14,7 @@ import { Button } from '@/shared/ui/button'
 import { ButtonRow } from '@/shared/ui/button-row'
 import { cn } from '@/shared/lib/utils'
 import { IconBadge } from '@/shared/ui/icon-badge'
+import { DetailPanelScroll } from '@/shared/ui/detail-panel'
 import { TEXT_LINK } from '@/shared/ui/interactive'
 
 import { markOf, rulesOf } from '../lib/category-rules'
@@ -50,8 +51,8 @@ const LINK = cn(TEXT_LINK, ROW, 'rounded-none')
 </script>
 
 <template>
-  <div class="grid min-w-0 content-start gap-5" data-category-details>
-    <div v-if="!props.bare" class="flex min-w-0 items-center gap-3 pr-12">
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4" data-category-details>
+    <div v-if="!props.bare" class="flex min-w-0 shrink-0 items-center gap-3 pr-12">
       <IconBadge :icon="categoryIcon(category.key, category.parent)" size="lg" />
       <span class="grid min-w-0">
         <span class="truncate text-xl font-semibold" data-category-details-name>{{ label }}</span>
@@ -59,15 +60,17 @@ const LINK = cn(TEXT_LINK, ROW, 'rounded-none')
       </span>
     </div>
     <!-- One shrinkable column: a long value truncates instead of widening the panel (owner, 29.11). -->
-    <div class="grid min-w-0 grid-cols-[minmax(0,1fr)]">
-      <div :class="ROW">
-        <span class="text-muted-foreground">{{ t('categoriesScreen.edit.kind') }}</span>
-        <span class="truncate font-medium">{{ kind }}</span>
-      </div>
-      <div :class="ROW">
-        <span class="text-muted-foreground">{{ t('categoriesScreen.column.mark') }}</span>
-        <span class="truncate font-medium">{{ mark ? t(`categoryTree.sub.${mark}`) : t('categoriesScreen.none') }}</span>
-      </div>
+    <div class="grid min-w-0 shrink-0 grid-cols-[minmax(0,1fr)]">
+      <dl class="grid min-w-0 grid-cols-2 gap-x-4 border-b border-border py-2 text-sm" data-category-facts>
+        <div class="grid min-w-0">
+          <dt class="text-xs text-muted-foreground">{{ t('categoriesScreen.edit.kind') }}</dt>
+          <dd class="truncate font-medium">{{ kind }}</dd>
+        </div>
+        <div class="grid min-w-0">
+          <dt class="text-xs text-muted-foreground">{{ t('categoriesScreen.column.mark') }}</dt>
+          <dd class="truncate font-medium">{{ mark ? t(`categoryTree.sub.${mark}`) : t('categoriesScreen.none') }}</dd>
+        </div>
+      </dl>
       <Button v-if="movable" variant="bare" :class="[LINK, 'h-auto w-full min-w-0 px-0 font-normal']" data-category-parent @click="emit('move')">
         <span class="shrink-0 text-muted-foreground">{{ t('subcatScreen.edit.parent') }}</span>
         <span class="flex min-w-0 items-center gap-2">
@@ -83,15 +86,17 @@ const LINK = cn(TEXT_LINK, ROW, 'rounded-none')
         <ChevronRight class="size-4.5 shrink-0 text-muted-foreground" />
       </RouterLink>
     </div>
-    <CategoryChildren
-      v-if="!category.parent && category.group !== 'service'"
-      :nodes="props.node.children"
-      :archived="category.archived"
-      @open="(key) => emit('open', key)"
-      @add="emit('addChild')"
-    />
-    <CategoryRules :rules="own" :ids="props.ids" @edit="(rule) => emit('rule', rule)" />
-    <ButtonRow stack data-category-details-actions>
+    <DetailPanelScroll class="grid content-start gap-4 pointer-fine:-me-2">
+      <CategoryChildren
+        v-if="!category.parent && category.group !== 'service'"
+        :nodes="props.node.children"
+        :archived="category.archived"
+        @open="(key) => emit('open', key)"
+        @add="emit('addChild')"
+      />
+      <CategoryRules :rules="own" :ids="props.ids" @edit="(rule) => emit('rule', rule)" />
+    </DetailPanelScroll>
+    <ButtonRow stack class="shrink-0" data-category-details-actions>
       <Button variant="outline" class="gap-1.5" data-category-edit @click="emit('edit')"><Pencil class="size-4" />{{ t('actions.edit') }}</Button>
       <Button variant="outline" class="gap-1.5" data-category-archive @click="archive.mutate({ category, archived: !category.archived })">
         <component :is="category.archived ? ArchiveRestore : Archive" class="size-4" />

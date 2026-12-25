@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { DetailPanel } from '@/shared/ui/detail-panel'
+import { DetailPanel, DetailPanelScroll } from '@/shared/ui/detail-panel'
 import { Scroller } from '@/shared/ui/scroller'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
 
@@ -37,6 +37,6 @@ const open = computed({
     </SheetContent>
   </Sheet>
   <DetailPanel v-else-if="pick" :content-key="pickKey(pick)" :aria-label="t('budgetReports.panel.title')" data-report-panel @close="open = false">
-    <ReportDetail :screen="props.screen" :pick="pick" />
+    <DetailPanelScroll><ReportDetail :screen="props.screen" :pick="pick" /></DetailPanelScroll>
   </DetailPanel>
 </template>

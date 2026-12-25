@@ -20,7 +20,7 @@ import FlowCumulativeChart from './FlowCumulativeChart.vue'
  * month (a category, the whole flexible group) or the schedule (a payment) · the limit and rule buttons · the
  * operations the figure is made of. The same body sits in the desktop panel and in the phone's sheet.
  */
-const props = defineProps<{ page: BudgetPage; flow: MonthFlow; picked: FlowPick }>()
+const props = defineProps<{ page: BudgetPage; flow: MonthFlow; picked: FlowPick; fill?: boolean }>()
 const { t } = useI18n()
 
 const row = computed(() => props.picked.row)
@@ -41,7 +41,7 @@ const foreign = computed(() => row.value?.native && row.value.native.currency.to
 </script>
 
 <template>
-  <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 py-4" data-flow-detail :data-flow-key="props.picked.key">
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 py-4" data-flow-detail :data-flow-key="props.picked.key">
     <header class="grid min-w-0 gap-1 px-4 pr-14">
       <p class="text-xs text-muted-foreground">{{ t(`monthFlow.group.${props.picked.kind}`) }}</p>
       <h2 class="text-lg font-medium" data-flow-detail-name>{{ name }}</h2>
@@ -100,6 +100,7 @@ const foreign = computed(() => row.value?.native && row.value.native.currency.to
       :rows="5"
       :marks="marks"
       bare
+      :fill="props.fill"
       pad="panel"
       day-last
       counted

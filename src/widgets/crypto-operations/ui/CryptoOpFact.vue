@@ -5,7 +5,7 @@ defineSlots<{ default(): unknown; hint?(): unknown }>()
 </script>
 
 <template>
-  <div class="flex min-h-10.25 items-center justify-between gap-4 border-b border-border py-2.5 last:border-b-0">
+  <div class="flex min-h-8 items-center justify-between gap-4 border-b border-border py-1.5 last:border-b-0 pointer-coarse:min-h-10.25 pointer-coarse:py-2.5">
     <dt class="shrink-0 text-muted-foreground">{{ props.label }}</dt>
     <dd class="min-w-0 text-right font-medium [overflow-wrap:anywhere]">
       <slot />
