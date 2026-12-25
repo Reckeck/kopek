@@ -366,6 +366,11 @@ pub(crate) fn apply_batch_from(
     doc.sync.stamps.retain(|key, _| kept.contains_key(key));
     // The merged document is complete: swap it in. Every step after this
     // can fail; on failure the old document goes back (atomic batch).
+    // Key records may have arrived: the index of them follows (level 3 only,
+    // below it the index is the old document's own).
+    if vault.keys_on_device() {
+        doc.rebuild_exchange_index();
+    }
     let tracker = vault.tracker.clone();
     let announce = vault.announce.clone();
     let before = swap_doc(vault, doc);

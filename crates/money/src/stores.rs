@@ -326,7 +326,7 @@ pub fn forget_deleted_store(doc: &mut VaultDoc, id: &str) {
             widget.store_id = None;
         }
     }
-    doc.exchanges.bybit.retain(|keys| keys.store_id != id);
+    doc.forget_exchange_key(id);
     crate::store_change::forget_import_target(doc, id);
     doc.emergency_fund.scope.store_ids.retain(|kept| kept != id);
 }

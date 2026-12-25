@@ -198,9 +198,9 @@ const ID: &[&str] = &["id"];
 
 /// Fields of `VaultDoc` that never sync: identity and schema (checked
 /// instead), holdings (derived from transactions, re-derived after a merge)
-/// the sync bookkeeping itself, and exchange API keys: they live in the
-/// device secrets file (`vault_io::device_secrets`) and never leave the device;
-/// the field is only an in-memory index of them, never written.
+/// the sync bookkeeping itself, and `exchanges`: at level 3 it is only an
+/// in-memory index of the key records (`crypto_exchange_keys`), never written;
+/// below level 3 it holds the legacy keys of an old document, which never travel.
 pub const LOCAL: &[&str] = &[
     "version",
     "id",
@@ -539,6 +539,21 @@ pub static COLLECTIONS: &[Collection] = &[
     records("crypto_snapshots", ID),
     // A wipe of the module reaches the other devices as an ordinary record.
     records("crypto_wiped_at", ID),
+    // Exchange keys and endpoints (keys-in-vault, ADR-0001): one record per
+    // key store / network, behind the level-3 gate by their `crypto_` name.
+    // `whole`: the later write wins as a unit, so a key of one device never
+    // pairs with a secret of another. `secret`: no label or value of them in
+    // the window, the batches or the journal.
+    Collection {
+        secret: true,
+        whole: true,
+        ..records("crypto_exchange_keys", &["store_id"])
+    },
+    Collection {
+        secret: true,
+        whole: true,
+        ..records("crypto_networks", &["chain"])
+    },
     // Quotes, like `price_cache`: written once, unioned silently, and the
     // first sync sends only the recent ones.
     Collection {
@@ -601,4 +616,31 @@ pub fn is_secret_field(name: &str, field: &str) -> bool {
 
 pub fn find(name: &str) -> Option<&'static Collection> {
     COLLECTIONS.iter().find(|coll| coll.name == name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Keys-in-vault: the key collections are secret (masked in the window,
+    /// the batches and the journal) and merge as a whole.
+    #[test]
+    fn the_key_collections_are_secret_whole_records() {
+        for (name, key) in [
+            ("crypto_exchange_keys", "store_id"),
+            ("crypto_networks", "chain"),
+        ] {
+            let coll = find(name).expect(name);
+            assert_eq!(coll.rule, Rule::Records, "{name}");
+            assert_eq!(coll.key, &[key], "{name}");
+            assert!(coll.secret, "{name}");
+            assert!(coll.whole, "{name}");
+            assert!(is_secret(name), "{name}");
+            assert!(is_secret_field(name, "api_secret"), "{name}");
+            assert!(!LOCAL.contains(&name), "{name}");
+        }
+        // The index stays on the device and old history entries of it stay masked.
+        assert!(LOCAL.contains(&"exchanges"));
+        assert!(is_secret("exchanges"));
+    }
 }

@@ -351,7 +351,7 @@ impl Session {
             Ok(()) | Err(Error::Secret) => {}
             Err(err) => return Err(err),
         }
-        self.adopt_device_secrets()?;
+        self.migrate_device_secrets()?;
         fault(RaiseStep::Adopted)?;
 
         // Without the keys the old document held, and to the external copy.

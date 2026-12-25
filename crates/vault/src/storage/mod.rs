@@ -14,12 +14,14 @@
 //!
 //! ## Versions
 //!
-//! The payload's `version` is read first. Container 2 holds payload 1 (the
-//! current format); container 1 holds the old payloads, of which only v4 is
+//! The payload's `version` is read first. Container 2 holds payload 2 (the
+//! current format) and payload 1, which is converted on open by the frozen
+//! [`v1`] step; container 1 holds the old payloads, of which only v4 is
 //! converted once on open (see [`legacy_v4`]). A version from the future is
-//! refused. To change the schema in a way an older file cannot be read with:
-//! freeze the current shape in a `legacy_vN` module, bump
-//! [`kopek_model::VAULT_FORMAT_VERSION`], add the step and its tests.
+//! refused. To change the schema in a way an older file cannot be read with
+//! (or an older build must not write back): freeze the current shape in a
+//! `vN` module, bump [`kopek_model::VAULT_FORMAT_VERSION`], add the step and
+//! its tests.
 
 use std::path::{Path, PathBuf};
 
@@ -37,6 +39,7 @@ use kopek_model::VaultDoc;
 
 pub mod archive;
 pub mod legacy_v4;
+pub mod v1;
 
 #[cfg(test)]
 mod fixtures_v4;
@@ -69,7 +72,7 @@ const TRANSITION_FROM_VERSION: u32 = 4;
 pub struct Decoded {
     pub doc: VaultDoc,
     /// The version on disk: [`kopek_model::VAULT_FORMAT_VERSION`] for a current file,
-    /// 4 for a file the transition converted.
+    /// 1 for a file the [`v1`] step converted, 4 for a file the transition converted.
     pub from_version: u32,
     /// What the transition from a v4 file hands on besides the document;
     /// `None` for a current file.
@@ -96,7 +99,8 @@ pub fn decode_file(file: &[u8], plaintext: &[u8], fmt: SnapshotFormat) -> Result
 }
 
 /// Decode a payload from a file of `container` version, by the table: container
-/// 2 holds payload 1; container 1 holds the old payloads, of which only v4 is
+/// 2 holds payload 2 and payload 1 (converted by the frozen [`v1`] step, nothing
+/// lost, no [`Carry`]); container 1 holds the old payloads, of which only v4 is
 /// still read (converted by [`legacy_v4::transition`], with a [`Carry`]) and
 /// v1-v3 are refused (the positional binary encoding never gets here, see [`kopek_crypto`]) with [`Error::LegacyVault`]; every other pair
 /// is [`Error::Unsupported`].
@@ -113,6 +117,14 @@ pub fn decode_in_container(container: u32, bytes: &[u8], fmt: SnapshotFormat) ->
             Ok(Decoded {
                 doc,
                 from_version: kopek_model::VAULT_FORMAT_VERSION,
+                carry: None,
+            })
+        }
+        (kopek_crypto::VAULT_CONTAINER_VERSION, Some(v1::VERSION)) => {
+            let old = parse::<v1::VaultDocV1>(bytes, fmt).map_err(unfit)?;
+            Ok(Decoded {
+                doc: VaultDoc::from(old),
+                from_version: v1::VERSION,
                 carry: None,
             })
         }
@@ -182,6 +194,11 @@ fn parse<T: DeserializeOwned>(bytes: &[u8], fmt: SnapshotFormat) -> Result<T> {
         }
     }
 }
+
+/// Fields of the document a readable export leaves out: the exchange keys
+/// (the legacy `exchanges` and the key records) and the network endpoints,
+/// whose URLs and Blockscout key are credentials too.
+pub const EXPORT_HIDDEN: &[&str] = &["exchanges", "crypto_exchange_keys", "crypto_networks"];
 
 /// Read-only helpers applied to a vault file on disk.
 pub struct VaultFile;
@@ -407,13 +424,15 @@ impl VaultFile {
     }
 
     /// Export the decrypted snapshot as readable JSON (for debugging/backup).
-    /// Exchange keys (or their index) never appear in it: they are the
-    /// device's, not the document's.
+    /// Exchange keys, their index and the network endpoints never appear in
+    /// it ([`EXPORT_HIDDEN`]): a readable copy must not carry a credential.
     pub fn export_json(doc: &VaultDoc) -> Result<String> {
         let mut value =
             serde_json::to_value(doc).map_err(|err| Error::Serialize(err.to_string()))?;
         if let Some(fields) = value.as_object_mut() {
-            fields.remove("exchanges");
+            for name in EXPORT_HIDDEN {
+                fields.remove(*name);
+            }
         }
         serde_json::to_string_pretty(&value).map_err(|err| Error::Serialize(err.to_string()))
     }
@@ -805,11 +824,19 @@ mod tests {
         let old_container = kopek_crypto::VAULT_LEGACY_CONTAINER_VERSION;
         assert_eq!((old_container, new_container), (1, 2));
 
-        // Container 2, payload 1: the current format, nothing to convert.
-        let current = decode_in_container(2, &payload_of_version(1, json), json).unwrap();
-        assert_eq!(current.from_version, 1);
+        // Container 2, payload 2: the current format, nothing to convert.
+        let current = decode_in_container(2, &payload_of_version(2, json), json).unwrap();
+        assert_eq!(current.from_version, 2);
         assert_eq!(current.doc.version, VAULT_FORMAT_VERSION);
         assert!(current.carry.is_none());
+
+        // Container 2, payload 1 (Json or Pack): the frozen v1 step, no carry.
+        for fmt in [SnapshotFormat::Json, SnapshotFormat::Pack] {
+            let moved = decode_in_container(2, &payload_of_version(1, fmt), fmt).unwrap();
+            assert_eq!(moved.from_version, 1, "{fmt:?}");
+            assert_eq!(moved.doc.version, VAULT_FORMAT_VERSION, "{fmt:?}");
+            assert!(moved.carry.is_none(), "{fmt:?}");
+        }
 
         // Container 1, payload 4 (Json or Pack): the transition.
         for fmt in [SnapshotFormat::Json, SnapshotFormat::Pack] {
@@ -828,11 +855,12 @@ mod tests {
             }
         }
 
-        // Container 2 with anything but payload 1, container 1 with 5 or more or 0,
-        // any other container: Unsupported.
+        // Container 2 with anything but payload 1 or 2 (3 is what a build of payload 2
+        // answers to the next bump, as a payload 1 build answers to 2), container 1 with
+        // 5 or more or 0, any other container: Unsupported.
         for (container, version) in [
             (2, 0),
-            (2, 2),
+            (2, 3),
             (2, 4),
             (2, 5),
             (1, 0),
@@ -902,9 +930,9 @@ mod tests {
         }
     }
 
-    /// A file written now is container 2, payload 1, in both formats.
+    /// A file written now is container 2, payload 2, in both formats.
     #[test]
-    fn a_new_file_is_container_2_payload_1() {
+    fn a_new_file_is_container_2_payload_2() {
         let dir = tempfile::tempdir().unwrap();
         for fmt in [SnapshotFormat::Json, SnapshotFormat::Pack] {
             let path = dir.path().join(format!("{fmt:?}.wallet"));
@@ -914,8 +942,8 @@ mod tests {
             let (header, _) = crypto::parse_file(&bytes).unwrap();
             assert_eq!(header.version, 2);
             let (decoded, _) = VaultFile::open_versioned(&path, "pw").unwrap();
-            assert_eq!(decoded.from_version, 1);
-            assert_eq!(decoded.doc.version, 1);
+            assert_eq!(decoded.from_version, 2);
+            assert_eq!(decoded.doc.version, 2);
             assert!(decoded.carry.is_none());
         }
         let plain = dir.path().join("plain.wallet");
@@ -1009,6 +1037,210 @@ mod tests {
             nonce: [0x22; crypto::NONCE_LEN],
             payload_fmt: fmt.as_u8(),
         }
+    }
+
+    // -- the committed v1 fixtures (payload 2, keys-in-vault) ----------------
+
+    /// The password of the v1 fixtures (`vault_facade_tests/v1_fixtures_gen.rs` wrote them).
+    const V1_PASSWORD: &str = "v1-fixture-password";
+
+    const V1_FIXTURES: [(&str, SnapshotFormat, &[u8]); 2] = [
+        (
+            "v1.json.wallet",
+            SnapshotFormat::Json,
+            include_bytes!("fixtures/v1.json.wallet"),
+        ),
+        (
+            "v1.pack.wallet",
+            SnapshotFormat::Pack,
+            include_bytes!("fixtures/v1.pack.wallet"),
+        ),
+    ];
+
+    fn v1_expected() -> Json {
+        serde_json::from_str(include_str!("fixtures/v1.expected.json")).unwrap()
+    }
+
+    fn open_v1_fixture(name: &str, bytes: &[u8]) -> (Decoded, SnapshotFormat) {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(name);
+        std::fs::write(&path, bytes).unwrap();
+        VaultFile::open_versioned(&path, V1_PASSWORD).unwrap()
+    }
+
+    /// A payload 1 file of the last build before the bump opens in JSON and
+    /// MessagePack, keeps every field it had (the legacy keys in `exchanges`
+    /// too) and gains the two key collections, empty.
+    #[test]
+    fn v1_fixture_opens_in_both_formats_and_equals_the_expected_document() {
+        let expected = v1_expected();
+        assert_eq!(expected["version"], 1);
+        assert!(expected.get("crypto_exchange_keys").is_none());
+        for (name, fmt, bytes) in V1_FIXTURES {
+            let (header, _) = crypto::parse_file(bytes).unwrap();
+            assert_eq!(
+                header.version,
+                kopek_crypto::VAULT_CONTAINER_VERSION,
+                "{name}"
+            );
+            let (decoded, read) = open_v1_fixture(name, bytes);
+            assert_eq!(read, fmt, "{name}");
+            assert_eq!(decoded.from_version, 1, "{name}");
+            assert!(decoded.carry.is_none(), "{name}");
+            let converted = serde_json::to_value(&decoded.doc).unwrap();
+            assert_eq!(converted["version"], VAULT_FORMAT_VERSION, "{name}");
+            for (field, value) in expected.as_object().unwrap() {
+                if field == "version" {
+                    continue;
+                }
+                assert_eq!(&converted[field], value, "{name}: {field}");
+            }
+            let added: Vec<&String> = converted
+                .as_object()
+                .unwrap()
+                .keys()
+                .filter(|field| expected.get(field.as_str()).is_none())
+                .collect();
+            assert_eq!(added, ["crypto_exchange_keys", "crypto_networks"], "{name}");
+            assert_eq!(converted["crypto_exchange_keys"], serde_json::json!([]));
+            assert_eq!(converted["crypto_networks"], serde_json::json!([]));
+            assert_eq!(
+                decoded.doc.exchanges.bybit[0].api_secret, "test-secret-not-real",
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn v1_fixtures_hold_the_same_document_and_fill_every_collection() {
+        let [(json_name, _, json_bytes), (pack_name, _, pack_bytes)] = V1_FIXTURES;
+        let (from_json, _) = open_v1_fixture(json_name, json_bytes);
+        let (from_pack, _) = open_v1_fixture(pack_name, pack_bytes);
+        assert_eq!(from_json.doc, from_pack.doc);
+        // The converted document round trips at the current version in both formats.
+        for fmt in [SnapshotFormat::Json, SnapshotFormat::Pack] {
+            let again = decode_versioned(&encode(&from_json.doc, fmt).unwrap(), fmt).unwrap();
+            assert_eq!(again.from_version, VAULT_FORMAT_VERSION, "{fmt:?}");
+            assert_eq!(again.doc, from_json.doc, "{fmt:?}");
+        }
+        // The fixture is not a thin document: the collections of the model have records in it.
+        let expected = v1_expected();
+        for field in [
+            "stores",
+            "transactions",
+            "crypto_accounts",
+            "crypto_events",
+            "budgets",
+        ] {
+            assert!(
+                expected[field]
+                    .as_array()
+                    .is_some_and(|items| !items.is_empty()),
+                "{field}"
+            );
+        }
+    }
+
+    #[test]
+    fn v1_fixture_is_refused_with_another_password() {
+        for (name, _, bytes) in V1_FIXTURES {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join(name);
+            std::fs::write(&path, bytes).unwrap();
+            assert!(matches!(
+                VaultFile::open(&path, "wrong"),
+                Err(Error::Secret)
+            ));
+        }
+    }
+
+    /// A payload 1 document that does not fit the frozen schema says so.
+    #[test]
+    fn a_v1_payload_that_does_not_fit_is_incompatible() {
+        for fmt in [SnapshotFormat::Json, SnapshotFormat::Pack] {
+            let mut json: Json = serde_json::to_value(sample_doc()).unwrap();
+            json["version"] = Json::from(1);
+            json["stores"] = Json::from("not a list");
+            let err = decode(&encode_as(&json, fmt), fmt).unwrap_err();
+            assert!(
+                matches!(err, Error::IncompatibleVault(_)),
+                "{fmt:?}: {err:?}"
+            );
+        }
+    }
+
+    /// The key records round trip in both formats, and a payload 2 document
+    /// written without them (they are `serde(default)`) still reads.
+    #[test]
+    fn the_key_collections_round_trip_in_both_formats() {
+        let mut doc = sample_doc();
+        doc.crypto_exchange_keys = vec![kopek_model::StoredExchangeKey {
+            store_id: "bybit".into(),
+            api_key: "TESTKEY0123456789".into(),
+            api_secret: "test-secret-not-real".into(),
+            spot_store_id: Some("spot".into()),
+            futures_store_id: None,
+            verified: true,
+        }];
+        doc.crypto_networks = vec![kopek_model::NetworkEndpoints {
+            chain: kopek_model::Chain::Ethereum,
+            rpc: Some("https://node.invalid/key".into()),
+            blockscout: None,
+            explorer: None,
+            blockscout_key: Some(kopek_model::BlockscoutKey::parse("scout-key").unwrap()),
+        }];
+        for fmt in [SnapshotFormat::Json, SnapshotFormat::Pack] {
+            let out = decode(&encode(&doc, fmt).unwrap(), fmt).unwrap();
+            assert_eq!(out, doc, "{fmt:?}");
+
+            let mut json = serde_json::to_value(&doc).unwrap();
+            let fields = json.as_object_mut().unwrap();
+            fields.remove("crypto_exchange_keys").expect("serialized");
+            fields.remove("crypto_networks").expect("serialized");
+            let without = decode(&encode_as(&json, fmt), fmt).unwrap();
+            assert!(without.crypto_exchange_keys.is_empty(), "{fmt:?}");
+            assert!(without.crypto_networks.is_empty(), "{fmt:?}");
+        }
+    }
+
+    /// A readable export carries no key, no secret, no endpoint and no Blockscout key.
+    #[test]
+    fn export_json_carries_no_credential() {
+        const SENTINEL: &str = "SENTINEL-do-not-leak-7f3a";
+        let mut doc = sample_doc();
+        doc.exchanges = Exchanges {
+            bybit: vec![ExchangeKeys {
+                store_id: "bybit".into(),
+                api_key: format!("{SENTINEL}-legacy-key"),
+                api_secret: format!("{SENTINEL}-legacy-secret"),
+                spot_store_id: None,
+                futures_store_id: None,
+            }],
+        };
+        doc.crypto_exchange_keys = vec![kopek_model::StoredExchangeKey {
+            store_id: "bybit".into(),
+            api_key: format!("{SENTINEL}-key"),
+            api_secret: format!("{SENTINEL}-secret"),
+            spot_store_id: None,
+            futures_store_id: None,
+            verified: true,
+        }];
+        doc.crypto_networks = vec![kopek_model::NetworkEndpoints {
+            chain: kopek_model::Chain::Ethereum,
+            rpc: Some(format!("https://node.invalid/{SENTINEL}")),
+            blockscout: Some(format!("https://scout.invalid/{SENTINEL}")),
+            explorer: Some(format!("https://explorer.invalid/{SENTINEL}")),
+            blockscout_key: Some(kopek_model::BlockscoutKey::parse(SENTINEL).unwrap()),
+        }];
+        let export = VaultFile::export_json(&doc).unwrap();
+        assert!(!export.contains(SENTINEL));
+        for name in EXPORT_HIDDEN {
+            assert!(!export.contains(&format!("\"{name}\"")), "{name}");
+        }
+        // The plain encoding does carry them: the export is what strips.
+        let stored = String::from_utf8(encode(&doc, SnapshotFormat::Json).unwrap()).unwrap();
+        assert!(stored.contains(SENTINEL));
+        assert!(!format!("{doc:?}").contains(SENTINEL));
     }
 
     // -- the committed v4 fixtures (vault reset) -----------------------------

@@ -94,5 +94,7 @@ pub fn clear_module(doc: &mut VaultDoc, drop_exchange_index: bool) {
     }
     if drop_exchange_index {
         doc.exchanges.bybit.clear();
+        doc.crypto_exchange_keys.clear();
+        doc.crypto_networks.clear();
     }
 }

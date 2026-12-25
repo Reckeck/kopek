@@ -425,7 +425,7 @@ fn level3_with_key() -> (tempfile::TempDir, Session) {
 }
 
 #[test]
-fn deleting_the_exchange_account_drops_its_key_from_the_doc_and_the_device_file() {
+fn deleting_the_exchange_account_drops_its_key_from_the_doc_and_the_records() {
     let (_dir, mut vault) = level3_with_key();
     let store = vault.doc.exchanges.bybit[0].store_id.clone();
     assert!(vault.device_key(&store).unwrap().is_some());
@@ -434,11 +434,12 @@ fn deleting_the_exchange_account_drops_its_key_from_the_doc_and_the_device_file(
     assert!(vault.doc.exchanges.bybit.is_empty());
     assert!(
         vault
-            .load_device_secrets()
+            .device_secrets_for_request()
             .unwrap()
             .bybit_for(&store)
             .is_none()
     );
+    assert!(vault.doc.crypto_exchange_keys.is_empty());
 }
 
 #[test]

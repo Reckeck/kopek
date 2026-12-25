@@ -28,7 +28,7 @@ use crate::ipc_contract::cryptotrack::network::{
 use crate::model::chain::Chain;
 use crate::money::books::Books;
 use crate::service::{RpcChain, Session};
-use crate::vault_io::device_secrets::{self, BlockscoutKey, NetworkEndpoints};
+use crate::vault_io::device_secrets::{BlockscoutKey, NetworkEndpoints};
 
 pub use crate::cryptotrack::service::network::NetworkRequest;
 
@@ -147,8 +147,8 @@ pub fn crypto_set_network_settings(
     // A damaged file is `Secret`: it is not replaced behind the user's back.
     let mut secrets = vault.device_secrets_for_request()?;
     rules::apply_edit(&mut secrets, input.chain, edit);
-    let key = vault.device_seal_key()?;
-    device_secrets::save(&vault.path, &key, &secrets)
+    vault.doc.crypto_networks = secrets.crypto_networks.clone();
+    vault.persist()
 }
 
 // -- the connection test --------------------------------------------------------

@@ -233,7 +233,7 @@ fn a_bad_address_changes_nothing() {
 }
 
 #[test]
-fn the_key_is_optional_kept_hidden_and_never_leaves_the_device_file() {
+fn the_key_is_optional_kept_hidden_and_never_leaves_the_vault() {
     let (dir, mut vault) = level3();
     let key = key_text();
     // Keyless by default.
@@ -302,8 +302,7 @@ fn the_key_is_optional_kept_hidden_and_never_leaves_the_device_file() {
             .is_err()
     );
 
-    // On disk: not in the vault file, not in the mirror of the document,
-    // not in the plain device file.
+    // On disk: not in the vault file, not in the mirror of the document.
     crate::usecases::cryptotrack::network::crypto_set_network_settings(&mut vault, &save).unwrap();
     vault.flush_pending().unwrap();
     for entry in std::fs::read_dir(dir.path()).unwrap() {
@@ -313,8 +312,10 @@ fn the_key_is_optional_kept_hidden_and_never_leaves_the_device_file() {
             "the key is in a file in clear text"
         );
     }
-    let doc = serde_json::to_string(&vault.doc).unwrap();
-    assert!(!doc.contains(&key));
+    // The key is a record of the encrypted document; the editor's JSON has none.
+    assert_eq!(vault.doc.crypto_networks.len(), 1);
+    let export = crate::storage::VaultFile::export_json(&vault.doc).unwrap();
+    assert!(!export.contains(&key));
 }
 
 #[test]

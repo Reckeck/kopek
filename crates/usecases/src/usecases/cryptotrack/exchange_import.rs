@@ -80,15 +80,16 @@ pub fn set_exchange_targets(
         }
     }
     vault.transact(|tx| {
-        let entry = tx
-            .doc_mut()
+        let doc = tx.doc_mut();
+        if !doc
             .exchanges
             .bybit
-            .iter_mut()
-            .find(|entry| entry.store_id == store_id)
-            .ok_or_else(|| Error::Missing("exchange key".into()))?;
-        entry.spot_store_id = spot_store_id;
-        entry.futures_store_id = futures_store_id;
+            .iter()
+            .any(|entry| entry.store_id == store_id)
+        {
+            return Err(Error::Missing("exchange key".into()));
+        }
+        doc.retarget_exchange_key(store_id, spot_store_id, futures_store_id);
         Ok(())
     })?;
     Ok(exchange_key_status(vault, store_id))

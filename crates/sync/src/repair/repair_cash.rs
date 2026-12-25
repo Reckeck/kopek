@@ -57,7 +57,7 @@ fn merge_cash_into(doc: &mut VaultDoc, loser: &str, winner: &str) -> Option<()> 
         node.name = free;
     }
     doc.stores.retain(|node| node.id != loser);
-    doc.exchanges.bybit.retain(|keys| keys.store_id != loser);
+    doc.forget_exchange_key(loser);
     // Sync bookkeeping keeps its own keys; only the document is repointed.
     let sync = std::mem::take(&mut doc.sync);
     let mut value = serde_json::to_value(&*doc).ok()?;

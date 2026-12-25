@@ -919,7 +919,7 @@ mod tests {
         let after = vault.session_key().unwrap();
         assert_eq!(after.kdf(), before.kdf());
         assert_ne!(after.salt(), before.salt());
-        assert!(device_secrets::load(&vault.path, &before).is_err());
+        assert!(!device_secrets::secrets_path(&vault.path).exists());
         let mut staged = vault.path.as_os_str().to_owned();
         staged.push(".secrets.next");
         assert!(!std::path::Path::new(&staged).exists());
