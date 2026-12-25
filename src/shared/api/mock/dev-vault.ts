@@ -72,6 +72,8 @@ function devDoc(): Record<string, Json> {
     ...doc,
     exchanges: { bybit: [{ store_id: 'bybit', api_key: 'mock-api-key', api_secret: 'mock-api-secret' }] },
     attachment_keys: [{ id: 'attachment-1', key: 'mock-sealing-key' }],
+    crypto_exchange_keys: [{ store_id: 'bybit', api_key: 'mock-api-key', api_secret: 'mock-api-secret' }],
+    crypto_networks: [{ chain: 'ethereum', rpc: 'https://mock-rpc.example', blockscout_key: 'mock-blockscout-key' }],
     workflow_vars: [{ scope: 'global', name: 'rate', value: 'mock-var-value', updated_at: '2026-12-25T10:00:00Z' }],
   }
 }

@@ -100,8 +100,15 @@ pub fn record_kinds() -> &'static [RecordKind] {
 }
 
 /// The crypto fields of `VaultDoc` that are not records: a token is keyed by
-/// chain and contract, the prices are a union, the cursors stay on the device.
-const LEVEL3_NON_RECORDS: &[&str] = &["crypto_tokens", "crypto_prices", "crypto_cursors"];
+/// chain and contract, the prices are a union, the cursors stay on the device,
+/// an exchange key is keyed by its store and the endpoints by their network.
+const LEVEL3_NON_RECORDS: &[&str] = &[
+    "crypto_tokens",
+    "crypto_prices",
+    "crypto_cursors",
+    "crypto_exchange_keys",
+    "crypto_networks",
+];
 
 /// Every `VaultDoc` field of the crypto module: the level-3 records and the
 /// crypto fields that are not records. One home for "what is level 3".

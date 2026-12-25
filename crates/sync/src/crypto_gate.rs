@@ -29,6 +29,9 @@ pub const CRYPTO_COLLECTIONS: &[&str] = &[
     "crypto_snapshots",
     "crypto_prices",
     "crypto_wiped_at",
+    // Exchange keys and endpoints (keys-in-vault): only between level-3 vaults.
+    "crypto_exchange_keys",
+    "crypto_networks",
 ];
 
 #[cfg(any(test, feature = "testing"))]

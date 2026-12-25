@@ -66,8 +66,9 @@ pub struct CryptoWipePreview {
     /// wipe takes a backup of its own either way; this is what the user has
     /// already.
     pub backup_at: Option<String>,
-    /// The device secrets file exists and goes with the wipe: the exchange
-    /// keys, the per-network endpoints and the Blockscout key of this device.
+    /// The vault holds exchange key or network endpoint records, and they go
+    /// with the wipe: the exchange keys, the per-network endpoints and the
+    /// Blockscout key.
     pub device_secrets: bool,
     /// Nothing of the module is here: a wipe would remove nothing.
     pub empty: bool,
@@ -100,8 +101,9 @@ pub struct CryptoWipeReport {
     /// file name next to the vault. `None` only when there was nothing to
     /// remove, so nothing was risked.
     pub backup: Option<String>,
-    /// The device secrets file was removed: the exchange keys, the endpoints
-    /// and the Blockscout key of this device went with it.
+    /// The exchange key and network endpoint records were cleared: the
+    /// exchange keys, the endpoints and the Blockscout key went with them, on
+    /// every device through sync.
     pub device_secrets_removed: bool,
     /// RFC 3339 of the mark left behind, the one the other devices read.
     pub wiped_at: Option<String>,

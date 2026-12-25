@@ -601,6 +601,8 @@ impl From<VaultDocV4> for VaultDoc {
             crypto_cursors,
             crypto_prices,
             crypto_wiped_at,
+            crypto_exchange_keys: Vec::new(),
+            crypto_networks: Vec::new(),
             agent_changes: Vec::new(),
             agent_calls: Vec::new(),
             agents: Vec::new(),
@@ -900,6 +902,9 @@ mod tests {
                 migrate(wait);
             }
         }
+        // Payload 2 (keys-in-vault) adds the key collections, empty in a converted file.
+        expected["crypto_exchange_keys"] = serde_json::json!([]);
+        expected["crypto_networks"] = serde_json::json!([]);
         expected
     }
 

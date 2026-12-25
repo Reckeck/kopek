@@ -4,8 +4,9 @@
 //! where the order of the steps is explained.
 //!
 //! The wipe is one write: the document is emptied through the rules, the mark
-//! is left and `transact_now` puts the emptied document on the disk before the
-//! device secrets file is removed.
+//! is left and `transact_now` puts the emptied document on the disk. The keys
+//! are records of that document (exchange keys, network settings), so they
+//! go in the same write; no other file is involved.
 
 use crate::Amount;
 use crate::cryptotrack::service::wipe::{self as rules, WIPE_CONFIRM};
@@ -20,7 +21,7 @@ use crate::service::Session;
 use crate::service::security_level::level_rank;
 use crate::usecases::money::capital::net_worth;
 use crate::usecases::planning::emergency::prune_emergency_fund;
-use crate::vault_io::{backups, device_secrets};
+use crate::vault_io::backups;
 
 /// What a wipe would remove: the records per collection, the wallets that
 /// would be unlinked and archived, what the capital would lose and which
@@ -94,10 +95,6 @@ pub(crate) fn wipe_inner(
         Ok(())
     })?;
 
-    // Only now, with the emptied document on the disk: the keys, the
-    // endpoints and the Blockscout key of this device go as one file.
-    device_secrets::remove(&vault.path)?;
-
     Ok(CryptoWipeReport {
         counts,
         wallets: preview.wallets,
@@ -166,9 +163,10 @@ fn crypto_wipe_value_delta(vault: &Session) -> Amount {
     net_worth(&copy.books()).net - before
 }
 
-/// Whether this device keeps a secrets file next to the vault.
+/// Whether the vault holds keys of the module: exchange key records or
+/// network settings.
 fn device_secrets_present(vault: &Session) -> bool {
-    !vault.sandbox && device_secrets::secrets_path(&vault.path).exists()
+    !vault.sandbox && crate::kernel::crypto_data::doc_holds_keys(&vault.doc)
 }
 
 /// RFC 3339 of the newest backup next to the vault, if the folder can be

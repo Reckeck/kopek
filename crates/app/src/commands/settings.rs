@@ -149,7 +149,7 @@ pub async fn dev_apply_vault_json(
     kopek_usecases::storage::VaultFile::backup(&vault.path)?;
     match base {
         Some(base) => vault.apply_document_edit(&base, decoded),
-        None => vault.replace_doc(decoded),
+        None => vault.replace_doc_from_export(decoded),
     }?;
 
     kopek_usecases::storage::VaultFile::export_json(&vault.doc).map_err(IpcError::from)

@@ -35,7 +35,7 @@ fn provider(vault: &mut Session, store_id: &str, provider: ExchangeProvider) {
 /// The mark the module leaves on an exchange it reads through its key.
 /// At level 3 the secret itself lives in the device file and the document
 /// keeps this pointer only; the open chain rebuilds it
-/// (`adopt_device_secrets`) before the archiving below looks at it.
+/// (`migrate_device_secrets`) before the archiving below looks at it.
 fn keyed(vault: &mut Session, store_id: &str) {
     vault.doc.exchanges.bybit.push(ExchangeKeys {
         store_id: store_id.to_string(),

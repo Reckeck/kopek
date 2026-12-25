@@ -62,6 +62,7 @@ use kopek_usecases::ipc_contract::cryptotrack::sync::{
     CryptoPages, CryptoSyncAccountStatus, CryptoSyncState, CryptoSyncStatus, CryptoSyncTarget,
 };
 use kopek_usecases::service::{RpcChain, Session};
+use kopek_usecases::usecases::cryptotrack::preset_fallback::PresetFallback;
 use kopek_usecases::vault_io::device_secrets::BlockscoutKey;
 use kopek_vault::kernel::events::EventBus;
 use tauri::{AppHandle, Manager};
@@ -800,6 +801,12 @@ impl EvmReader {
             })
             .unwrap_or_default()
     }
+
+    /// The node of `chain`: the user's own one, or the preset when their
+    /// loopback address does not answer on this device.
+    fn node_of(&self, chain: Chain) -> PresetFallback<RpcChain> {
+        PresetFallback::for_chain(self.node.clone(), self.node.clone(), chain)
+    }
 }
 
 impl Reader for EvmReader {
@@ -810,7 +817,8 @@ impl Reader for EvmReader {
         let keyed = self
             .explorer
             .with_api_key(settings.key.as_ref().map(BlockscoutKey::expose));
-        EvmSource::new(keyed, self.node.clone())
+        let explorer = PresetFallback::for_chain(keyed, self.explorer.clone(), target.chain);
+        EvmSource::new(explorer, self.node_of(target.chain))
             .fetch_page(&HistoryRequest {
                 chain: target.chain,
                 address: &target.address,
@@ -827,7 +835,8 @@ impl Reader for EvmReader {
         tokens: &[RawAsset],
     ) -> Result<SourceBatch> {
         let settings = self.network(target.chain);
-        EvmSource::new(self.explorer.clone(), self.node.clone())
+        let explorer = self.explorer.clone();
+        EvmSource::new(explorer, self.node_of(target.chain))
             .read_balances(&BalanceRequest {
                 chain: target.chain,
                 address: &target.address,
@@ -844,7 +853,7 @@ impl Reader for EvmReader {
     /// [`Registry::builtin`].
     async fn positions(&self, target: &CryptoSyncTarget) -> Result<ProtocolsRead> {
         let settings = self.network(target.chain);
-        let registry = Registry::builtin(self.node.clone());
+        let registry = Registry::builtin(self.node_of(target.chain));
         let request = ProtocolRequest {
             chain: target.chain,
             address: &target.address,

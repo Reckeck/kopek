@@ -4277,8 +4277,9 @@ value_delta: Amount,
  */
 backup_at: string | null, 
 /**
- * The device secrets file exists and goes with the wipe: the exchange
- * keys, the per-network endpoints and the Blockscout key of this device.
+ * The vault holds exchange key or network endpoint records, and they go
+ * with the wipe: the exchange keys, the per-network endpoints and the
+ * Blockscout key.
  */
 device_secrets: boolean, 
 /**
@@ -4311,8 +4312,9 @@ value_delta: Amount,
  */
 backup: string | null, 
 /**
- * The device secrets file was removed: the exchange keys, the endpoints
- * and the Blockscout key of this device went with it.
+ * The exchange key and network endpoint records were cleared: the
+ * exchange keys, the endpoints and the Blockscout key went with them, on
+ * every device through sync.
  */
 device_secrets_removed: boolean, 
 /**

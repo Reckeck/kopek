@@ -1,5 +1,6 @@
 //! A vault with or without a password: ask, set, change, remove, and what
-//! happens to the copies of the file and to the device secrets meanwhile.
+//! happens to the copies of the file meanwhile. (The exchange keys are
+//! records of the document itself: they follow the new key with it.)
 //!
 //! "Without a password" is a property of the file (see `crypto`): its header
 //! says so and the payload is not encrypted. Setting, changing or removing
@@ -10,18 +11,14 @@
 //! which leaves files one of the two passwords opens if the process dies
 //! right after it:
 //!
-//! 1. the device secrets are sealed under the new key into `.secrets.next`
-//!    (the file under the old key stays);
-//! 2. the vault is written under the new key (atomic rename; the mirror gets
+//! 1. the vault is written under the new key (atomic rename; the mirror gets
 //!    the same bytes in the same write) and read back from the disk with it;
-//! 3. `.secrets.next` replaces `.secrets` (a load with the new key does the
-//!    same if the process died before);
-//! 4. the copies: each is re-sealed into a temp file that is read back and
+//! 2. the copies: each is re-sealed into a temp file that is read back and
 //!    opened before it is renamed over the copy; a plain copy is deleted only
-//!    on request and only after step 2 proved the new file opens.
+//!    on request and only after step 1 proved the new file opens.
 //!
-//! Once step 2 has read the new file back, the key change has succeeded:
-//! steps 3 and 4 are best-effort and their failures go into
+//! Once step 1 has read the new file back, the key change has succeeded:
+//! step 2 is best-effort and its failures go into
 //! [`RotationReport::failed`], not into an `Err`.
 
 use std::sync::Arc;
@@ -38,7 +35,6 @@ use crate::storage::{SnapshotFormat, VaultFile, decode_file};
 use crate::usecases::sync::peer_sync;
 use crate::vault_io::backups;
 use crate::vault_io::copies::{self, CopyKind, CopySeal, VaultCopy};
-use crate::vault_io::device_secrets;
 
 /// What a new password does with the vault's copies that are not encrypted.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -127,9 +123,7 @@ pub(super) fn warn_failures(
 /// The points of a key change a test can break.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RotateStep {
-    SecretsStaged,
     VaultWritten,
-    SecretsFinished,
     CopyDone,
 }
 
@@ -328,7 +322,7 @@ impl Session {
         Ok(())
     }
 
-    /// Move the vault, its device secrets and its copies onto `new_key` (see
+    /// Move the vault and its copies onto `new_key` (see
     /// the module docs for the steps). `old_password` opens copies under
     /// another salt of the old password (change only).
     pub(crate) fn rotate(
@@ -345,15 +339,6 @@ impl Session {
         // Looked at before anything is written: "current key" means the old one.
         let found = copies::inventory(&self.path, &old_key)?;
 
-        // A secrets file the old key does not open is damaged: it was of no
-        // use before and stays as it is (the next stored key replaces it).
-        let staged = match device_secrets::stage_rekey(&self.path, &old_key, &new_key) {
-            Ok(()) => true,
-            Err(Error::Secret) => false,
-            Err(err) => return Err(err),
-        };
-        fault(RotateStep::SecretsStaged)?;
-
         self.rekey(new_key.clone(), new_password)?;
         fault(RotateStep::VaultWritten)?;
         self.verify_on_disk(&new_key)?;
@@ -364,13 +349,6 @@ impl Session {
             mirrored: self.has_mirror(),
             ..RotationReport::default()
         };
-        if staged && let Err(err) = device_secrets::finish_rekey(&self.path) {
-            report
-                .failed
-                .push(RotationFailure::new("device secrets", &err));
-        }
-        fault(RotateStep::SecretsFinished)?;
-
         let mut old_keys: Vec<SealKey> = Vec::new();
         for copy in found {
             if let Err(err) = self.rotate_copy(
@@ -919,7 +897,7 @@ mod tests {
         let after = vault.session_key().unwrap();
         assert_eq!(after.kdf(), before.kdf());
         assert_ne!(after.salt(), before.salt());
-        assert!(device_secrets::load(&vault.path, &before).is_err());
+        assert!(!crate::vault_io::device_secrets::secrets_path(&vault.path).exists());
         let mut staged = vault.path.as_os_str().to_owned();
         staged.push(".secrets.next");
         assert!(!std::path::Path::new(&staged).exists());
@@ -962,7 +940,7 @@ mod tests {
                     reencrypt_old: false,
                 },
                 |at| {
-                    if at == RotateStep::SecretsFinished {
+                    if at == RotateStep::VaultWritten {
                         std::fs::remove_file(&copy).unwrap();
                     }
                     Ok(())
@@ -992,7 +970,7 @@ mod tests {
                     reencrypt_old: false,
                 },
                 |at| {
-                    if at == RotateStep::SecretsFinished {
+                    if at == RotateStep::VaultWritten {
                         std::fs::remove_file(&copy).unwrap();
                     }
                     Ok(())
@@ -1052,7 +1030,7 @@ mod tests {
                     reencrypt_old: true,
                 },
                 |at| {
-                    if at == RotateStep::SecretsFinished {
+                    if at == RotateStep::VaultWritten {
                         std::fs::remove_file(&copy).unwrap();
                     }
                     Ok(())
@@ -1186,12 +1164,7 @@ mod tests {
 
     #[test]
     fn a_change_killed_at_any_step_leaves_files_that_open() {
-        for step in [
-            RotateStep::SecretsStaged,
-            RotateStep::VaultWritten,
-            RotateStep::SecretsFinished,
-            RotateStep::CopyDone,
-        ] {
+        for step in [RotateStep::VaultWritten, RotateStep::CopyDone] {
             crash_at(step);
         }
     }

@@ -25,6 +25,7 @@ pub struct DeviceKey {
 /// never shown again after it is saved. `Debug` hides the value, it is wiped
 /// from memory on drop, and it is sent only in an `x-api-key` header.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(transparent)]
 pub struct BlockscoutKey(String);
 
@@ -64,7 +65,8 @@ impl Drop for BlockscoutKey {
 /// endpoint left `None` is the preset of `cryptotrack::chains`. They live in
 /// the secrets file because a node URL often carries a provider key in its
 /// path, and a localhost node is meaningful on this device only.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct NetworkEndpoints {
     pub chain: Chain,
     #[serde(default)]
@@ -75,6 +77,21 @@ pub struct NetworkEndpoints {
     pub explorer: Option<String>,
     #[serde(default)]
     pub blockscout_key: Option<BlockscoutKey>,
+}
+
+/// A node URL often carries a provider key in its path, so `Debug` says only
+/// which endpoints are set.
+impl std::fmt::Debug for NetworkEndpoints {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let set = |value: bool| if value { "<set>" } else { "<preset>" };
+        out.debug_struct("NetworkEndpoints")
+            .field("chain", &self.chain)
+            .field("rpc", &set(self.rpc.is_some()))
+            .field("blockscout", &set(self.blockscout.is_some()))
+            .field("explorer", &set(self.explorer.is_some()))
+            .field("blockscout_key", &set(self.blockscout_key.is_some()))
+            .finish()
+    }
 }
 
 impl NetworkEndpoints {
@@ -112,5 +129,43 @@ impl DeviceSecrets {
         self.bybit
             .iter()
             .find(|entry| entry.keys.store_id == store_id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::vault::{ExchangeKeys, StoredExchangeKey};
+
+    const SENTINEL: &str = "SENTINEL-do-not-leak-7f3a";
+
+    #[test]
+    fn debug_of_a_stored_key_shows_no_key_and_no_secret() {
+        let keys = ExchangeKeys {
+            store_id: "bybit".into(),
+            api_key: format!("{SENTINEL}-key"),
+            api_secret: format!("{SENTINEL}-secret"),
+            spot_store_id: None,
+            futures_store_id: None,
+        };
+        let stored = StoredExchangeKey::new(&keys, true);
+        assert_eq!(stored.keys(), keys);
+        let text = format!("{stored:?} {:#?}", vec![stored.clone()]);
+        assert!(!text.contains(SENTINEL), "{text}");
+        assert!(text.contains("bybit"), "{text}");
+    }
+
+    #[test]
+    fn debug_of_endpoints_shows_no_url_and_no_key() {
+        let endpoints = NetworkEndpoints {
+            chain: Chain::Ethereum,
+            rpc: Some(format!("https://node.invalid/v2/{SENTINEL}")),
+            blockscout: Some(format!("https://scout.invalid/{SENTINEL}")),
+            explorer: Some(format!("https://explorer.invalid/{SENTINEL}")),
+            blockscout_key: Some(BlockscoutKey::parse(SENTINEL).expect("key")),
+        };
+        let text = format!("{endpoints:?}");
+        assert!(!text.contains(SENTINEL), "{text}");
+        assert!(text.contains("<set>"), "{text}");
     }
 }

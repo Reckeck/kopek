@@ -427,6 +427,76 @@ impl Drop for ExchangeKeys {
     }
 }
 
+/// An exchange key as the vault document stores it (`VaultDoc::crypto_exchange_keys`):
+/// the key, where its fills land and whether the read-only check passed. One
+/// record per key store, so two devices adding keys of different wallets both
+/// keep theirs, and the record syncs as a whole: a key of one device never
+/// pairs with a secret of another.
+///
+/// The same care as [`ExchangeKeys`]: a redacted `Debug`, zeroized on drop,
+/// out of the TypeScript bindings, never in an IPC output.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct StoredExchangeKey {
+    pub store_id: String,
+    pub api_key: String,
+    pub api_secret: String,
+    /// Sub-account spot fills are booked on; `None` = `store_id`.
+    #[serde(default)]
+    pub spot_store_id: Option<String>,
+    /// Sub-account futures fills are booked on; `None` = `store_id`.
+    #[serde(default)]
+    pub futures_store_id: Option<String>,
+    /// The read-only check passed; `false` = it could not run or the key
+    /// changed since, and the next import runs it again.
+    #[serde(default)]
+    pub verified: bool,
+}
+
+impl StoredExchangeKey {
+    /// The record of a key with its check result.
+    pub fn new(keys: &ExchangeKeys, verified: bool) -> Self {
+        Self {
+            store_id: keys.store_id.clone(),
+            api_key: keys.api_key.clone(),
+            api_secret: keys.api_secret.clone(),
+            spot_store_id: keys.spot_store_id.clone(),
+            futures_store_id: keys.futures_store_id.clone(),
+            verified,
+        }
+    }
+
+    /// The key as a request uses it.
+    pub fn keys(&self) -> ExchangeKeys {
+        ExchangeKeys {
+            store_id: self.store_id.clone(),
+            api_key: self.api_key.clone(),
+            api_secret: self.api_secret.clone(),
+            spot_store_id: self.spot_store_id.clone(),
+            futures_store_id: self.futures_store_id.clone(),
+        }
+    }
+}
+
+impl std::fmt::Debug for StoredExchangeKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StoredExchangeKey")
+            .field("store_id", &self.store_id)
+            .field("api_key", &Hidden)
+            .field("api_secret", &"<redacted>")
+            .field("verified", &self.verified)
+            .finish()
+    }
+}
+
+impl Drop for StoredExchangeKey {
+    fn drop(&mut self) {
+        use zeroize::Zeroize;
+        self.api_key.zeroize();
+        self.api_secret.zeroize();
+    }
+}
+
 /// What an import stages.
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -650,13 +720,13 @@ pub struct VaultDoc {
     pub categories: Vec<Category>,
     pub price_cache: Vec<PricePoint>,
     pub fx_cache: Vec<FxPoint>,
-    /// Exchange credentials, added in payload v1. Since H2 the keys live in
-    /// the device file `<vault>.secrets` (`vault_io::device_secrets`): at level
-    /// 3 this is an in-memory index of which stores have a key and where
-    /// their fills land, with empty `api_key`/`api_secret`, and it is left
-    /// out of every save, so the stored field stays empty. Keys found here
-    /// in an older file move to the device file at the first level-3 open;
-    /// below level 3 they are kept as they were and not used.
+    /// The non-secret index of exchange keys (which stores have a key, where
+    /// their fills land). Since payload 2 the keys themselves are the records
+    /// of `crypto_exchange_keys`; at level 3 this field is an in-memory index
+    /// of them with empty `api_key`/`api_secret`, left out of every save, so
+    /// the stored field stays empty. Keys found here in a file below level 3
+    /// are kept as they were and not used; the first level-3 open moves them
+    /// into the records. The field goes away one release later.
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub exchanges: Exchanges,
@@ -817,6 +887,18 @@ pub struct VaultDoc {
     /// ordinary sync instead of sending the data back.
     #[serde(default)]
     pub crypto_wiped_at: Vec<crate::cryptotrack::CryptoWipe>,
+    /// Exchange API keys (payload 2, keys-in-vault): one record per key store,
+    /// synced between level-3 vaults only, masked everywhere a record is shown.
+    /// Empty below level 3.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub crypto_exchange_keys: Vec<StoredExchangeKey>,
+    /// Per-network endpoints and the Blockscout key the user set (payload 2):
+    /// one record per network, level 3 only like the keys, because a node URL
+    /// often carries a provider key.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub crypto_networks: Vec<crate::device_secrets::NetworkEndpoints>,
     /// Changes agents made, with what undo puts back: this device's own,
     /// never synced (`registry::LOCAL`, spec `vault-cli` E6).
     #[serde(default)]
@@ -844,7 +926,8 @@ pub struct VaultDoc {
 
 /// Version of the plaintext *payload* schema (`VaultDoc`), stored in the
 /// document's own `version` field. It is read together with the container
-/// version: payload 1 in container 2 is this format.
+/// version: payload 2 in container 2 is this format (payload 1 is converted on
+/// open by `storage::v1`).
 ///
 /// The payload carries field names (JSON or MessagePack), so a field added
 /// with `#[serde(default)]` needs no bump. Bump only for a change older files
@@ -856,7 +939,7 @@ pub struct VaultDoc {
 ///
 /// Note this is unrelated to `VAULT_CONTAINER_VERSION`, which versions the
 /// encrypted envelope and only moves when the on-disk bytes change.
-pub const VAULT_FORMAT_VERSION: u32 = 1;
+pub const VAULT_FORMAT_VERSION: u32 = 2;
 
 /// JSON Schema of the decrypted document.
 ///
@@ -939,6 +1022,8 @@ impl Default for VaultDoc {
             crypto_cursors: Vec::new(),
             crypto_prices: Vec::new(),
             crypto_wiped_at: Vec::new(),
+            crypto_exchange_keys: Vec::new(),
+            crypto_networks: Vec::new(),
             agent_changes: Vec::new(),
             agent_calls: Vec::new(),
             agents: Vec::new(),
@@ -960,6 +1045,78 @@ impl VaultDoc {
 
     pub fn fiat_asset(symbol: &str, name: &str) -> AssetRef {
         AssetRef::fiat(symbol, name)
+    }
+
+    /// Level 3: the index `exchanges` is rebuilt from the key records
+    /// (`crypto_exchange_keys`), the single truth. One way only: an edit
+    /// goes to the records ([`Self::forget_exchange_key`],
+    /// [`Self::retarget_exchange_key`]) and the index follows.
+    pub fn rebuild_exchange_index(&mut self) {
+        self.exchanges.bybit = self
+            .crypto_exchange_keys
+            .iter()
+            .map(|record| ExchangeKeys {
+                store_id: record.store_id.clone(),
+                api_key: String::new(),
+                api_secret: String::new(),
+                spot_store_id: record.spot_store_id.clone(),
+                futures_store_id: record.futures_store_id.clone(),
+            })
+            .collect();
+    }
+
+    /// The key of this store goes: from the index and from the records.
+    pub fn forget_exchange_key(&mut self, store_id: &str) {
+        self.exchanges
+            .bybit
+            .retain(|keys| keys.store_id != store_id);
+        self.crypto_exchange_keys
+            .retain(|record| record.store_id != store_id);
+    }
+
+    /// Where fills of the key of `store_id` are booked: the index and the
+    /// record change together. A key that is not there is left alone.
+    pub fn retarget_exchange_key(
+        &mut self,
+        store_id: &str,
+        spot_store_id: Option<String>,
+        futures_store_id: Option<String>,
+    ) {
+        if let Some(entry) = self
+            .exchanges
+            .bybit
+            .iter_mut()
+            .find(|entry| entry.store_id == store_id)
+        {
+            entry.spot_store_id = spot_store_id.clone();
+            entry.futures_store_id = futures_store_id.clone();
+        }
+        if let Some(record) = self
+            .crypto_exchange_keys
+            .iter_mut()
+            .find(|record| record.store_id == store_id)
+        {
+            record.spot_store_id = spot_store_id;
+            record.futures_store_id = futures_store_id;
+        }
+    }
+
+    /// A store that is no longer an exchange's account stops being a target
+    /// of any key (index and records).
+    pub fn forget_import_target(&mut self, store_id: &str) {
+        let clear = |target: &mut Option<String>| {
+            if target.as_deref() == Some(store_id) {
+                *target = None;
+            }
+        };
+        for keys in &mut self.exchanges.bybit {
+            clear(&mut keys.spot_store_id);
+            clear(&mut keys.futures_store_id);
+        }
+        for record in &mut self.crypto_exchange_keys {
+            clear(&mut record.spot_store_id);
+            clear(&mut record.futures_store_id);
+        }
     }
 
     pub fn chain_list() -> Vec<ChainInfo> {
@@ -1185,6 +1342,62 @@ mod key_lookup_tests {
         };
         doc.exchanges.bybit = vec![key("parent"), key("own")];
         doc
+    }
+
+    fn record(store_id: &str) -> StoredExchangeKey {
+        StoredExchangeKey {
+            store_id: store_id.into(),
+            api_key: "KEYKEYKEY123".into(),
+            api_secret: "SECRETSECRET456".into(),
+            spot_store_id: Some("sub".into()),
+            futures_store_id: None,
+            verified: true,
+        }
+    }
+
+    #[test]
+    fn the_index_is_rebuilt_from_the_records_without_secrets() {
+        let mut doc = doc_with_keys();
+        doc.crypto_exchange_keys = vec![record("parent")];
+        doc.rebuild_exchange_index();
+        assert_eq!(doc.exchanges.bybit.len(), 1);
+        let entry = &doc.exchanges.bybit[0];
+        assert_eq!(entry.store_id, "parent");
+        assert_eq!(entry.spot_store_id.as_deref(), Some("sub"));
+        assert!(entry.api_key.is_empty() && entry.api_secret.is_empty());
+    }
+
+    #[test]
+    fn forgetting_a_key_drops_index_and_record_together() {
+        let mut doc = doc_with_keys();
+        doc.crypto_exchange_keys = vec![record("parent"), record("own")];
+        doc.rebuild_exchange_index();
+        doc.forget_exchange_key("parent");
+        assert_eq!(doc.crypto_exchange_keys.len(), 1);
+        assert_eq!(doc.exchanges.bybit.len(), 1);
+        assert_eq!(doc.exchanges.bybit[0].store_id, "own");
+    }
+
+    #[test]
+    fn retargeting_and_losing_a_target_keep_index_and_record_in_step() {
+        let mut doc = doc_with_keys();
+        doc.crypto_exchange_keys = vec![record("parent")];
+        doc.rebuild_exchange_index();
+        doc.retarget_exchange_key("parent", None, Some("own".into()));
+        assert_eq!(
+            doc.crypto_exchange_keys[0].futures_store_id.as_deref(),
+            Some("own")
+        );
+        assert_eq!(
+            doc.exchanges.bybit[0].futures_store_id.as_deref(),
+            Some("own")
+        );
+        doc.forget_import_target("own");
+        assert_eq!(doc.crypto_exchange_keys[0].futures_store_id, None);
+        assert_eq!(doc.exchanges.bybit[0].futures_store_id, None);
+        let mut rebuilt = doc.clone();
+        rebuilt.rebuild_exchange_index();
+        assert_eq!(rebuilt.exchanges.bybit, doc.exchanges.bybit);
     }
 
     #[test]

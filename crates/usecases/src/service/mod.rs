@@ -26,7 +26,7 @@ use crate::model::transaction::{
 };
 #[cfg(test)]
 use crate::model::vault::PendingImport;
-use crate::storage::{SnapshotFormat, VaultFile};
+use crate::storage::{EXPORT_HIDDEN, SnapshotFormat, VaultFile};
 
 pub use password::{CopyPolicy, PlainCopies, RotationReport};
 pub use saving::{FlushJob, SaveHook};
@@ -299,7 +299,10 @@ impl Session {
         crate::vault_io::local::sweep_reencrypt_leftovers(&path);
         // A v4 file is transitioned once (it comes with a `Carry`); a file of the live
         // format has nothing to convert.
-        let migrated = decoded.carry.is_some();
+        // A file of an older format (v4 by transition, v1 by the frozen decoder) is
+        // kept as it was before anything rewrites it.
+        let migrated =
+            decoded.carry.is_some() || decoded.from_version != crate::VAULT_FORMAT_VERSION;
         // The old Bybit queue became operations of the crypto module: the
         // holdings are folded from them once the document is a vault.
         let queue_converted = decoded
@@ -363,8 +366,8 @@ impl Session {
         crate::usecases::household::attachments_cleanup::sweep_orphan_attachment_files(&vault);
         // Sync history written before secrets were hidden.
         let secrets_scrubbed = crate::usecases::sync::sync_journal::scrub_sync_secrets(&mut vault);
-        // Level 3: exchange keys of an old document move to the device file.
-        let keys_moved = vault.adopt_device_secrets()?;
+        // Level 3: keys of an old document and of the legacy device file become records.
+        let keys_moved = vault.migrate_device_secrets()?;
         // The raise to level 3 was cut short between the re-encryption and
         // the archiving (spec E11): it left its mark in the document, so the
         // archiving runs here and the mark goes. Without the mark nothing is
@@ -481,27 +484,50 @@ impl Session {
         self.session.has_mirror()
     }
 
-    /// Replace the whole document with an externally supplied one and persist
-    /// it (raw JSON editor).
+    /// Replace the whole document with a full copy of the vault (a backup)
+    /// and persist it.
     ///
     /// Holdings are re-derived from the transactions rather than trusted from
-    /// the payload, so an edited `holdings` array can never disagree with the
-    /// transactions it summarizes. `id` and `created_at` are pinned to the
-    /// current document: a replace edits *content*, it does not re-create the
-    /// vault, and a changed id would orphan every store in the recents list.
+    /// the payload, so a copy can never disagree with the transactions it
+    /// summarizes. `id` and `created_at` are pinned to the current document: a
+    /// replace does not re-create the vault, and a changed id would orphan
+    /// every store in the recents list. The copy's own records come in as they
+    /// are, the key and endpoint records and the attachment keys among them: a
+    /// backup is a whole encrypted vault file and carries them. A readable
+    /// export does not: see [`Self::replace_doc_from_export`].
     pub fn replace_doc(&mut self, mut doc: VaultDoc) -> Result<()> {
         doc.id = self.doc.id.clone();
         doc.created_at = self.doc.created_at.clone();
         doc.version = crate::VAULT_FORMAT_VERSION;
-        // Sync bookkeeping is the vault's own: an edited copy is ignored, and
-        // the edits themselves get stamped on save like any other change.
+        // Sync bookkeeping is the vault's own: a copy's is ignored, and the
+        // changes themselves get stamped on save like any other change.
         doc.sync = std::mem::take(&mut self.doc.sync);
-        // Exchange keys are the device's: an edited or restored copy never
-        // brings keys in nor drops the ones this device holds.
-        doc.exchanges = std::mem::take(&mut self.doc.exchanges);
         self.doc = doc;
+        self.refresh_exchange_index();
         crate::usecases::money::portfolio::recompute_holdings(self);
         self.persist()
+    }
+
+    /// [`Self::replace_doc`] for a document made from a readable export (the
+    /// raw JSON editor): the export leaves the secret collections
+    /// ([`EXPORT_HIDDEN`]) out, so the current ones are carried over and
+    /// whatever the text says about them is ignored.
+    pub fn replace_doc_from_export(&mut self, doc: VaultDoc) -> Result<()> {
+        let current =
+            serde_json::to_value(&self.doc).map_err(|err| Error::Serialize(err.to_string()))?;
+        let mut edited =
+            serde_json::to_value(&doc).map_err(|err| Error::Serialize(err.to_string()))?;
+        if let (Some(current), Some(edited)) = (current.as_object(), edited.as_object_mut()) {
+            for name in EXPORT_HIDDEN {
+                match current.get(*name) {
+                    Some(value) => edited.insert((*name).to_string(), value.clone()),
+                    None => edited.remove(*name),
+                };
+            }
+        }
+        let merged = serde_json::from_value(edited)
+            .map_err(|err| Error::InvalidInput(format!("document: {err}")))?;
+        self.replace_doc(merged)
     }
 
     /// Try opening with a possibly-wrong password (used by unlock screen).
@@ -2450,6 +2476,49 @@ mod tests {
                 serde_json::to_value(&vault.doc.exchanges.bybit).unwrap(),
                 *keys,
                 "{name}"
+            );
+        }
+    }
+
+    const V1_FIXTURES: [(&str, &[u8]); 2] = [
+        (
+            "v1.json.wallet",
+            include_bytes!("../../../vault/src/storage/fixtures/v1.json.wallet"),
+        ),
+        (
+            "v1.pack.wallet",
+            include_bytes!("../../../vault/src/storage/fixtures/v1.pack.wallet"),
+        ),
+    ];
+
+    /// A vault of format 1 opens, keeps its file as `.v1.bak` once, is rewritten
+    /// as format 2 and keeps what it held (keys below level 3 stay in `exchanges`).
+    #[test]
+    fn a_v1_vault_opens_is_backed_up_once_and_rewritten_as_v2() {
+        for (name, bytes) in V1_FIXTURES {
+            let dir = tempdir().unwrap();
+            let path = dir.path().join("v1.wallet");
+            std::fs::write(&path, bytes).unwrap();
+            let mut backup = path.file_name().unwrap().to_os_string();
+            backup.push(".v1.bak");
+            let backup = path.with_file_name(backup);
+            let vault = Session::open(path.clone(), "v1-fixture-password").unwrap();
+            assert_eq!(std::fs::read(&backup).unwrap(), bytes, "{name}");
+            let kept = vault.doc.exchanges.bybit.len();
+            drop(vault);
+            let (reread, _) = VaultFile::open(&path, "v1-fixture-password").unwrap();
+            assert_eq!(reread.version, crate::VAULT_FORMAT_VERSION, "{name}");
+            assert!(
+                kept > 0,
+                "{name}: the keys the document held are still there"
+            );
+            let again = Session::open(path, "v1-fixture-password").unwrap();
+            assert_eq!(again.doc.exchanges.bybit.len(), kept, "{name}");
+            drop(again);
+            assert_eq!(
+                std::fs::read(&backup).unwrap(),
+                bytes,
+                "{name}: the first file survives a second open"
             );
         }
     }

@@ -187,7 +187,17 @@ enum Start {
     Separate,
 }
 
+/// Every device is at level 3: exchange keys are records of the document and
+/// travel between level-3 devices only.
 fn three_devices(start: Start) -> (Vec<tempfile::TempDir>, Vec<Session>) {
+    let (dirs, mut devices) = three_devices_below_level_3(start);
+    for device in &mut devices {
+        device.raise_to_level3_for_tests();
+    }
+    (dirs, devices)
+}
+
+fn three_devices_below_level_3(start: Start) -> (Vec<tempfile::TempDir>, Vec<Session>) {
     match start {
         Start::Copied => {
             let (dir, left, right) = two_devices();
@@ -874,11 +884,10 @@ fn add_shared_stores(devices: &mut [Session], ledger: &mut Ledger) {
 }
 
 /// Exchange API keys (dummy strings): add or replace, retarget, clear. The
-/// clear mirrors `clear_exchange_key` in the app crate. Keys are local to a
-/// device, so these edits must leave the synced state untouched.
+/// clear mirrors `clear_exchange_key` in the app crate. Keys are records of
+/// the document and sync between level-3 devices like any other record.
 fn apply_exchange_key(kind: Edit, vault: &mut Session, rng: &mut Rng, ledger: &mut Ledger) {
-    // Keys live on the device (level 3 only) and never travel: each device
-    // is raised once, the first time it edits a key.
+    // Keys exist at level 3 only (the harness devices are raised at the start).
     if vault.security_level() != crate::ipc_contract::security::SecurityLevel::Crypto {
         vault.raise_to_level3_for_tests();
     }

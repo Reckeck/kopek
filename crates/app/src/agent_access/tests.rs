@@ -385,3 +385,33 @@ fn the_owner_agent_settings_are_closed_security_rows() {
             .all(|command| !OWNER_COMMANDS.iter().any(|own| own.name == command.name))
     );
 }
+
+/// Keys and endpoints live in the document now (synced records); no command
+/// that reads, writes or reports them is ever open to an agent.
+#[test]
+fn every_command_touching_a_key_or_an_endpoint_is_closed() {
+    const TOUCHING: [&str; 6] = [
+        "set_exchange_key",
+        "clear_exchange_key",
+        "exchange_key_status",
+        "read_exchange_key_state",
+        "crypto_network_settings",
+        "crypto_set_network_settings",
+    ];
+    let touching: Vec<_> = TOUCHING
+        .iter()
+        .map(|name| {
+            COMMANDS
+                .iter()
+                .find(|command| command.name == *name)
+                .unwrap_or_else(|| panic!("`{name}` is no longer a command: update the list"))
+        })
+        .collect();
+    for command in touching {
+        assert!(
+            command.closed.is_some(),
+            "`{}` must be closed",
+            command.name
+        );
+    }
+}

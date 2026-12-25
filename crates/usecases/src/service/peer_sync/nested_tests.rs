@@ -243,7 +243,7 @@ fn exchange_store(vault: &mut Session, name: &str) -> String {
 }
 
 #[test]
-fn an_exchange_key_stays_on_its_device_but_imports_travel() {
+fn an_exchange_key_travels_to_a_level_3_device_with_its_imports() {
     let (_dir, mut left, mut right) = two_devices();
     left.raise_to_level3_for_tests();
     right.raise_to_level3_for_tests();
@@ -266,25 +266,25 @@ fn an_exchange_key_stays_on_its_device_but_imports_travel() {
     )
     .unwrap();
     let manifest = crate::usecases::sync::read::sync_manifest(&mut left, None).unwrap();
-    let keys: Vec<String> = manifest.keys().cloned().collect();
-    let records = serde_json::to_string(
-        &crate::usecases::sync::read::sync_records(&mut left, &keys).unwrap(),
-    )
-    .unwrap();
-    assert!(!records.contains("secretA-7654321"));
-    assert!(!records.contains("keyA-1234567"));
+    assert!(
+        manifest
+            .keys()
+            .any(|key| key.starts_with("crypto_exchange_keys")),
+        "the key record is part of the sync"
+    );
+    assert!(!manifest.keys().any(|key| key.starts_with("exchanges")));
     settle(&mut left, &mut right);
 
-    // The other device has no key of its own and is told so.
-    assert!(right.doc.exchanges.bybit.is_empty());
-    assert!(right.device_key(&first).unwrap().is_none());
+    // The other level-3 device has the key too, and its index followed.
+    assert_eq!(right.doc.exchanges.bybit.len(), 1);
+    assert!(right.doc.exchanges.bybit[0].api_secret.is_empty());
+    let key = right.device_key(&first).unwrap().expect("the key arrived");
+    assert_eq!(key.keys.api_secret, "secretA-7654321");
+    assert!(right.has_device_keys());
     assert_eq!(
         right.exchange_key_state(&first),
-        crate::ipc_contract::security::ExchangeKeyState::Missing
+        crate::ipc_contract::security::ExchangeKeyState::NotVerified
     );
-    assert!(!right.has_device_keys());
-    let doc = serde_json::to_string(&right.doc).unwrap();
-    assert!(!doc.contains("secretA-7654321"));
     // What the key imported still reaches it.
     assert!(
         crate::cryptotrack::exchange_import::pending_imports(&right.doc)

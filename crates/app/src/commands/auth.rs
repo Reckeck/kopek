@@ -398,6 +398,7 @@ impl LockSteps for AppLockSteps<'_> {
     }
 
     fn close(&mut self) {
+        crate::autolock::remember_keys_of_open_vault(self.app);
         self.app.state::<AppState>().drop_session();
     }
 

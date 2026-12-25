@@ -1,7 +1,7 @@
 //! Wiping the module out of the vault.
 //!
 //! Owner: spec E12, with `service/cryptotrack/wipe.rs`. The wipe clears every
-//! `crypto_*` field, drops the device secrets and the biometric binding, marks
+//! `crypto_*` field, clears the exchange key records and drops the biometric binding, marks
 //! `crypto_wiped_at` so a device that was offline cannot hand the data back,
 //! and only then lets the protection go below level 3.
 //!

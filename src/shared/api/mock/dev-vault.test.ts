@@ -53,7 +53,13 @@ describe('mock dev vault browser', () => {
       })
       expect(found.items.filter((row) => row.masked)).toEqual([])
     }
-    for (const secret of ['mock-api-key', 'mock-api-secret', 'mock-sealing-key', 'mock-var-value']) {
+    for (const secret of [
+      'mock-api-key',
+      'mock-api-secret',
+      'mock-sealing-key',
+      'mock-blockscout-key',
+      'mock-var-value',
+    ]) {
       expect(output).not.toContain(secret)
     }
     expect(overview.collections.filter((row) => row.masked).map((row) => row.name)).toEqual(registry.secret_collections)

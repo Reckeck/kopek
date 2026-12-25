@@ -1128,10 +1128,11 @@ fn trusting_pair(
     (main, main_events, client, client_events)
 }
 
-/// Q19: the op-period fields are additive; the vault format stays at the version it had.
+/// The vault format is 2 since the device secrets moved into the document (keys-in-vault); format 1
+/// is read through the frozen `storage::v1` decoder and migrated.
 #[test]
-fn q19_op_period_does_not_bump_the_vault_format_version() {
-    assert_eq!(kopek_model::VAULT_FORMAT_VERSION, 1);
+fn keys_in_vault_bumps_the_vault_format_version_to_2() {
+    assert_eq!(kopek_model::VAULT_FORMAT_VERSION, 2);
 }
 
 async fn assert_refused_on_both_sides(odd_versions: (u32, u32)) {

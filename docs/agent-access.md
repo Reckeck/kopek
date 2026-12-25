@@ -86,6 +86,9 @@ until the owner switches them on for an agent. Four areas are closed whatever th
   even incidentally is `write` (`list_reminders` refreshes the automatic reminders, `ensure_fx` and `refresh_all` store
   prices, `get_supported_currencies` writes the currency cache, `bybit_balances` reconciles balances).
 - `secret`: returns or takes a password, PIN, key or token. Never open.
+  The exchange keys and network endpoints are records of the vault document (synced between level-3 devices), and
+  that does not open them to an agent: they stay out of every agent read, batch and journal line, and the commands
+  that touch them are closed rows (`secret`).
 - `dialog`: opens a native dialog or window or hands something to another program. Never open.
 - `network`: talks to an outside address. `network_target_chosen_by_caller`: the address comes from the caller or from
   what the caller saved (data sources, a theme by link, crypto endpoints). Never open.
@@ -162,7 +165,7 @@ workflow variables its steps used.
 | `biometric_unlock` | Security | unlocks the vault |
 | `book_skipped_run` | Automations | answers a question addressed to the owner |
 | `bybit_balances` | Crypto | reconciles balances after a network read (E8) |
-| `bybit_executions` | Crypto | sends the device's exchange key and writes its state after the request |
+| `bybit_executions` | Crypto | sends the vault's exchange key and writes its state after the request |
 | `calc_scenario_restore` | Planning | takes a record built by the caller; an agent's undo goes through its own batch |
 | `change_password` | Security | changes protection |
 | `check_interest` | Accounts | answers a question addressed to the owner |
@@ -235,7 +238,7 @@ workflow variables its steps used.
 | `pair_qr_scan` | DevicesSync | pairing a device |
 | `pair_qr_start` | DevicesSync | pairing a device |
 | `pick_vault_file` | VaultLifecycle | opens a native file dialog |
-| `preview_bybit_import` | Crypto | sends the device's exchange key and writes its state after the request |
+| `preview_bybit_import` | Crypto | sends the vault's exchange key and writes its state after the request |
 | `raise_to_crypto_level` | Security | changes protection |
 | `re_enrich` | Operations | writes after a network lookup (E8) |
 | `read_exchange_key_state` | Security | exchange keys are never the agent's (C5), their state included |

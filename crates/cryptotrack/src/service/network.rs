@@ -1,14 +1,14 @@
-//! The endpoints of each network, kept on this device (spec E17): the address
-//! rules, what the reader of a network uses and how an edit changes the stored
-//! entry. The views, the connection test and the one write (the device file)
-//! are in `usecases::cryptotrack::network`.
+//! The endpoints of each network (spec E17): the address rules, what the
+//! reader of a network uses and how an edit changes the stored entry. The
+//! views, the connection test and the one write are in `usecases::cryptotrack::network`.
 //!
 //! What the user may set per network: their own RPC node, their own
 //! Blockscout instance, their own explorer, and an optional Blockscout key
-//! (decision R8 of 2026-11-12). All of it lives in the device secrets file
-//! (`vault_io::device_secrets`), so none of it is in the vault document, in a
-//! backup, in a sync batch or in the JSON editor. Empty means the preset of
-//! `cryptotrack::chains`.
+//! (decision R8 of 2026-11-12). All of it is a secret `crypto_networks` record
+//! of the vault document: it goes with backups and level-3 sync, and stays out
+//! of export, the JSON editor, the journal and agent reads. A loopback node
+//! that does not answer on another device falls back to the preset. Empty
+//! means the preset of `cryptotrack::chains`.
 //!
 //! Rules this file keeps:
 //!
@@ -41,6 +41,12 @@ pub struct NetworkRequest {
 }
 
 // -- the address rules --------------------------------------------------------
+
+/// Whether `url` is the user's own node on this device (`localhost` or a loopback address). On
+/// another device that node is usually not there, so a request to it may fall back to the preset.
+pub fn is_own_node_url(url: &str) -> bool {
+    Url::parse(url).is_ok_and(|parsed| is_own_node(&parsed))
+}
 
 fn is_own_node(url: &Url) -> bool {
     let Some(host) = url.host_str() else {

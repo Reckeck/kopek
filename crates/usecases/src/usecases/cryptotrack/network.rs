@@ -3,9 +3,9 @@
 //! is allowed (the address rules, the key's life) and what a reader of a network
 //! uses are in `cryptotrack::service::network`.
 //!
-//! The endpoints live in the device secrets file, not in the vault document, so
-//! saving writes that file and no `transact` is involved: nothing in the
-//! document changes. The connection test is a network call; it goes through the
+//! The endpoints are `crypto_networks` records of the vault document (level 3,
+//! secret, synced): saving writes the record into the document and persists it. The
+//! connection test is a network call; it goes through the
 //! [`ChainSource`] port, so a test runs it against a fake.
 
 use std::future::Future;
@@ -28,7 +28,7 @@ use crate::ipc_contract::cryptotrack::network::{
 use crate::model::chain::Chain;
 use crate::money::books::Books;
 use crate::service::{RpcChain, Session};
-use crate::vault_io::device_secrets::{self, BlockscoutKey, NetworkEndpoints};
+use crate::vault_io::device_secrets::{BlockscoutKey, NetworkEndpoints};
 
 pub use crate::cryptotrack::service::network::NetworkRequest;
 
@@ -144,11 +144,10 @@ pub fn crypto_set_network_settings(
         &input.explorer,
         input.blockscout_key.as_deref(),
     )?;
-    // A damaged file is `Secret`: it is not replaced behind the user's back.
     let mut secrets = vault.device_secrets_for_request()?;
     rules::apply_edit(&mut secrets, input.chain, edit);
-    let key = vault.device_seal_key()?;
-    device_secrets::save(&vault.path, &key, &secrets)
+    vault.doc.crypto_networks = secrets.crypto_networks.clone();
+    vault.persist()
 }
 
 // -- the connection test --------------------------------------------------------

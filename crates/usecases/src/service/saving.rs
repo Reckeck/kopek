@@ -202,9 +202,8 @@ impl Session {
         // call in between.
         let changed: Vec<String> = std::mem::take(&mut self.announce).into_iter().collect();
         self.announce_to_tap(changed);
-        // Level 3: exchange keys go to the device file, and the document is
-        // written without them (the in-memory index stays).
-        self.flush_device_keys()?;
+        // Level 3: the key records are part of the document; only the
+        // in-memory index of them is left out of the file (it stays in memory).
         let encoded = if self.keys_on_device() {
             let index = std::mem::take(&mut self.doc.exchanges);
             let encoded = encode(&self.doc, self.fmt);

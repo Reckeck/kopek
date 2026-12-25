@@ -403,4 +403,7 @@ pub const NOT_COLLECTIONS: &[&str] = &[
     "price_cache",
     "fx_cache",
     "crypto_prices",
+    // Keys and endpoints of the device: never an agent's to read or change.
+    "crypto_exchange_keys",
+    "crypto_networks",
 ];

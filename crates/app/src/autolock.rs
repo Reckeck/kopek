@@ -182,21 +182,43 @@ pub fn resumed() {
     watch().resumed(&SystemClock);
 }
 
-/// Whether this device holds exchange keys (they only live on the device,
-/// in `<vault>.secrets`). Open vault: its index of keys; locked: whether the
-/// file is there (it is removed once the last key goes), which is also the
-/// answer while another call holds the vault: this never waits for it.
+/// Whether this vault holds keys (exchange key records, network settings;
+/// they are in the document). Open vault: asked of it, and remembered in the
+/// app config; locked, or another call holds the vault (this never waits for
+/// it): the remembered answer, `true` when the vault was never seen.
 pub fn has_device_keys(app: &AppHandle) -> bool {
     let state = app.state::<AppState>();
     if let Ok(guard) = state.vault.try_lock()
         && let Some(vault) = guard.as_ref()
     {
-        return vault.has_device_keys();
+        let present = vault.has_device_keys();
+        remember_keys_present(app, &vault.path, present);
+        return present;
     }
     let Ok(path) = state.vault_path.lock() else {
-        return false;
+        return true;
     };
-    kopek_usecases::vault_io::device_secrets::secrets_path(&path).exists()
+    app_settings::current_settings(app).keys_present_for(&path.to_string_lossy())
+}
+
+/// Write down in the app config whether the vault at `path` holds keys, so
+/// the answer survives the lock. Only a change is written.
+pub fn remember_keys_present(app: &AppHandle, path: &std::path::Path, present: bool) {
+    let mut settings = app_settings::current_settings(app);
+    if settings.set_keys_present(&path.to_string_lossy(), present) {
+        let _ = app_settings::save(&app_settings::config_dir(app), &settings);
+    }
+}
+
+/// The open vault's answer is stored just before it closes.
+pub fn remember_keys_of_open_vault(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if let Ok(guard) = state.vault.try_lock()
+        && let Some(vault) = guard.as_ref()
+        && !vault.is_sandbox()
+    {
+        remember_keys_present(app, &vault.path, vault.has_device_keys());
+    }
 }
 
 /// Windows the app opened itself (the file picker, the biometric prompt) take

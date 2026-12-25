@@ -124,6 +124,7 @@ import { WHATS_NEW_IN_TRANSIT } from './whats-new.in-transit.ts'
 import { WHATS_NEW_OP_PERIOD } from './whats-new.op-period.ts'
 import { WHATS_NEW_KOPEK } from './whats-new.kopek.ts'
 import { WHATS_NEW_VAULT_TRANSFER } from './whats-new.vault-transfer.ts'
+import { WHATS_NEW_KEYS_IN_VAULT } from './whats-new.keys-in-vault.ts'
 import { WHATS_NEW_BYBIT_CONNECT } from './whats-new.bybit-connect.ts'
 import { WHATS_NEW_FEWER_DUPS } from './whats-new.fewer-dups.ts'
 import { WHATS_NEW_BILL_MONTH } from './whats-new.bill-month.ts'
@@ -134,6 +135,7 @@ import { WHATS_NEW_TOAST_PILL } from './whats-new.toast-pill.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_KEYS_IN_VAULT,
   ...WHATS_NEW_CRYPTO_RISKS,
   ...WHATS_NEW_ANDROID_BG_NOTIFY,
   ...WHATS_NEW_BUDGET_REVIEW_WAVE,

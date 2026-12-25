@@ -17,7 +17,9 @@ portfolio container, not an asset; an asset is represented by a `Holding` inside
 | `categories` | `Vec<Category>` | categories with groups; a new vault gets a default set (`default_categories()`) |
 | `price_cache` | `Vec<PricePoint>` | asset → USD rate, with a TTL |
 | `fx_cache` | `Vec<FxPoint>` | units per 1 USD for currencies |
-| `exchanges` | `Exchanges` | exchange keys (see below); not exported to TS |
+| `exchanges` | `Exchanges` | in-memory index of the exchange keys, rebuilt from `crypto_exchange_keys` and never written (see below); not exported to TS |
+| `crypto_exchange_keys` | `Vec<StoredExchangeKey>` | the exchange keys, one record per key store (`store_id`); level 3 only, secret, synced whole between level-3 devices (see below) |
+| `crypto_networks` | `Vec<NetworkEndpoints>` | per-network endpoints and the Blockscout key, one record per `chain`; same rules as the keys |
 | `pending_imports` | `Vec<PendingImport>` | Bybit trades awaiting confirmation |
 | `contacts` | `Vec<Contact>` | external parties and their requisites; `serde(default)`: `company?: CompanyProfile` — the business profile of a «Компания / ИП» (roles client/supplier, the requisites of its country set, their dated `history` of `RequisitesVersion { valid_from?, name, requisites, replaced_at }`, contact person, documents e-mail, document defaults; counts only while `kind` is `company`), `not_duplicates: Vec<id>` — contacts marked «Это разные», `person?: PersonProfile { birthday? }` (counts while `kind` is `person`), `exchanger?: ExchangerProfile { platform, p2p }` (counts while `kind` is `exchanger`) (spec «Typed contacts», owner 27.11; additive, no format bump) |
 | `categorization_rules` | `Vec<CategorizationRule>` | "text → category" |
@@ -483,8 +485,9 @@ wallet itself. The background polling interval is per exchange
 (`ExchangeProfile.import_interval_sec`). `PendingImport` stores `is_maker`, `closed_size`,
 `closed_pnl`; a futures trade with `closed_size > 0` is a position close.
 
-`exchanges: Exchanges` is live storage at security levels 1-2 (the keys sit in the document);
-at level 3 they move to the device secrets file (see `docs/security.md`).
+The keys are stored as records, `crypto_exchange_keys` (`StoredExchangeKey`, one per `store_id`), at level 3
+only (see `docs/security.md`). `exchanges: Exchanges` is an in-memory index rebuilt from those records on open and
+after a sync; it is never written to the file.
 
 ```rust
 pub struct ExchangeKeys {
@@ -508,7 +511,8 @@ pub struct Exchanges {
 
 Security guarantees:
 
-- Written only inside the encrypted container, like the rest of the document.
+- Written only inside the encrypted container, like the rest of the document, and so also present in every copy of it (the mirror, backups).
+- Synced whole between level-3 devices (a later write wins as a unit); never sent to a lower-level peer or an agent, masked in the dev vault browser and stripped from `export_json`.
 - `Debug` is implemented by hand and prints `api_key` as a mask and `api_secret` as
   `<redacted>` — a key cannot leak through logs or `assert_eq!` output.
 - `Drop` zeroes all fields through `zeroize`.
@@ -603,21 +607,25 @@ only `crates/usecases/src/service/cryptotrack/recompute.rs` and `apply.rs` touch
   by `(chain, contract, date)`; the address is never an input of the request. A missing price is `None` with a
   staleness mark, never zero.
 
-### What stays on the device
+### Keys and endpoints in the vault
 
-The device secrets file `<vault>.secrets` (`crypto/device_secrets.rs`) holds what must never leave the device and is
-never part of the vault bytes, so the mirror, sync, transfers and backups do not carry it: the exchange keys at level 3 (at levels 1-2 they are `VaultDoc.exchanges`), the
-per-network endpoints (own RPC node, Blockscout instance, explorer; a node URL often carries a provider key) and the
-optional Blockscout key. Its key is derived from the vault key by HKDF with its own `info`; the cipher is the vault's;
-a new vault key re-seals it in two steps (`.secrets.next`). The consent to read the networks is not in the vault at all: it is `crypto_tracking_consent` in the app settings
-(`appconfig.rs`), per device.
+The exchange keys (`crypto_exchange_keys`) and the per-network endpoints (`crypto_networks`: own RPC node,
+Blockscout instance, explorer; a node URL often carries a provider key) with the optional Blockscout key are records of
+the vault document, registered as secret and whole in `sync::registry`. They travel with the vault: in the mirror,
+backups and between level-3 devices. The old `<vault>.secrets` file is read once when a vault opens
+(`Session::migrate_device_secrets`); a record already in the document wins over the file's, the file is then removed,
+and a damaged one blocks nothing and is kept. The consent to read the networks is not in the vault: it is
+`crypto_tracking_consent` in the app settings (`appconfig.rs`), per device. Autolock remembers per vault whether keys
+exist (`AppSettings.keys_present`; unknown counts as present). The payload format was bumped, and a v1 freeze keeps
+older files readable. A synced own node on a loopback address (`127.0.0.1`, `localhost`) that does not answer on another
+device falls back to the preset of the network for that request (`usecases::cryptotrack::preset_fallback`).
 
 ### Sync levels
 
 Every synced `crypto_*` collection is registered in `sync::registry` as records by id (tokens by `chain` + `contract`;
 prices as a silent union) and listed in `sync::crypto_gate::CRYPTO_COLLECTIONS`. Crypto data travels only between vaults
 at **level 3**: the sender leaves these keys out for a peer below level 3 and the receiver refuses a batch that
-carries them. A vault that holds any crypto data (or a device secrets file) cannot be protected below level 3
+carries them. A vault that holds any crypto data (or a leftover device secrets file) cannot be protected below level 3
 (`service::security_level::doc_carries_crypto_data`). `crypto_cursors` never travels.
 
 ### The move to level 3 and the archive
@@ -635,8 +643,8 @@ the archiving does nothing.
 `service/cryptotrack/wipe.rs` removes the module from the vault, and its order is the design: the typed word is
 checked; a backup is made through `create_backup`, reopened with the session password and compared; only then every
 `crypto_*` collection is cleared, the wallets the module led lose their link and are archived (not deleted), the
-exchange key index goes and the capital is recounted; a `crypto_wiped_at` record is left; the document is written;
-the device secrets file is removed last (a crash in between would leave a vault that believes it has keys). The
+exchange key and network records go (so the wipe reaches every device through sync) and the capital is recounted; a
+`crypto_wiped_at` record is left; the document is written. The
 command layer drops the biometric binding afterwards. The mark travels to other devices as an ordinary record:
 `sync::crypto_gate::newest_wipe` / `without_wiped` drop what the wipe has outlived, so a device that was offline does
 not hand the data back, while anything made after the wipe travels as usual.

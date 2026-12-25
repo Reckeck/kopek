@@ -426,21 +426,14 @@ fn set_root_kind(doc: &mut VaultDoc, id: &str, kind: StoreKind) -> Result<()> {
         old == StoreKind::Exchange && kind != StoreKind::Exchange
     };
     if leaving_exchange {
-        doc.exchanges.bybit.retain(|keys| keys.store_id != id);
+        doc.forget_exchange_key(id);
     }
     Ok(())
 }
 
 /// Exchange keys stop booking fills on an account that is no longer an exchange's.
 pub(crate) fn forget_import_target(doc: &mut VaultDoc, id: &str) {
-    for keys in &mut doc.exchanges.bybit {
-        if keys.spot_store_id.as_deref() == Some(id) {
-            keys.spot_store_id = None;
-        }
-        if keys.futures_store_id.as_deref() == Some(id) {
-            keys.futures_store_id = None;
-        }
-    }
+    doc.forget_import_target(id);
 }
 
 fn change_kind(
@@ -565,7 +558,7 @@ fn move_to(
         }
     }
     if was_exchange_root {
-        doc.exchanges.bybit.retain(|keys| keys.store_id != id);
+        doc.forget_exchange_key(id);
     }
     if parent.kind != StoreKind::Exchange {
         forget_import_target(doc, id);
@@ -801,7 +794,7 @@ fn merge_into(
     plan.moved_transactions = merge.moved_transactions - plan.deleted_transfers;
     // Drop the account itself, then point every reference at the target.
     doc.stores.retain(|store| store.id != id);
-    doc.exchanges.bybit.retain(|keys| keys.store_id != id);
+    doc.forget_exchange_key(id);
     let mut value = serde_json::to_value(&*doc).map_err(|err| Error::Serialize(err.to_string()))?;
     replace_id(&mut value, id, target_id);
     *doc = serde_json::from_value::<VaultDoc>(value)

@@ -27,6 +27,20 @@ fn seeded() -> (tempfile::TempDir, crate::service::Session) {
         spot_store_id: None,
         futures_store_id: None,
     });
+    doc.crypto_exchange_keys.push(
+        serde_json::from_value(json!({
+            "store_id": "store-2", "api_key": SENTINEL, "api_secret": SENTINEL, "verified": true
+        }))
+        .expect("an exchange key record"),
+    );
+    doc.crypto_networks.push(
+        serde_json::from_value(json!({
+            "chain": "ethereum",
+            "rpc": format!("https://node.example/v1/{SENTINEL}"),
+            "blockscout_key": SENTINEL
+        }))
+        .expect("a network record"),
+    );
     doc.attachment_keys.push(AttachmentKey {
         id: "att-1".into(),
         key: SENTINEL.into(),
@@ -80,7 +94,7 @@ fn the_sentinel_is_in_the_document_and_in_no_output() {
     std::fs::write(dir.path().join("test.wallet.secrets"), SENTINEL).unwrap();
     let whole = serde_json::to_string(&vault.doc).unwrap();
     assert!(
-        whole.matches(SENTINEL).count() >= 6,
+        whole.matches(SENTINEL).count() >= 10,
         "the seed reached the document"
     );
     assert!(
@@ -191,7 +205,15 @@ fn every_document_field_is_one_collection_with_its_registry_scope() {
         .filter(|row| row.masked)
         .map(|row| row.name.as_str())
         .collect();
-    assert_eq!(masked, ["exchanges", "attachment_keys"]);
+    assert_eq!(
+        masked,
+        [
+            "exchanges",
+            "attachment_keys",
+            "crypto_exchange_keys",
+            "crypto_networks"
+        ]
+    );
     assert_eq!(overview.payload_version, vault.doc.version);
     assert_eq!(overview.doc_id, vault.doc.id);
 }
