@@ -61,9 +61,6 @@
   "whatsNew.accountSettings.title": "Accounts: colour, note, sub-accounts",
   "whatsNew.accountSettings.color": "«Colour and note» in the account settings: the colour of the account's icon and a note shown on the account page under its name.",
   "whatsNew.accountSettings.subAccount": "A sub-account: «New» on the «Sub-accounts» card or «More» → «New sub-account» on the account page — a name, a template and a currency.",
-  "whatsNew.accountSettings.cash": "Cash is one wallet in any currency: its page shows the sums by currency, a tap opens that currency's operations, spent currencies wait in «Archive».",
-  "cashWallet.title": "By currency",
-  "cashWallet.archive": "Archive · {count}",
   "cashWallet.split": "Cash is split into pockets: {count}. That is left from an older version — cash is one wallet now.",
   "cashWallet.merge": "Merge into one wallet",
   "cashWallet.mergeTitle": "Merge cash into one wallet?",
@@ -78,5 +75,7 @@
   "accountSettings.counts.byGroup": "By the group “{group}” — {facts}.",
   "whatsNew.accountSettings2.title": "Account settings without the extras",
   "whatsNew.accountSettings2.accounting": "“Accounting” has one line in place of three switches that could not be flipped: where the account counts by its group.",
-  "whatsNew.accountSettings2.general": "“General” has no “Group” row when the kind fixes it, and the account's kind is changed in one place — the danger zone."
+  "whatsNew.accountSettings2.general": "“General” has no “Group” row when the kind fixes it, and the account's kind is changed in one place — the danger zone.",
+  "whatsNew.cashOneWallet.title": "Cash without the split by currency",
+  "whatsNew.cashOneWallet.wallet": "The cash page is one wallet: balance and operations, no «By currency» card. Amounts in operations keep their own currency."
 }

@@ -17,7 +17,6 @@ import { SectionState } from '@/shared/ui/section-state'
 import { readingEquivalent } from '../../lib/account-reading'
 import { balanceLine } from '../../lib/balance-line'
 import { useAccount } from '../../model/use-account'
-import { useCashBreakdown } from '../../model/use-cash-wallet'
 import { usePropertyView } from '../../model/use-property-view'
 import { walletLocation } from '../../lib/wallet-views'
 import AccountActions from '../AccountActions.vue'
@@ -25,7 +24,7 @@ import AccountBalance from '../AccountBalance.vue'
 import AccountOperations from '../AccountOperations.vue'
 import BusinessBand from '../BusinessBand.vue'
 import BusinessHoldCard from '../BusinessHoldCard.vue'
-import CashCurrencies from '../CashCurrencies.vue'
+import CashPocketsNotice from '../CashPocketsNotice.vue'
 import DepositCard from '../deposit/DepositCard.vue'
 import PropertyUtilities from '../property/PropertyUtilities.vue'
 import RentFigure from '../property/RentFigure.vue'
@@ -58,13 +57,6 @@ const canAddSub = computed(() => areas.on.value.advanced && templates.value.leng
 /** The business mark, its line, hold card and 1C statement are the «Бизнес» module's; the account itself stays (D2). */
 const business = computed(() => Boolean(store.value?.business) && areas.on.value.business)
 const subOpen = ref(false)
-/** Cash is one wallet by currency: its rows replace the sub-accounts once there is more than one currency, or old pockets. */
-const cash = useCashBreakdown(data)
-const showCash = computed(
-  () =>
-    store.value?.kind === 'cash' &&
-    (cash.value.held.length + cash.value.archived.length > 1 || (data.value?.children.length ?? 0) > 0),
-)
 const history = computed(() => walletLocation(id.value, 'history'))
 /** Q72: an account in one currency of its own reads in it, the base equivalent under the figure. */
 const currency = computed(() => reading.value?.currency ?? data.value?.base_currency ?? '')
@@ -124,7 +116,7 @@ const kind = computed(() => {
         :store-id="store.id"
         :name="store.name"
         :currency="currency"
-        :can-add-sub="canAddSub && (showCash || !data.children.length)"
+        :can-add-sub="canAddSub && !data.children.length"
         :group-only="isGroupOnly(store)"
         :engine="isEngineWallet(store)"
         :business="business"
@@ -138,8 +130,8 @@ const kind = computed(() => {
       <DepositCard v-if="takesDepositTerms(store)" :store="store" />
       <VehicleCard v-if="property.isCar.value" :store="store" />
       <PropertyUtilities v-if="property.isHome.value" :store-id="store.id" />
-      <CashCurrencies v-if="showCash" :overview="data" :breakdown="cash" />
-      <SubAccounts v-else-if="data.children.length" :overview="data" :can-add="canAddSub" @add="subOpen = true" />
+      <CashPocketsNotice v-if="store.kind === 'cash' && data.children.length" :overview="data" />
+      <SubAccounts v-if="data.children.length" :overview="data" :can-add="canAddSub" @add="subOpen = true" />
       <AccountOperations :store-id="store.id" :property="isProperty" />
       <AccountSettings :overview="data" />
       <NewSubAccountDialog v-model:open="subOpen" :parent="store" :templates="templates" />
