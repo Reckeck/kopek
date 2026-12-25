@@ -198,7 +198,12 @@ fn parse<T: DeserializeOwned>(bytes: &[u8], fmt: SnapshotFormat) -> Result<T> {
 /// Fields of the document a readable export leaves out: the exchange keys
 /// (the legacy `exchanges` and the key records) and the network endpoints,
 /// whose URLs and Blockscout key are credentials too.
-pub const EXPORT_HIDDEN: &[&str] = &["exchanges", "crypto_exchange_keys", "crypto_networks"];
+pub const EXPORT_HIDDEN: &[&str] = &[
+    "exchanges",
+    "crypto_exchange_keys",
+    "crypto_networks",
+    "attachment_keys",
+];
 
 /// Read-only helpers applied to a vault file on disk.
 pub struct VaultFile;
@@ -1224,6 +1229,10 @@ mod tests {
             spot_store_id: None,
             futures_store_id: None,
             verified: true,
+        }];
+        doc.attachment_keys = vec![kopek_model::AttachmentKey {
+            id: "att1".into(),
+            key: format!("{SENTINEL}-attachment"),
         }];
         doc.crypto_networks = vec![kopek_model::NetworkEndpoints {
             chain: kopek_model::Chain::Ethereum,

@@ -385,3 +385,33 @@ fn the_owner_agent_settings_are_closed_security_rows() {
             .all(|command| !OWNER_COMMANDS.iter().any(|own| own.name == command.name))
     );
 }
+
+/// Keys and endpoints live in the document now (synced records); no command
+/// that reads, writes or reports them is ever open to an agent.
+#[test]
+fn every_command_touching_a_key_or_an_endpoint_is_closed() {
+    let touching: Vec<_> = COMMANDS
+        .iter()
+        .filter(|command| {
+            [
+                "exchange_key",
+                "network_setting",
+                "network_endpoint",
+                "device_secret",
+            ]
+            .iter()
+            .any(|part| command.name.contains(part))
+        })
+        .collect();
+    assert!(
+        !touching.is_empty(),
+        "the key commands are still named like that"
+    );
+    for command in touching {
+        assert!(
+            command.closed.is_some(),
+            "`{}` must be closed",
+            command.name
+        );
+    }
+}

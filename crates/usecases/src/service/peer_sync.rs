@@ -86,6 +86,8 @@ mod inflation_tests;
 #[cfg(test)]
 mod keep_tests;
 #[cfg(test)]
+mod key_sync_tests;
+#[cfg(test)]
 mod log_tests;
 #[cfg(test)]
 mod marks_tests;

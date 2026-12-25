@@ -406,6 +406,16 @@ fn every_document_field_is_a_collection_or_left_alone() {
     }
 }
 
+/// The key records and the network endpoints are no agent collection: a read
+/// by name finds nothing, and a batch never touches them.
+#[test]
+fn device_credentials_are_no_agent_collection() {
+    for name in ["crypto_exchange_keys", "crypto_networks", "exchanges"] {
+        assert!(Collection::from_field(name).is_none(), "{name}");
+        assert!(NOT_COLLECTIONS.contains(&name), "{name}");
+    }
+}
+
 #[test]
 fn changed_fields_sees_an_edit_in_place() {
     let before = with_contacts(vec![contact("a", "A")]);

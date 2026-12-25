@@ -96,4 +96,41 @@ mod secret_tests {
         );
         assert!(entry.label.is_none());
     }
+
+    /// A key record or an endpoint of the network settings is planned and
+    /// counted by its collection, but its values and its label never reach the
+    /// summary or the journal line.
+    #[test]
+    fn a_key_record_is_counted_but_never_shown() {
+        let key = RecordState {
+            value: Some(json!({
+                "store_id": "bybit", "api_key": "JKEY", "api_secret": "JSECRET", "verified": true
+            })),
+            stamps: Some(RecordStamps::created(Stamp::new(1, 0, "a"))),
+            tombstone: None,
+        };
+        let network = RecordState {
+            value: Some(json!({
+                "chain": "ethereum", "rpc": "https://node.invalid/JPATH", "blockscout_key": "JSCOUT"
+            })),
+            stamps: Some(RecordStamps::created(Stamp::new(1, 0, "a"))),
+            tombstone: None,
+        };
+        let incoming = std::collections::BTreeMap::from([
+            ("crypto_exchange_keys:bybit".to_string(), key),
+            ("crypto_networks:ethereum".to_string(), network),
+        ]);
+        let planned = plan(&incoming, |_| RecordState::default());
+        assert_eq!(planned.summary.total, 2);
+        let summary_text = serde_json::to_string(&planned.summary).expect("summary");
+        let entry = SyncJournalEntry::of("Phone", &planned.summary, SyncJournalOutcome::Applied);
+        assert!(entry.label.is_none(), "{entry:?}");
+        assert_eq!(entry.counts.len(), 2);
+        let entry_text = serde_json::to_string(&entry).expect("entry");
+        for text in [summary_text, entry_text] {
+            for secret in ["JKEY", "JSECRET", "JPATH", "JSCOUT"] {
+                assert!(!text.contains(secret), "{secret} in {text}");
+            }
+        }
+    }
 }
