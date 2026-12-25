@@ -329,3 +329,19 @@ while the vault is locked" option replaces notification text with a neutral phra
 Whatever was shown while the vault was locked is carried into the vault
 journal on the next unlock (`apply_locked_deliveries`), and fired alerts are marked — with no
 repeats.
+
+### Android: notices with the app closed
+
+Android has no keyring for this. The snapshot key is kept in `notify-key.bin`, wrapped by an
+AES-GCM key in the Android Keystore (StrongBox when present, else the TEE) that needs no user
+authentication, so the system can fire notices without an unlock. The app hands a **plan** of
+the snapshot's deliverable notices (past-due ones no older than 7 days) to the `plugin-notify` Kotlin side; the plan, the fired-keys
+state and the shown-journal are sealed with the same Keystore key and written with
+`AtomicFile` into `noBackupFilesDir` — never in plain text, never in a device backup. The plan
+holds only what the notice text needs (title, body, the hidden body), honouring "Hide details";
+notices use `VISIBILITY_PRIVATE` with a public version that shows the hidden body on the lock
+screen. Receivers (alarm, boot, package replaced) are `exported="false"` and every
+`PendingIntent` is `FLAG_IMMUTABLE`; the plugin exposes no commands to the webview. What Kotlin
+showed is drained into the vault journal at the next unlock and acknowledged only after it is
+saved. Someone with root and the Keystore can read the plan — the same notice texts
+the desktop snapshot holds.
