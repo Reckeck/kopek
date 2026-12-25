@@ -5,7 +5,6 @@ import { useRoute } from 'vue-router'
 import { CalendarDays, Clock } from 'lucide-vue-next'
 
 import { ExpectedArrivedDialog, useExpectedActions } from '@/features/expected-settle'
-import { Money } from '@/entities/currency'
 import { useAreas } from '@/shared/lib/areas'
 import { openQuickAdd } from '@/shared/lib/quick-add'
 import { ArchiveFold } from '@/shared/ui/archive-fold'
@@ -17,6 +16,7 @@ import { SectionState } from '@/shared/ui/section-state'
 import { useUpcoming } from '../model/use-upcoming'
 import ExpectedRow from './ExpectedRow.vue'
 import UpcomingFeed from './UpcomingFeed.vue'
+import UpcomingTotals from './UpcomingTotals.vue'
 import UtilitiesPage from './utilities/UtilitiesPage.vue'
 
 /**
@@ -41,6 +41,8 @@ const arrivedOpen = computed({
 const doneOpen = ref(false)
 const utilities = ref<HTMLElement | null>(null)
 const empty = computed(() => !feed.days.value.length && !feed.transit.value.length && !feed.done.value.length)
+const showDay = (date: string) =>
+  document.querySelector(`[data-upcoming-day="${date}"]`)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
 onMounted(async () => {
   if (route.query.view !== 'utilities') return
   await nextTick()
@@ -54,19 +56,14 @@ onMounted(async () => {
       <Button data-planned-new="transfer" @click="openQuickAdd({ kind: 'transfer' })"><CalendarDays class="size-4" />{{ t('planned.plan') }}</Button>
       <Button variant="outline" data-planned-new="topup" @click="openQuickAdd({ kind: 'topup' })"><Clock class="size-4" />{{ t('planned.expect') }}</Button>
     </div>
-    <Card flush class="rounded-xl p-5" data-upcoming-totals data-tour="upcoming-totals">
-      <p class="pb-3 text-sm text-muted-foreground">{{ t('upcoming.span') }}</p>
-      <div class="grid grid-cols-2 gap-4">
-        <div class="grid gap-1" data-upcoming-coming>
-          <span class="text-sm text-muted-foreground">{{ t('upcoming.coming') }}</span>
-          <Money :amount="feed.totals.value.coming" :currency="feed.base.value" signed flow="income" :decimals="0" class="figure" />
-        </div>
-        <div class="grid gap-1" data-upcoming-leaving>
-          <span class="text-sm text-muted-foreground">{{ t('upcoming.leaving') }}</span>
-          <Money :amount="-feed.totals.value.leaving" :currency="feed.base.value" signed :decimals="0" class="figure" />
-        </div>
-      </div>
-    </Card>
+    <UpcomingTotals
+      :coming="feed.totals.value.coming"
+      :leaving="feed.totals.value.leaving"
+      :bars="feed.bars.value"
+      :currency="feed.base.value"
+      :loading="feed.loading.value"
+      @pick="showDay"
+    />
     <SectionState
       :loading="feed.loading.value"
       :error="feed.error.value"

@@ -12,8 +12,10 @@ import { localDate } from '@/shared/lib/planning'
 import { flattenStoreTree } from '@/shared/lib/store-tree'
 import { useSettingsStore } from '@/shared/store/settings'
 
+import { dayBars } from '../lib/upcoming-days'
 import {
   UPCOMING_SPAN_DAYS,
+  type Flow,
   feedDays,
   flowsOf,
   inTransit,
@@ -24,7 +26,7 @@ import {
 
 /**
  * The data of «Скоро»: the planned items of the next {@link UPCOMING_SPAN_DAYS} days (the kinds Home shows at this level),
- * the expected money (only where the level can create it, the advanced one) and the totals in the base currency. While the
+ * the expected money (only where the level can create it, the advanced one) the totals and the per-day bars in the base currency. While the
  * homes' utilities are shown under the feed, their «Оплатить ЖКХ» and rent reminders are left out of it.
  */
 export function useUpcoming() {
@@ -67,14 +69,14 @@ export function useUpcoming() {
   const transit = computed(() => inTransit(expected.value))
   const done = computed(() => recentDone(expected.value))
   const base = computed(() => settings.baseCurrency)
-  const totals = computed(() =>
-    totalsOf(flowsOf(items.value, expected.value), (flow) => fx.convertTo(flow.amount, flow.currency, base.value)),
-  )
+  const convert = (flow: Flow) => fx.convertTo(flow.amount, flow.currency, base.value)
+  const totals = computed(() => totalsOf(flowsOf(items.value, expected.value), convert))
+  const bars = computed(() => dayBars(days.value, today, convert))
   const loading = computed(() => upcoming.isPending.value || (expectedShown.value && list.isPending.value))
   const error = computed(() => upcoming.error.value ?? (expectedShown.value ? list.error.value : null))
   const refetch = () => {
     void upcoming.refetch()
     if (expectedShown.value) void list.refetch()
   }
-  return { expectedShown, names, days, transit, done, base, totals, loading, error, refetch }
+  return { expectedShown, names, days, transit, done, base, totals, bars, loading, error, refetch }
 }

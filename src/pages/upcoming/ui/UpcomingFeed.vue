@@ -24,7 +24,7 @@ const keyOf = (item: UpcomingItem) => `${item.kind}:${item.source_id}:${item.dat
 </script>
 
 <template>
-  <Card v-for="day in props.days" :key="day.date" flush class="overflow-hidden" :data-upcoming-day="day.date">
+  <Card v-for="day in props.days" :key="day.date" flush class="scroll-mt-4 overflow-hidden" :data-upcoming-day="day.date">
     <h3 class="px-4 pt-3 text-sm font-medium text-muted-foreground">{{ formatDayMonth(day.date) }}</h3>
     <ul class="divide-y divide-border">
       <template v-for="entry in day.entries" :key="entry.kind === 'item' ? keyOf(entry.item) : entry.view.id">
