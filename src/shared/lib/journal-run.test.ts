@@ -39,6 +39,9 @@ describe('journalLink', () => {
 describe('journalOutcome', () => {
   it('says the user answered «no»', () => {
     expect(journalOutcome(entry({ status: 'skipped', note: 'answered_no' }))).toEqual({ key: 'journalRun.answeredNo' })
+    expect(journalOutcome(entry({ status: 'skipped', note: 'not_happened' }))).toEqual({
+      key: 'journalRun.notHappened',
+    })
   })
   it('names a cancelled run', () => {
     expect(journalOutcome(entry({ status: 'cancelled' }))).toEqual({ key: 'automations.status.cancelled' })

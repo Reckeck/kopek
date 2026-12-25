@@ -1,5 +1,6 @@
 {
   "automations.status.cancelled": "cancelled",
+  "journalRun.notHappened": "did not happen",
   "journalRun.answeredNo": "skipped — you answered «no»",
   "journalRun.dropped.off": "skipped: the rule was off",
   "journalRun.dropped.node_removed": "skipped: the step was removed from the rule",

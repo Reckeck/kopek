@@ -144,3 +144,58 @@ fn the_allowance_takes_the_plan_over_a_smaller_booked_income() {
     );
     assert_eq!(allowance.income, money("197984"));
 }
+
+fn allowance_with(optional: bool, booked: Option<&str>) -> (Amount, Amount) {
+    let mut doc = VaultDoc::default();
+    let bank = store("Bank", StoreKind::Bank);
+    doc.stores.push(bank.clone());
+    if let Some(timestamp) = booked {
+        let mut tx = topup(&bank.id, "45000");
+        tx.meta_mut().timestamp = timestamp.into();
+        doc.transactions.push(tx);
+    }
+    let source = Source(doc);
+    let books = Books::new(&source);
+    let cal = Calendar::new(ZONE);
+    let today = date(2026, 12, 6);
+    let (from, to) = cal.month_bounds(first_of_month(today));
+    let flows = flows_between(&books, &cal, "USD", from, to);
+    let automations = [Automation {
+        optional,
+        ..income("bonus", &bank.id, "45000", 20, WorkdayShift::None)
+    }];
+    let (planned, _, _) = month_plan_with(&books, &automations, &cal, today, "USD");
+    let allowance = month_allowance_with(
+        &books,
+        &automations,
+        &cal,
+        today,
+        "USD",
+        &flows,
+        books.doc().settings.savings_rate,
+    );
+    (planned, allowance.income)
+}
+
+/// A bonus that may not come is not money the month can lean on.
+#[test]
+fn an_optional_income_is_not_in_the_month_plan_or_allowance() {
+    let (planned, allowed) = allowance_with(true, None);
+    assert_eq!(planned, Amount::ZERO);
+    assert_eq!(allowed, Amount::ZERO);
+}
+
+#[test]
+fn a_plain_income_still_is() {
+    let (planned, allowed) = allowance_with(false, None);
+    assert_eq!(planned, money("45000"));
+    assert_eq!(allowed, money("45000"));
+}
+
+/// Once it came, it is money in hand like any other.
+#[test]
+fn an_optional_income_that_came_counts_as_actual() {
+    let (planned, allowed) = allowance_with(true, Some("2026-12-03T05:00:00Z"));
+    assert_eq!(planned, Amount::ZERO);
+    assert_eq!(allowed, money("45000"));
+}

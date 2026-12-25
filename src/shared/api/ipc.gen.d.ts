@@ -7498,7 +7498,11 @@ condition: AlertCondition | null, currency: string | null,
 /**
  * The scheme's own description.
  */
-description: string, };
+description: string, 
+/**
+ * A repeat that may not happen: it stays out of the month plan.
+ */
+optional?: boolean, };
 
 /**
  * What kind of thing fires.

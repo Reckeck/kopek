@@ -133,10 +133,12 @@ import { WHATS_NEW_RENT_PAY_ONCE } from './whats-new.rent-pay-once.ts'
 import { WHATS_NEW_MONEY_BY_CURRENCY } from './whats-new.money-by-currency.ts'
 import { WHATS_NEW_UPCOMING_CHART } from './whats-new.upcoming-chart.ts'
 import { WHATS_NEW_TOAST_PILL } from './whats-new.toast-pill.ts'
+import { WHATS_NEW_AUTOMATION_OPTIONAL } from './whats-new.automation-optional.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_AUTOMATION_OPTIONAL,
   ...WHATS_NEW_UPCOMING_CHART,
   ...WHATS_NEW_KEYS_IN_VAULT,
   ...WHATS_NEW_CRYPTO_RISKS,

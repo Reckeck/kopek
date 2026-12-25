@@ -74,6 +74,10 @@ pub struct MineItem {
     pub currency: Option<String>,
     /// The scheme's own description.
     pub description: String,
+    /// A repeat that may not happen: it stays out of the month plan.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional, as = "Option<bool>"))]
+    pub optional: bool,
 }
 
 impl MineItem {
@@ -94,6 +98,7 @@ impl MineItem {
             condition: None,
             currency: None,
             description: String::new(),
+            optional: false,
         }
     }
 
@@ -135,6 +140,10 @@ pub fn repeat_item(automation: &Automation, next: Option<(i64, Transaction)>) ->
         &automation.name,
         automation.active,
     );
+    let item = MineItem {
+        optional: automation.optional,
+        ..item
+    };
     match next {
         Some((moment, tx)) => MineItem {
             next_at: Some(calendar::iso(moment)),

@@ -70,7 +70,7 @@ export function myAutomations(): MineItem[] {
       item('repeat', automation.id, automation.name, automation.active),
       automation.template as Transaction,
     )
-    rows.push({ ...row, next_at: next ? iso(next) : null })
+    rows.push({ ...row, next_at: next ? iso(next) : null, optional: automation.optional })
   }
   for (const workflow of workflows.filter((entry) => !entry.automation)) {
     const graph = JSON.parse(workflow.graph) as WorkflowGraph

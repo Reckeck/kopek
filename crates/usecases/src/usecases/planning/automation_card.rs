@@ -210,7 +210,10 @@ fn journal_entry(
         cal,
     );
     // A run stamps the schedule zone into the settings, so a run always finds it; UTC is a fallback.
-    entry.book = book_skipped::book_state(vault, run, "UTC");
+    // An optional automation's run that did not happen has nothing to book later.
+    if entry.note != rules::NOT_HAPPENED {
+        entry.book = book_skipped::book_state(vault, run, "UTC");
+    }
     entry
 }
 

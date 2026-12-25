@@ -17,6 +17,8 @@ export function journalLink(entry: JournalEntry): JournalLink {
 
 /** The note the core writes on a run that went on from a «Нет» answer and did nothing. */
 export const ANSWERED_NO = 'answered_no'
+/** The note of a run of an optional automation that booked nothing: it did not happen, it is no failure. */
+export const NOT_HAPPENED = 'not_happened'
 /** The reasons of a run that never ran (`RunOutcome::Dropped`), each with its own words. */
 const DROP_REASONS = new Set(['off', 'node_removed', 'rate_limit', 'skipped', 'operation_deleted'])
 
@@ -50,6 +52,7 @@ export function journalOutcome(entry: JournalEntry, names?: ProblemNames): Outco
   // A skipped run booked later by «Записать» (Q123): «записано позже · 30 нояб.».
   if (entry.booked_late_at)
     return { key: 'journalRun.bookedLate', params: { date: formatDayMonth(entry.booked_late_at) } }
+  if (entry.status === 'skipped' && note === NOT_HAPPENED) return { key: 'journalRun.notHappened' }
   if (entry.status === 'skipped' && note === ANSWERED_NO) return { key: 'journalRun.answeredNo' }
   if (entry.status === 'skipped' && DROP_REASONS.has(note)) return { key: `journalRun.dropped.${note}` }
   if (entry.status === 'skipped' && note) return { key: 'journalRun.skippedBecause', params: { reason: note } }

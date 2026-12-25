@@ -106,6 +106,10 @@ fn a_refused_run_of_an_optional_automation_is_not_a_to_do_and_reads_as_not_happe
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert_eq!(rows[0].status, JournalStatus::Skipped);
     assert_eq!(rows[0].note, "not_happened");
+    assert_eq!(
+        rows[0].book, None,
+        "a run that did not happen has nothing to book"
+    );
     let runs = crate::planning::automation_plan::automation_runs(&vault.books(), Some(&id));
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].id, run);
@@ -138,9 +142,11 @@ fn a_refused_run_of_a_plain_automation_stays_a_failure() {
     refused(&mut vault, &id, rejected());
     let now = calendar::now_secs();
     assert_eq!(reject_items(&vault, now), 1);
-    assert_eq!(
-        journal_of(&vault, &id, now)[0].status,
-        JournalStatus::Rejected
+    let rows = journal_of(&vault, &id, now);
+    assert_eq!(rows[0].status, JournalStatus::Rejected);
+    assert!(
+        rows[0].book.is_some(),
+        "a refused plain run can be booked later"
     );
 }
 

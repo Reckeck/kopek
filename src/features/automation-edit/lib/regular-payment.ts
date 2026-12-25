@@ -108,6 +108,7 @@ export function regularInputOf(
     active: boolean
     preset: AutomationPreset | null
     time: string | null
+    optional?: boolean
     operationTemplateId?: string
   },
 ): AutomationInput {
@@ -122,6 +123,7 @@ export function regularInputOf(
     workday_shift: fields.workdayShift,
     time: kept.time,
     asks: fields.mode === 'asks',
+    optional: kept.optional ?? false,
   }
   if (fields.draft.kind === 'topup' && fields.period !== '') input.for_month_offset = Number(fields.period)
   // Always sent where it applies: an edit without it would reset the switch to the default (W3a).

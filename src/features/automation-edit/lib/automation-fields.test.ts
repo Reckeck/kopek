@@ -35,6 +35,7 @@ describe('automation fields', () => {
       startsAt: '2026-11-05',
       varies: true,
       workdayShift: 'back',
+      optional: false,
     })
   })
 

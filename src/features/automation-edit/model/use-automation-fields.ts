@@ -15,6 +15,7 @@ export function useAutomationFields() {
   const startsAt = ref('')
   const varies = ref(false)
   const workdayShift = ref<WorkdayShift>('none')
+  const optional = ref(false)
 
   function load(fields: AutomationFields) {
     name.value = fields.name
@@ -27,6 +28,7 @@ export function useAutomationFields() {
     startsAt.value = fields.startsAt
     varies.value = fields.varies
     workdayShift.value = fields.workdayShift
+    optional.value = fields.optional
   }
   const currentFields = (): AutomationFields => ({
     name: name.value,
@@ -39,6 +41,7 @@ export function useAutomationFields() {
     startsAt: startsAt.value,
     varies: varies.value,
     workdayShift: workdayShift.value,
+    optional: optional.value,
   })
   const schedule = computed<Schedule | null>(() => scheduleOfFields(currentFields()))
 
@@ -52,6 +55,7 @@ export function useAutomationFields() {
     startsAt,
     varies,
     workdayShift,
+    optional,
     load,
     currentFields,
     schedule,

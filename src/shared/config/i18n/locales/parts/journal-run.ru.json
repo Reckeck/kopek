@@ -1,5 +1,6 @@
 {
   "automations.status.cancelled": "отменено",
+  "journalRun.notHappened": "не было",
   "journalRun.answeredNo": "пропущено — вы ответили «нет»",
   "journalRun.dropped.off": "пропущено: правило было выключено",
   "journalRun.dropped.node_removed": "пропущено: шаг удалён из правила",

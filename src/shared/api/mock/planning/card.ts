@@ -1,5 +1,6 @@
 /** The automation card and the journal (Auto-1 · 3–4), as `get_automation_card` and `list_automation_journal` give them. */
 
+import { NOT_HAPPENED } from '@/shared/lib/journal-run'
 import { txId, txMeta } from '@/shared/lib/transactions'
 import { mockNotices, mockTransactions } from '../demo'
 import { runs as workflowRuns, waits, workflows } from '../workflows/state'
@@ -138,7 +139,9 @@ function schemeEntry(workflow: Workflow, run: WorkflowRun): JournalEntry {
 function repeatEntry(automation: Automation, run: AutomationRun): JournalEntry {
   const outcome = run.outcome
   const created = typeof outcome === 'object' && 'created' in outcome ? outcome.created.tx_id : undefined
-  const status: JournalStatus = created ? 'done' : outcome === 'skipped' ? 'skipped' : 'rejected'
+  // An optional repeat that booked nothing did not happen: it reads skipped, whatever stopped it.
+  const notHappened = automation.optional && !created
+  const status: JournalStatus = created ? 'done' : notHappened || outcome === 'skipped' ? 'skipped' : 'rejected'
   return {
     id: run.id,
     kind: 'repeat',
@@ -148,7 +151,7 @@ function repeatEntry(automation: Automation, run: AutomationRun): JournalEntry {
     status,
     money: moneyOfTx(created),
     wait_id: null,
-    note: '',
+    note: notHappened ? NOT_HAPPENED : '',
     tx_ids: created ? [created] : [],
     ...(asOfRuns.has(run.id) ? { as_of: asOfRuns.get(run.id) } : {}),
   }

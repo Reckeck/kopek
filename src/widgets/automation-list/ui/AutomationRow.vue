@@ -17,7 +17,8 @@ import { mineEntity } from '../model/use-mine-menu'
 
 /**
  * One row of «Мои автоматизации», the same on the automations page and on an account's card (Q103): the name (a «схема»
- * mark on a hand-built scheme, the sub-account it works on as `via`), how it runs and when next, the amount it moves,
+ * mark on a hand-built scheme, «необязательно» on an optional repeat — on a phone at the start of the second line, so
+ * the name keeps its room — the sub-account it works on as `via`), how it runs and when next, the amount it moves,
  * its switch; a right click or a long press gives its menu (`actions`).
  */
 const props = defineProps<{
@@ -72,9 +73,12 @@ const decimals = (amount: string) => (Number.isInteger(Number(amount)) ? 0 : 2)
           <span class="flex min-w-0 items-center gap-2">
             <span class="truncate text-base font-medium">{{ props.item.name }}</span>
             <Badge v-if="props.scheme" variant="neutral" class="shrink-0" data-mine-scheme-mark>{{ t('fewerPages.mine.scheme') }}</Badge>
+            <Badge v-if="props.item.optional" variant="neutral" class="shrink-0 max-sm:hidden" data-mine-optional-mark>{{ t('automation.optional.label') }}</Badge>
             <Badge v-if="props.via" variant="neutral" class="max-w-[45%] shrink-0 truncate" data-mine-via>{{ props.via }}</Badge>
           </span>
-          <span class="truncate text-sm text-muted-foreground">{{ subtitle(props.item) }}</span>
+          <span class="truncate text-sm text-muted-foreground" :class="{ 'max-sm:whitespace-normal': props.item.optional }">
+            <span v-if="props.item.optional" class="sm:hidden" data-mine-optional-line>{{ t('automation.optional.label').toLowerCase() }} · </span>{{ subtitle(props.item) }}
+          </span>
         </RouterLink>
       </Interactive>
       <Money

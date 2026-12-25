@@ -75,5 +75,6 @@ export function schemeAsRepeat(id: string): Automation | null {
     property_id: null,
     time: text(params.time) || '09:00',
     asks: live.some((node) => node.kind === 'action.confirm'),
+    optional: false,
   }
 }

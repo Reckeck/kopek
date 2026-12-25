@@ -18,11 +18,14 @@ export interface AutomationFields {
   startsAt: string
   varies: boolean
   workdayShift: WorkdayShift
+  /** A run that books nothing reads «не было», not a failure. */
+  optional: boolean
 }
 
 /** The fields a stored automation (or an input) fills; `startsAt` falls back to `fallbackStart`. */
 export function fieldsOfAutomation(
-  automation: Pick<AutomationInput, 'name' | 'active' | 'schedule' | 'starts_at' | 'amount_mode' | 'workday_shift'>,
+  automation: Pick<AutomationInput, 'name' | 'active' | 'schedule' | 'starts_at' | 'amount_mode' | 'workday_shift'> &
+    Partial<Pick<AutomationInput, 'optional'>>,
   fallbackStart = '',
 ): AutomationFields {
   const schedule = automation.schedule
@@ -37,6 +40,7 @@ export function fieldsOfAutomation(
     startsAt: isoToDateInput(automation.starts_at) || fallbackStart,
     varies: automation.amount_mode === 'varies',
     workdayShift: automation.workday_shift,
+    optional: automation.optional ?? false,
   }
   if ('monthly' in schedule) {
     fields.day = String(schedule.monthly.day)
@@ -51,6 +55,21 @@ export function fieldsOfAutomation(
     fields.everyDays = String(schedule.every_n_days.days)
   }
   return fields
+}
+
+/** A new automation's fields: today's day of the month; a salary comes on the working day before a day off. */
+export function blankFields(name: string, salary: boolean, today: string): AutomationFields {
+  return fieldsOfAutomation(
+    {
+      name,
+      active: true,
+      schedule: { monthly: { day: new Date().getDate() } },
+      starts_at: '',
+      amount_mode: 'fixed',
+      workday_shift: salary ? 'back' : 'none',
+    },
+    today,
+  )
 }
 
 /** The schedule the fields name; `null` while it is not valid. */
@@ -91,6 +110,7 @@ export function automationInputOfFields(
     workday_shift: fields.workdayShift,
     time: rest.time,
     asks: rest.asks,
+    optional: fields.optional,
   }
 }
 

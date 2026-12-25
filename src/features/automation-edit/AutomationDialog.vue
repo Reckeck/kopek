@@ -17,7 +17,7 @@ import { txLegs } from '@/shared/lib/transactions'
 import { firstError, integerInRange, required, sameData, useEditBase, useFormValidation } from '@/shared/lib/form'
 
 import type { AutomationDialogProps } from './automation-edit.types'
-import { automationBaseOf, automationInputOfFields, fieldsOfAutomation } from './lib/automation-fields'
+import { automationBaseOf, automationInputOfFields, blankFields, fieldsOfAutomation } from './lib/automation-fields'
 import { useAutomationFields } from './model/use-automation-fields'
 import { AutomationScheduleFields } from './ui/automation-schedule-fields'
 import { useStoreTree } from '@/shared/api/queries'
@@ -48,6 +48,7 @@ const {
   startsAt,
   varies,
   workdayShift,
+  optional,
   load,
   currentFields,
   schedule,
@@ -74,19 +75,8 @@ useFillOnOpen(open, () => {
     (propertyId.value && !automation ? '' : props.storeId) ||
     (liveNodes.value.find((node) => node.store.purpose === 'everyday') ?? liveNodes.value[0])?.store.id ||
     ''
-  const defaults = fieldsOfAutomation(
-    {
-      name: props.preset ? t(`preset.${props.preset.preset}`) : '',
-      active: true,
-      schedule: { monthly: { day: new Date().getDate() } },
-      starts_at: '',
-      amount_mode: 'fixed',
-      // Salaries come on the working day before a day off.
-      workday_shift: props.preset?.preset === 'salary' ? 'back' : 'none',
-    },
-    localDate(new Date()),
-  )
-  load(automation ? fieldsOfAutomation(automation, localDate(new Date())) : defaults)
+  const name = props.preset ? t(`preset.${props.preset.preset}`) : ''
+  load(automation ? fieldsOfAutomation(automation, localDate(new Date())) : blankFields(name, props.preset?.preset === 'salary', localDate(new Date())))
 }, () => props.automation?.id ?? null)
 
 /** The automation as the sync keeps it now (`['automations']` is re-read after `vault-synced`); the prop may be a stale copy. */
@@ -237,6 +227,12 @@ const save = useMutation({
           :hint="t('automation.varies.hint')"
         />
       </FormField>
+      <SwitchRow
+        id="automation-optional"
+        v-model="optional"
+        :label="t('automation.optional.label')"
+        :hint="t('automation.optional.hint')"
+      />
       <SwitchRow id="automation-active" :label="t('automation.active')" v-model="active" />
     </div>
 

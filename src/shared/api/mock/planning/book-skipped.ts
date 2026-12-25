@@ -4,6 +4,7 @@
  * carries `books_run`, the journal hides it and shows the skipped run «записано позже».
  */
 
+import { NOT_HAPPENED } from '@/shared/lib/journal-run'
 import { txId } from '@/shared/lib/transactions'
 import { mockTransactions } from '../demo'
 import { runs as workflowRuns, waits, workflows } from '../workflows/state'
@@ -30,7 +31,8 @@ function plannedOf(run: WorkflowRun): string | null {
 }
 
 function skippedOf(entry: JournalEntry): Skipped | null {
-  if (!SKIPPED_STATUSES.includes(entry.status) || !isRepeat(entry.source_id)) return null
+  // «Не было» of an optional repeat offers no «Записать» in the demo: nothing was expected to be booked.
+  if (!SKIPPED_STATUSES.includes(entry.status) || entry.note === NOT_HAPPENED || !isRepeat(entry.source_id)) return null
   const run = runs.find((known) => known.id === entry.id)
   if (run) return { automationId: run.automation_id, at: run.planned_at }
   const workflowRun = workflowRuns.find((known) => known.id === entry.id)
