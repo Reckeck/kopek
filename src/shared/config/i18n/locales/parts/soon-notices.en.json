@@ -4,6 +4,8 @@
   "upcoming.span": "Next 30 days",
   "upcoming.coming": "Coming in",
   "upcoming.leaving": "Going out",
+  "upcoming.left": "Left",
+  "upcoming.chartHint": "Tap a day to jump to it",
   "upcoming.empty": "Nothing coming up",
   "upcoming.emptyHint": "Payments, bills, debts and reminders show here on their day.",
   "upcoming.done": "Done · {count}",
@@ -16,8 +18,8 @@
   "tourName.money-upcoming": "Upcoming",
   "tourName.notifications": "Notifications",
   "tourName.notifications-alerts": "Notifications: price alerts",
-  "tour.upcoming.totals.title": "Coming in and going out",
-  "tour.upcoming.totals.body": "How much money comes in and goes out over the next 30 days, in the base currency.",
+  "tour.upcoming.totals.title": "Coming in, going out, left",
+  "tour.upcoming.totals.body": "How much money comes in, goes out and is left over the next 30 days, in the base currency. Below are day bars: income up, spend down; tap a bar to jump to that day in the feed.",
   "tour.upcoming.feed.title": "One feed by day",
   "tour.upcoming.feed.body": "Money in transit on top, then by day the payments, bills, debts and expected money. “Arrived”, “Shift” and “Cancel” sit right in the row; the finished ones fold into “Done”.",
   "tour.upcoming.actions.title": "Plan or expect",
@@ -28,5 +30,7 @@
   "tour.notifications.readAll.body": "Marks every record of the journal as read.",
   "whatsNew.soonNotices.title": "“Upcoming” and “Notifications”",
   "whatsNew.soonNotices.upcoming": "A new Budget tab, “Upcoming”: money in transit, payments, bills and expected money as one feed by day, the “coming in / going out” totals and the utilities. It replaced “Bills and reminders” and “Planned”.",
-  "whatsNew.soonNotices.notifications": "“Notifications” in the profile menu is a page now: the journal, the reminders, the price alerts and what to send."
+  "whatsNew.soonNotices.notifications": "“Notifications” in the profile menu is a page now: the journal, the reminders, the price alerts and what to send.",
+  "whatsNew.upcomingChart.title": "“Upcoming”: what is left and a day chart",
+  "whatsNew.upcomingChart.chart": "Above the “Upcoming” feed there is now “Left” (coming in minus going out) and a 30-day chart: income up, spend down. Tap a bar and the feed scrolls to that day."
 }

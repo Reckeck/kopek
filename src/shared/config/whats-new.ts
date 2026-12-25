@@ -130,11 +130,13 @@ import { WHATS_NEW_FEWER_DUPS } from './whats-new.fewer-dups.ts'
 import { WHATS_NEW_BILL_MONTH } from './whats-new.bill-month.ts'
 import { WHATS_NEW_RENT_PAY_ONCE } from './whats-new.rent-pay-once.ts'
 import { WHATS_NEW_MONEY_BY_CURRENCY } from './whats-new.money-by-currency.ts'
+import { WHATS_NEW_UPCOMING_CHART } from './whats-new.upcoming-chart.ts'
 import { WHATS_NEW_TOAST_PILL } from './whats-new.toast-pill.ts'
 
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_UPCOMING_CHART,
   ...WHATS_NEW_KEYS_IN_VAULT,
   ...WHATS_NEW_CRYPTO_RISKS,
   ...WHATS_NEW_ANDROID_BG_NOTIFY,
