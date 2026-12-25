@@ -1707,6 +1707,20 @@ type CandlePoint = { ts: string, open: string, high: string, low: string, close:
  */
 type CapFreq = "daily" | "monthly" | "quarterly" | "yearly" | "at_end";
 
+type CapitalAt = { currency: string, 
+/**
+ * The date asked, `YYYY-MM-DD`, capped at today.
+ */
+date: string, 
+/**
+ * The date is today: the figures are the live wallet tree's.
+ */
+is_live: boolean, 
+/**
+ * Every store, archived ones included, in no particular order.
+ */
+stores: Array<StoreCapital>, };
+
 type CapitalChange = { currency: string, 
 /**
  * The capital at the end of the day before the period.
@@ -11522,6 +11536,20 @@ cashback?: CashbackRule,
 foreign_spend?: ForeignSpend, };
 
 type StoreBalanceChange = { id: string, name: string, before: Amount, after: Amount, currency: string, };
+
+type StoreCapital = { store_id: string, 
+/**
+ * What the store itself held, in the base currency.
+ */
+own_base: Amount, 
+/**
+ * Its own value plus every sub-account at any depth.
+ */
+subtree_base: Amount, 
+/**
+ * The store's first operation is after the date: it did not exist yet and shows zero.
+ */
+not_open_yet: boolean, };
 
 /**
  * What to do with an account.
