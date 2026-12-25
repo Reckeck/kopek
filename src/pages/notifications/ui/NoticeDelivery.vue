@@ -5,10 +5,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { BellOff, Clock, Info } from 'lucide-vue-next'
 
 import { call } from '@/shared/api/ipc'
+import { usePlatform } from '@/shared/lib/platform'
 import { useSettingsStore } from '@/shared/store/settings'
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { Skeleton } from '@/shared/ui/skeleton'
 import { SwitchRow } from '@/shared/ui/switch-row'
 
 /**
@@ -28,9 +30,12 @@ const status = useQuery({
   staleTime: 0,
   refetchOnWindowFocus: true,
 })
+const { isAndroid } = usePlatform()
 const background = computed(() => status.data.value ?? null)
 const current = computed(() => settings.vault?.notifications)
 const system = computed(() => current.value?.system ?? false)
+/** A phone that has not answered yet: the hint's place is held, so its arrival moves nothing below (rule 17). */
+const waiting = computed(() => isAndroid.value && system.value && status.isPending.value)
 /** What is in the way, the worst first; nothing while system notifications are off. */
 const hint = computed(() => {
   const state = background.value
@@ -92,7 +97,8 @@ const openExactAlarms = useMutation({
         />
       </div>
     </div>
-    <Alert v-if="hint === 'blocked'" variant="warning" class="mt-1 mb-3" data-notice-delivery-hint="blocked">
+    <Skeleton v-if="waiting" class="mt-1 mb-3 h-24 w-full md:h-16" data-notice-delivery-waiting />
+    <Alert v-else-if="hint === 'blocked'" variant="warning" class="mt-1 mb-3" data-notice-delivery-hint="blocked">
       <BellOff />
       <div class="flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between md:gap-4">
         <div class="min-w-0">
