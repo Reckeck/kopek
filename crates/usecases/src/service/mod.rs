@@ -3284,6 +3284,7 @@ mod persist_tests {
             report_basis: crate::model::vault::ReportBasis::MoneyDate,
             migrations_done: vec!["m6".into()],
             dismissed_budget_actions: vec!["2026-11|overspent|dining".into()],
+            dismissed_crypto_risks: vec!["concentration|0f1e2d3c4b5a6978|info".into()],
         };
 
         // Applied the way `update_settings` does it: mutate, then persist.

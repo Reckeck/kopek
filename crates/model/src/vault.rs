@@ -223,6 +223,13 @@ pub struct Settings {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
     pub dismissed_budget_actions: Vec<String>,
+    /// Crypto risk findings the user said «understood» to, one `code|subject digest|severity` entry each (spec
+    /// crypto-risks, D8): the finding stays hidden at that severity and comes back when it gets worse. The findings
+    /// themselves are computed and never stored; the subject is kept as a digest so the entry names no account,
+    /// position or address on a device below level 3.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
+    pub dismissed_crypto_risks: Vec<String>,
 }
 
 /// How much detail the money app shows (spec app-levels): a level hides entry points, never data.
@@ -332,6 +339,7 @@ impl Default for Settings {
             report_basis: ReportBasis::Period,
             migrations_done: Vec::new(),
             dismissed_budget_actions: Vec::new(),
+            dismissed_crypto_risks: Vec::new(),
         }
     }
 }

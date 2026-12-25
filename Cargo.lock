@@ -2875,6 +2875,7 @@ dependencies = [
  "kopek-base",
  "kopek-model",
  "kopek-money",
+ "proptest",
  "rust_decimal",
  "serde",
  "serde_json",

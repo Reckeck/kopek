@@ -130,6 +130,7 @@ pub(crate) mod tests {
             crate::commands::cryptotrack::positions::CRYPTOTRACK_POSITIONS_NAMES,
             crate::commands::cryptotrack::purchases::CRYPTOTRACK_PURCHASES_NAMES,
             crate::commands::cryptotrack::relations::CRYPTOTRACK_RELATIONS_NAMES,
+            crate::commands::cryptotrack::risks::CRYPTOTRACK_RISKS_NAMES,
             crate::commands::cryptotrack::sync::CRYPTOTRACK_SYNC_NAMES,
             crate::commands::cryptotrack::tokens::CRYPTOTRACK_TOKENS_NAMES,
             crate::commands::cryptotrack::transition::CRYPTOTRACK_TRANSITION_NAMES,
@@ -288,7 +289,7 @@ pub(crate) mod tests {
     /// `set_autostart` each carry one per platform (desktop and mobile twins), so two names
     /// are counted twice.
     #[cfg(debug_assertions)]
-    const COMMAND_COUNT: usize = 584;
+    const COMMAND_COUNT: usize = 587;
 
     /// A release build registers none of the developer commands (`dev_*`, `vault_schema`):
     /// `cargo test -p trade-app --release the_release_build_registers_no_developer_command`.

@@ -193,6 +193,7 @@ fn reading(
         closed_at: None,
         tokens: Vec::new(),
         read_at: "2026-05-13T09:00:00Z".into(),
+        risk: None,
     }
 }
 

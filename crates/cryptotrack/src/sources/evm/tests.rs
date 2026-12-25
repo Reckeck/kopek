@@ -681,3 +681,57 @@ fn the_abi_encoder_matches_the_real_calldata_and_the_decoder_never_panics() {
     assert!(abi::decode_aggregate3("12", 1).is_err());
     assert!(abi::balance_of_calldata("0x12").is_err());
 }
+
+/// Address poisoning end to end: a dust transfer from a lookalike of an
+/// address the user sent to survives `normalize` into `crypto_events`, and the
+/// check names it.
+#[tokio::test]
+async fn a_dust_transfer_from_a_lookalike_reaches_the_events_and_the_check() {
+    use crate::engine::normalize::{Followed, normalize};
+    use crate::service::risks;
+    use kopek_base::Amount;
+    use kopek_model::{CryptoAccount, VaultDoc};
+
+    const REAL: &str = "0xaaaa000000000000000000000000000000001111";
+    const FAKE: &str = "0xaaaa999999999999999999999999999999991111";
+    let mut fake = Fake::new();
+    fake.tamper = Some(Box::new(|path, mut page| {
+        if path.contains("/token-transfers") && !path.contains('?') {
+            page["items"][0]["from"]["hash"] = json!(FAKE);
+            page["items"][0]["total"]["value"] = json!("10000");
+        }
+        if path.contains("/token-transfers") && path.contains("block_number=24508165") {
+            page["items"][1]["to"]["hash"] = json!(REAL);
+        }
+        page
+    }));
+    let (raw, ..) = read_all(&fake, None).await;
+    let who = Followed {
+        account_id: "cacc-1",
+        chain: Chain::Ethereum,
+        address: &ADDRESS.to_lowercase(),
+    };
+    let events = normalize(&raw, who).events;
+    assert!(
+        events
+            .iter()
+            .any(|event| event.from.eq_ignore_ascii_case(FAKE)),
+        "the dust event is stored"
+    );
+
+    let doc = VaultDoc {
+        crypto_accounts: vec![CryptoAccount::new(
+            "cacc-1",
+            "Cold",
+            Chain::Ethereum,
+            ADDRESS,
+            "2026-01-01T00:00:00Z",
+        )],
+        crypto_events: events,
+        ..VaultDoc::default()
+    };
+    let one_dollar = |_: &kopek_model::CryptoAsset| Some(Amount::parse("1").unwrap());
+    let found = risks::poisoning_findings(&doc, "2026-12-01T00:00:00Z", &one_dollar);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].subject, FAKE);
+}

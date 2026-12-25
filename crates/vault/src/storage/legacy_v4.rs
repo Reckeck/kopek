@@ -688,6 +688,7 @@ impl From<SettingsV4> for Settings {
             report_basis: Default::default(),
             migrations_done: Vec::new(),
             dismissed_budget_actions: Vec::new(),
+            dismissed_crypto_risks: Vec::new(),
         }
     }
 }

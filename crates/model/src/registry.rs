@@ -324,6 +324,8 @@ pub const SETTINGS_SCOPE: &[(&str, Scope)] = &[
     ("migrations_done", Scope::Group),
     // A dismissed budget item stays hidden on every device of the household.
     ("dismissed_budget_actions", Scope::Group),
+    // An «understood» on a crypto risk holds on every device of the household.
+    ("dismissed_crypto_risks", Scope::Group),
 ];
 
 /// Most days of cached prices and rates the first sync sends.

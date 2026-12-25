@@ -1054,6 +1054,18 @@ fn main() {
         kopek_contract::cryptotrack::positions::PositionValuePoint,
     );
 
+    // risks — spec crypto-risks
+    export!(
+        kopek_contract::cryptotrack::risks::CryptoRiskCode,
+        kopek_contract::cryptotrack::risks::CryptoRiskSeverity,
+        kopek_contract::cryptotrack::risks::CryptoRiskAction,
+        kopek_contract::cryptotrack::risks::CryptoRiskFindingView,
+        kopek_contract::cryptotrack::risks::CryptoRiskCheckView,
+        kopek_contract::cryptotrack::risks::CryptoRisksView,
+        kopek_contract::cryptotrack::risks::CryptoDismissRiskInput,
+        kopek_contract::cryptotrack::risks::CryptoRestoreRiskInput,
+    );
+
     if !ok {
         eprintln!("gen-types: one or more types failed to export");
         std::process::exit(1);

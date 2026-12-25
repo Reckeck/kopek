@@ -14,6 +14,7 @@ pub mod positions;
 pub mod purchases;
 pub mod recompute;
 pub mod relations;
+pub mod risks;
 pub mod tokens;
 pub mod tracking;
 pub mod transition;

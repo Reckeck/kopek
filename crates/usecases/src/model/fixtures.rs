@@ -266,6 +266,7 @@ pub fn full_doc() -> VaultDoc {
     doc.stores = vec![loan, child, Store::new("Flat", StoreKind::Property, "#222")];
     doc.transactions = every_transaction();
     doc.settings.budget_currency = "thb".into();
+    doc.settings.dismissed_crypto_risks = vec!["concentration|0f1e2d3c4b5a6978|info".into()];
     doc.contacts = vec![Contact {
         id: "contact".into(),
         name: "skycapital".into(),
