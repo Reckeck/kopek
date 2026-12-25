@@ -30,6 +30,8 @@ const report = computed(() => props.screen.periodCategories.value)
 const filter = computed(() => props.screen.categoryFilter.value)
 const shares = computed(() => whereShares(report.value, filter.value))
 /** The block stays (with its filter) while the period spent anything, whatever the filter leaves in the list. */
+/** A toggle column at the row's end exists only when some row opens: amounts then stay in one column. */
+const nested = computed(() => shares.value?.some((share) => share.key !== null && share.children.length > 0) ?? false)
 const spent = computed(() => whereShares(report.value) !== null)
 const { isOpen, toggle } = useExpandedKeys()
 const currency = computed(() => report.value?.meta.currency ?? '')
@@ -73,8 +75,6 @@ const pickAttrs = (key: string, marker: string) => ({
           <ul class="grid min-w-0" data-where-list>
             <li v-for="(share, index) in shares" :key="share.key ?? 'other'" :data-where-row="share.key ?? 'other'">
               <div class="flex min-w-0 items-center gap-1">
-                <ReviewRowToggle v-if="share.key !== null && share.children.length" :expanded="isOpen(share.key)" @toggle="toggle(share.key)" />
-                <span v-else class="w-8 shrink-0 pointer-coarse:w-10" aria-hidden="true" />
                 <component
                   :is="share.key === null ? 'div' : Button"
                   v-bind="share.key === null ? {} : pickAttrs(share.key, 'data-where-pick')"
@@ -85,8 +85,14 @@ const pickAttrs = (key: string, marker: string) => ({
                   <span class="text-right text-muted-foreground tabular-nums">{{ formatPct(share.pct, { decimals: 0 }) }}</span>
                   <Money class="text-right" :amount="share.total" :currency="currency" :decimals="0" />
                 </component>
+                <ReviewRowToggle v-if="share.key !== null && share.children.length" :expanded="isOpen(share.key)" @toggle="toggle(share.key)" />
+                <span v-else-if="nested" class="w-8 shrink-0 pointer-coarse:w-10" aria-hidden="true" />
               </div>
-              <ul v-if="share.key !== null && isOpen(share.key)" class="ml-10 grid min-w-0 border-l border-border pl-4 pointer-coarse:ml-12" data-where-children>
+              <ul
+                v-if="share.key !== null && isOpen(share.key)" class="ml-1 grid min-w-0 border-l border-border pl-4"
+                :class="nested && 'mr-9 pointer-coarse:mr-11'"
+                data-where-children
+              >
                 <li v-for="child in share.children" :key="child.key" :data-where-child="child.key">
                   <Button v-bind="pickAttrs(child.key, 'data-where-child-pick')" :class="[CHILD_ROW, 'min-h-10 w-full py-1.5', PICK]">
                     <span class="truncate">{{ categoryKeyLabel(child.key, categories.data.value, t) }}</span>

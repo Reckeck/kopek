@@ -31,6 +31,8 @@ const error = computed(() => queries.value.find((query) => query.error.value)?.e
 const changes = computed(() =>
   reviewChanges(props.screen.periodCategories.value, props.screen.previousCategories.value, props.screen.categoryFilter.value),
 )
+/** A toggle column at the row's end exists only when some row opens: amounts then stay in one column. */
+const nested = computed(() => changes.value?.some((change) => change.children.length > 0) ?? false)
 /** The block stays (with its filter) while the previous period spent anything, whatever the filter leaves in the list. */
 const compared = computed(() => reviewChanges(props.screen.periodCategories.value, props.screen.previousCategories.value) !== null)
 const { isOpen, toggle } = useExpandedKeys()
@@ -61,8 +63,6 @@ const retry = () => {
         <ul v-else class="grid min-w-0 divide-y divide-border" data-changes-list>
           <li v-for="change in changes ?? []" :key="change.key" :data-change-row="change.key">
             <div class="flex min-w-0 items-center gap-1">
-              <ReviewRowToggle v-if="change.children.length" :expanded="isOpen(change.key)" @toggle="toggle(change.key)" />
-              <span v-else class="w-8 shrink-0 pointer-coarse:w-10" aria-hidden="true" />
               <ReviewChangeRow
                 :change="change"
                 :label="labelOf(change.key)"
@@ -70,8 +70,14 @@ const retry = () => {
                 :picked="change.key === pickedKey"
                 @pick="props.screen.pickCategory(change.key)"
               />
+              <ReviewRowToggle v-if="change.children.length" :expanded="isOpen(change.key)" @toggle="toggle(change.key)" />
+              <span v-else-if="nested" class="w-8 shrink-0 pointer-coarse:w-10" aria-hidden="true" />
             </div>
-            <ul v-if="isOpen(change.key)" class="ml-4 grid min-w-0 border-l border-border pl-5 pointer-coarse:ml-5" data-change-children>
+            <ul
+              v-if="isOpen(change.key)" class="ml-1 grid min-w-0 border-l border-border pl-4"
+              :class="nested && 'mr-9 pointer-coarse:mr-11'"
+              data-change-children
+            >
               <li v-for="child in change.children" :key="child.key" class="flex min-w-0" :data-change-child="child.key">
                 <ReviewChangeRow
                   :change="child"
