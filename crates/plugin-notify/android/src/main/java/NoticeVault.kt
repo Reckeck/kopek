@@ -23,7 +23,7 @@ import javax.crypto.spec.GCMParameterSpec
  * restored backup cannot be opened and counts as a first start; the files
  * live in `noBackupFilesDir` for the same reason.
  */
-class NoticeVault(context: Context) {
+class NoticeVault(context: Context) : SealedFiles {
   private val dir = File(context.applicationContext.noBackupFilesDir, DIR)
 
   /** `plain` sealed with the Keystore key. Throws when the Keystore refuses. */
@@ -52,7 +52,7 @@ class NoticeVault(context: Context) {
     }
 
   /** The content of a sealed file; `null` when absent or unreadable (it is then dropped). */
-  fun read(name: String): ByteArray? {
+  override fun read(name: String): ByteArray? {
     val file = File(dir, name)
     if (!file.exists()) return null
     return try {
@@ -65,7 +65,7 @@ class NoticeVault(context: Context) {
   }
 
   /** Seal `plain` into a file, whole or not at all. */
-  fun write(name: String, plain: ByteArray) {
+  override fun write(name: String, plain: ByteArray) {
     val sealed = seal(plain)
     dir.mkdirs()
     val file = AtomicFile(File(dir, name))
@@ -79,7 +79,7 @@ class NoticeVault(context: Context) {
     }
   }
 
-  fun delete(name: String) {
+  override fun delete(name: String) {
     AtomicFile(File(dir, name)).delete()
   }
 
@@ -108,10 +108,6 @@ class NoticeVault(context: Context) {
   }
 
   companion object {
-    const val PLAN = "plan.bin"
-    const val STATE = "state.bin"
-    const val JOURNAL = "journal.bin"
-
     private const val TAG = "KopekNotify"
     private const val DIR = "notify"
     private const val ALIAS = "kopek-notify-key"

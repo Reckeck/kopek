@@ -30,5 +30,9 @@ dependencies {
     implementation("androidx.core:core-ktx:1.9.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation(project(":tauri-android"))
+    // The 15-minute catch-up of missed alarms (NoticeCatchUpWorker).
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     testImplementation("junit:junit:4.13.2")
+    // org.json is part of Android and only a stub in JVM unit tests: the real one for NoticeCodec's tests.
+    testImplementation("org.json:json:20240303")
 }

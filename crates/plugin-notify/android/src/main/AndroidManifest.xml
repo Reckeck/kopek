@@ -10,4 +10,20 @@
   <uses-permission
     android:name="android.permission.SCHEDULE_EXACT_ALARM"
     android:maxSdkVersion="32" />
+
+  <application>
+    <!-- The alarm of the earliest notice of the plan. -->
+    <receiver
+      android:name="io.kopek.notify.NoticeAlarmReceiver"
+      android:exported="false" />
+    <!-- Protected system broadcasts: they reach a receiver that is not exported. -->
+    <receiver
+      android:name="io.kopek.notify.NoticeBootReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+  </application>
 </manifest>
