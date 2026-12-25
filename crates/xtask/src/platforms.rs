@@ -1,5 +1,6 @@
 //! Does the app still compile for every platform it ships on? Clippy, no
-//! bundles. Linux is the workspace `clippy` task of the check graph.
+//! bundles. Linux is the workspace `clippy` task of the check graph. Android
+//! also compiles the Kotlin side of the plugin crates and runs its unit tests.
 
 use std::path::Path;
 
@@ -124,7 +125,12 @@ async fn android(ctx: &Ctx) -> Outcome {
             .args(LINT);
         cmd.env
             .extend(env.into_iter().map(|(key, value)| (key.to_string(), value)));
-        return finish(ctx, cmd).await;
+        return match finish(ctx, cmd).await {
+            // The clippy above left Tauri's Android library next to the plugins' Kotlin
+            // sources (their build scripts copy it), which is what the Kotlin step needs.
+            Outcome::Ok => finish(ctx, Cmd::new("bash").arg(KOTLIN_CHECK)).await,
+            other => other,
+        };
     }
     android_in_container(ctx).await
 }
@@ -204,12 +210,16 @@ async fn android_in_container(ctx: &Ctx) -> Outcome {
     finish(ctx, cmd).await
 }
 
+/// The Kotlin side of the plugin crates: `compileDebugKotlin` + `testDebugUnitTest` (Gradle).
+const KOTLIN_CHECK: &str = "scripts/ci/android-plugins-check.sh";
+
 const IN_CONTAINER: &str = r#"set -eo pipefail
 source scripts/ci/setup-linux.sh; source scripts/ci/setup-android.sh
 ndk="${ANDROID_NDK_HOME:-$NDK_HOME}"; bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 export CC_aarch64_linux_android="$bin/aarch64-linux-android24-clang" AR_aarch64_linux_android="$bin/llvm-ar"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
-cargo clippy -p trade-app --lib --target aarch64-linux-android -- -D warnings"#;
+cargo clippy -p trade-app --lib --target aarch64-linux-android -- -D warnings
+bash scripts/ci/android-plugins-check.sh"#;
 
 /// First 8 hex digits of the sha256 of the root path, as `cargo xtask build` names its volumes.
 pub fn checkout_hash(root: &Path) -> String {

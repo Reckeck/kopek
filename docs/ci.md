@@ -71,7 +71,9 @@ What makes CI fast and what must not be broken:
   `buildSrc` and dependencies, the declared `google()`, `mavenCentral()` and
   Plugin Portal stay as fallbacks. `cargo xtask build` sets Gradle's network
   retries (`GRADLE_OPTS`, `Env::run_ci`; the daemon stays off). The `check-android`
-  lane only runs clippy and needs none of this.
+  lane runs clippy and then the Kotlin step (below) with its own cache of the same folder,
+  `kotlin-plugins-<hash of scripts/ci/android-plugins, the script, the mirror script and the
+  plugins' build.gradle.kts>`; it uses the same mirror script.
 - **sccache locally.** `cargo xtask` (`mise run check`, `check-platforms`) sets
   `RUSTC_WRAPPER=sccache` for all cargo tasks on the host and starts the server
   before the graph; there is one cache per machine: `~/.cache/sccache/host`
@@ -680,6 +682,16 @@ optional, for one touched platform (AGENTS.md, "Platform code"). The logs are
 started by `cargo xtask check clippy @platforms` (the same tasks are part of `mise run
 check`); `SKIP` with a reason means the machine cannot check that platform,
 `FAIL` means the code does not build.
+
+**Kotlin of the Android plugins.** After its clippy, `platform:android` runs
+`scripts/ci/android-plugins-check.sh`: Gradle `compileDebugKotlin` + `testDebugUnitTest` of every
+`crates/plugin-*/android` (JUnit tests live in `android/src/test/java`), through the small Gradle
+build `scripts/ci/android-plugins/` — the generated app project (`crates/app/gen/android`) exists
+only in a bundle build. That build includes Tauri's Android library from a plugin's
+`android/.tauri/tauri-api`, which the clippy before it leaves there (the plugin's build script
+copies it), and pins the AGP and Kotlin versions of tauri-cli's template. Gradle is not in the
+image: the script downloads the pinned distribution once into `.cache/gradle` and checks its
+sha256. A cold run takes about two minutes, a warm one well under a minute.
 
 ```bash
 mise run check-platforms                    # everything
