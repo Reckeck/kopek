@@ -2,8 +2,10 @@
 //!
 //! It lives in memory, and on disk only encrypted (XChaCha20-Poly1305) with a
 //! random key kept in the OS keyring (Secret Service, Keychain, Credential
-//! Manager). Without a keyring it stays in memory: reminders still come while
-//! the app runs, just not after a restart. Never written in the clear.
+//! Manager). On Android the key lies next to the snapshot, wrapped by a
+//! non-exportable key of the Android Keystore (`crates/plugin-notify`).
+//! Without either it stays in memory: reminders still come while the app
+//! runs, just not after a restart. Never written in the clear.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -19,6 +21,9 @@ use kopek_reports::notify_snapshot::{AlertBase, NotificationSnapshot};
 #[cfg(desktop)]
 const KEYRING_USER: &str = "notification-snapshot";
 const FILE_NAME: &str = "notify-snapshot.bin";
+/// Android: the snapshot key, wrapped by the Keystore.
+#[cfg(any(target_os = "android", test))]
+const KEY_FILE_NAME: &str = "notify-key.bin";
 const NONCE_LEN: usize = 24;
 
 /// What the scheduler keeps between ticks for notices while locked.
@@ -76,7 +81,7 @@ fn unhex(text: &str) -> Option<[u8; 32]> {
 
 /// The snapshot key from the keyring, made on first use. `None` without one.
 #[cfg(desktop)]
-fn key() -> Option<[u8; 32]> {
+fn key(_app: &AppHandle) -> Option<[u8; 32]> {
     let entry = keyring::Entry::new(crate::app_id::get(), KEYRING_USER).ok()?;
     match entry.get_password() {
         Ok(stored) => unhex(&stored),
@@ -96,15 +101,61 @@ fn key() -> Option<[u8; 32]> {
     }
 }
 
-/// No OS keyring on mobile: the snapshot stays in memory.
-#[cfg(mobile)]
-fn key() -> Option<[u8; 32]> {
+/// The snapshot key from `notify-key.bin`, wrapped by the Android Keystore;
+/// made on first use and kept for the life of the process, so the Keystore
+/// is asked once and not at every save. `None` when the Keystore refuses:
+/// the snapshot then stays in memory, as before.
+#[cfg(target_os = "android")]
+fn key(app: &AppHandle) -> Option<[u8; 32]> {
+    static KEY: std::sync::OnceLock<[u8; 32]> = std::sync::OnceLock::new();
+    if let Some(known) = KEY.get() {
+        return Some(*known);
+    }
+    let path = app.path().app_config_dir().ok()?.join(KEY_FILE_NAME);
+    let found = wrapped_key(
+        &path,
+        |secret| crate::platform_notify::wrap_secret(app, secret),
+        |sealed| crate::platform_notify::unwrap_secret(app, sealed),
+    )?;
+    Some(*KEY.get_or_init(|| found))
+}
+
+/// No keyring and no plugin on iOS: the snapshot stays in memory.
+#[cfg(target_os = "ios")]
+fn key(_app: &AppHandle) -> Option<[u8; 32]> {
     None
 }
 
-/// Read what was kept on disk, if the keyring opens it.
+/// The key kept wrapped in `path`. A file that does not unwrap to a key (a
+/// first start, a restored backup — Keystore keys do not travel — or a
+/// damaged file) is replaced by a fresh key: the snapshot it sealed is
+/// unreadable anyway and the next lock writes a new one. `None` when the
+/// fresh key cannot be wrapped or kept: nothing is then written to disk.
+#[cfg(any(target_os = "android", test))]
+fn wrapped_key(
+    path: &std::path::Path,
+    wrap: impl Fn(&[u8]) -> Option<Vec<u8>>,
+    unwrap: impl Fn(&[u8]) -> Option<Vec<u8>>,
+) -> Option<[u8; 32]> {
+    let kept = std::fs::read(path)
+        .ok()
+        .and_then(|sealed| unwrap(&sealed))
+        .and_then(|plain| <[u8; 32]>::try_from(plain.as_slice()).ok());
+    if kept.is_some() {
+        return kept;
+    }
+    let fresh: [u8; 32] = rand::random();
+    let sealed = wrap(&fresh)?;
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    kopek_usecases::vault_io::local::atomic_write(path, &sealed).ok()?;
+    Some(fresh)
+}
+
+/// Read what was kept on disk, if the keyring (the Keystore on Android) opens it.
 pub fn load(app: &AppHandle) -> NotifyMemory {
-    let Some(key) = key() else {
+    let Some(key) = key(app) else {
         return NotifyMemory::default();
     };
     let mut memory = NotifyMemory {
@@ -142,9 +193,9 @@ pub fn load(app: &AppHandle) -> NotifyMemory {
     memory
 }
 
-/// Keep the memory on disk, encrypted; nothing is written without a keyring.
+/// Keep the memory on disk, encrypted; nothing is written without a key.
 pub fn save(app: &AppHandle, memory: &mut NotifyMemory) {
-    let Some(key) = key() else {
+    let Some(key) = key(app) else {
         memory.persistent = false;
         return;
     };
@@ -190,6 +241,65 @@ mod tests {
 
         let partial: Stored = serde_json::from_slice(br#"{"shown":[]}"#).expect("older file");
         assert!(partial.fired_alerts.is_empty());
+    }
+
+    /// A stand-in for the Keystore: reversible, and plainly not the secret.
+    fn fake_wrap(secret: &[u8]) -> Option<Vec<u8>> {
+        Some(secret.iter().map(|byte| byte ^ 0x5a).collect())
+    }
+
+    #[test]
+    fn a_wrapped_key_is_made_once_and_read_back() {
+        let dir = tempfile::tempdir().expect("a temp dir");
+        let path = dir.path().join("config").join(KEY_FILE_NAME);
+
+        let first = wrapped_key(&path, fake_wrap, fake_wrap).expect("a key on first use");
+        let on_disk = std::fs::read(&path).expect("the wrapped key is kept");
+        assert_ne!(
+            on_disk,
+            first.to_vec(),
+            "the key is never kept in the clear"
+        );
+        assert_eq!(fake_wrap(&on_disk), Some(first.to_vec()));
+
+        let second = wrapped_key(&path, fake_wrap, fake_wrap).expect("the same key");
+        assert_eq!(second, first);
+    }
+
+    /// A restored backup: the file is there, the Keystore key is another.
+    #[test]
+    fn a_key_that_does_not_unwrap_is_replaced() {
+        let dir = tempfile::tempdir().expect("a temp dir");
+        let path = dir.path().join(KEY_FILE_NAME);
+        let first = wrapped_key(&path, fake_wrap, fake_wrap).expect("a key");
+
+        let second = wrapped_key(&path, fake_wrap, |_sealed| None).expect("a fresh key");
+        assert_ne!(second, first);
+        assert_eq!(
+            wrapped_key(&path, fake_wrap, fake_wrap),
+            Some(second),
+            "the fresh key is the one kept"
+        );
+    }
+
+    #[test]
+    fn a_wrapped_key_of_a_wrong_length_is_replaced() {
+        let dir = tempfile::tempdir().expect("a temp dir");
+        let path = dir.path().join(KEY_FILE_NAME);
+        std::fs::write(&path, fake_wrap(b"short").expect("wrapped")).expect("written");
+
+        let key = wrapped_key(&path, fake_wrap, fake_wrap).expect("a fresh key");
+        assert_eq!(wrapped_key(&path, fake_wrap, fake_wrap), Some(key));
+    }
+
+    /// The Keystore refuses: memory only, and nothing lands on disk.
+    #[test]
+    fn without_a_keystore_there_is_no_key_and_no_file() {
+        let dir = tempfile::tempdir().expect("a temp dir");
+        let path = dir.path().join(KEY_FILE_NAME);
+
+        assert_eq!(wrapped_key(&path, |_secret| None, |_sealed| None), None);
+        assert!(!path.exists());
     }
 
     #[test]

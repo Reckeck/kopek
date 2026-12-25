@@ -5930,6 +5930,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tauri-plugin-notify"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+]
+
+[[package]]
 name = "tauri-plugin-opener"
 version = "2.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6474,6 +6484,7 @@ dependencies = [
  "tauri-plugin-insets",
  "tauri-plugin-net",
  "tauri-plugin-notification",
+ "tauri-plugin-notify",
  "tauri-plugin-opener",
  "tauri-plugin-saf",
  "tauri-plugin-updater",

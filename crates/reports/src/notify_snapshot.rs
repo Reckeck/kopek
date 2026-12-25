@@ -164,6 +164,43 @@ impl NotificationSnapshot {
             .collect()
     }
 
+    /// What a background plan may show (Android fires it with no vault and
+    /// no Rust): not shown yet, not in the vault's log, not older than
+    /// `stale_secs`, the body already hidden when `hide_details`. Notices
+    /// ahead are kept: the plan is what will be due. Empty for a sync client
+    /// and with system notices off.
+    pub fn deliverable(
+        &self,
+        now: i64,
+        shown: &HashSet<String>,
+        logged: &HashSet<String>,
+        stale_secs: i64,
+    ) -> Vec<ScheduledNotice> {
+        if self.role_client || !self.system {
+            return Vec::new();
+        }
+        self.notices
+            .iter()
+            .filter(|scheduled| {
+                now - secs_or_now(&scheduled.at) <= stale_secs
+                    && !shown.contains(&scheduled.key)
+                    && !logged.contains(&scheduled.key)
+            })
+            .map(|scheduled| ScheduledNotice {
+                body: if self.hide_details {
+                    self.hidden_body.clone()
+                } else {
+                    scheduled.body.clone()
+                },
+                link: scheduled
+                    .link
+                    .as_deref()
+                    .map(kopek_base::routes::current_link),
+                ..scheduled.clone()
+            })
+            .collect()
+    }
+
     fn record(
         &self,
         category: NoticeCategory,
@@ -313,5 +350,116 @@ pub fn notification_snapshot(
             "Details after unlocking".into()
         },
         role_client: false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pretty_assertions::assert_eq;
+
+    use super::*;
+
+    const DAY: i64 = 86_400;
+    const STALE: i64 = 7 * DAY;
+    const NOW: i64 = 1_800_000_000;
+
+    fn scheduled(id: &str, secs: i64) -> ScheduledNotice {
+        let at = calendar::iso(secs);
+        ScheduledNotice {
+            key: format!("reminder:{id}:{at}"),
+            category: NoticeCategory::Reminder,
+            title: "Reminder".into(),
+            body: format!("Pay {id}"),
+            link: Some(kopek_base::routes::BILLS_REMINDERS.into()),
+            at,
+        }
+    }
+
+    fn snapshot(notices: Vec<ScheduledNotice>) -> NotificationSnapshot {
+        NotificationSnapshot {
+            vault_id: "vault".into(),
+            system: true,
+            notices,
+            hidden_body: "Details after unlocking".into(),
+            ..NotificationSnapshot::default()
+        }
+    }
+
+    fn keys(notices: &[ScheduledNotice]) -> Vec<&str> {
+        notices.iter().map(|notice| notice.key.as_str()).collect()
+    }
+
+    #[test]
+    fn deliverable_keeps_what_is_due_and_what_is_ahead() {
+        let past = scheduled("past", NOW - 60);
+        let ahead = scheduled("ahead", NOW + 3 * DAY);
+        let snap = snapshot(vec![past.clone(), ahead.clone()]);
+        let plan = snap.deliverable(NOW, &HashSet::new(), &HashSet::new(), STALE);
+        assert_eq!(plan, vec![past, ahead]);
+    }
+
+    #[test]
+    fn deliverable_drops_shown_and_logged_keys() {
+        let shown_one = scheduled("shown", NOW - 60);
+        let logged_one = scheduled("logged", NOW - 120);
+        let fresh = scheduled("fresh", NOW - 30);
+        let snap = snapshot(vec![shown_one.clone(), logged_one.clone(), fresh.clone()]);
+        let shown = HashSet::from([shown_one.key]);
+        let logged = HashSet::from([logged_one.key]);
+        let plan = snap.deliverable(NOW, &shown, &logged, STALE);
+        assert_eq!(keys(&plan), vec![fresh.key.as_str()]);
+    }
+
+    #[test]
+    fn deliverable_cuts_what_is_older_than_the_stale_window() {
+        let stale = scheduled("stale", NOW - STALE - 1);
+        let edge = scheduled("edge", NOW - STALE);
+        let snap = snapshot(vec![stale, edge.clone()]);
+        let plan = snap.deliverable(NOW, &HashSet::new(), &HashSet::new(), STALE);
+        assert_eq!(keys(&plan), vec![edge.key.as_str()]);
+    }
+
+    #[test]
+    fn deliverable_is_empty_for_a_client_and_with_system_notices_off() {
+        let mut client = snapshot(vec![scheduled("one", NOW)]);
+        client.role_client = true;
+        assert!(
+            client
+                .deliverable(NOW, &HashSet::new(), &HashSet::new(), STALE)
+                .is_empty()
+        );
+
+        let mut silent = snapshot(vec![scheduled("one", NOW)]);
+        silent.system = false;
+        assert!(
+            silent
+                .deliverable(NOW, &HashSet::new(), &HashSet::new(), STALE)
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn deliverable_hides_the_body_and_keeps_the_key_and_the_time() {
+        let notice = scheduled("loan", NOW + 60);
+        let mut snap = snapshot(vec![notice.clone()]);
+        snap.hide_details = true;
+        let plan = snap.deliverable(NOW, &HashSet::new(), &HashSet::new(), STALE);
+        assert_eq!(plan.len(), 1);
+        assert_eq!(plan[0].body, "Details after unlocking");
+        assert_eq!(plan[0].title, notice.title);
+        assert_eq!(plan[0].key, notice.key);
+        assert_eq!(plan[0].at, notice.at);
+    }
+
+    /// The plan and the locked tick tell the same notice under one key, so
+    /// the log's dedup by key holds whoever showed it.
+    #[test]
+    fn deliverable_and_due_share_keys() {
+        let snap = snapshot(vec![scheduled("one", NOW - 60)]);
+        let plan = snap.deliverable(NOW, &HashSet::new(), &HashSet::new(), STALE);
+        let due = snap.due(NOW, &HashSet::new());
+        assert_eq!(plan.len(), 1);
+        assert_eq!(due.len(), 1);
+        assert_eq!(plan[0].key, due[0].key);
     }
 }

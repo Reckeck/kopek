@@ -33,7 +33,7 @@ The workspace is `crates/*`: 23 members. The edges are a table in `crates/xtask/
 | `kopek-testkit` | property strategies, an in-memory persistence, model-only builders (dev-only) | base, model, vault |
 | `kopek-app-macros` | the `#[ipc]` attribute for `crates/app` commands | nothing |
 | `trade-app` | the Tauri shell | usecases, app-macros, the plugins |
-| `tauri-plugin-saf`, `-net`, `-biometric`, `-insets` | Android plugins (below) | Tauri only |
+| `tauri-plugin-saf`, `-net`, `-notify`, `-biometric`, `-insets` | Android plugins (below) | Tauri only |
 | `xtask` | the build and check engine (`cargo xtask`) | nothing |
 
 ### Session, scenarios, ports
@@ -87,6 +87,9 @@ nothing to the webview, Rust calls them (`run_mobile_plugin`):
 - `crates/plugin-saf` — picking a document with a persistent permission (`platform_fs`);
 - `crates/plugin-net` — local-network sync: multicast lock, foreground
   service, device key in the Keystore;
+- `crates/plugin-notify` — notices while the app is closed: a Keystore key without user
+  authentication (a boot receiver must use it) that wraps the key of `notify-snapshot.bin`
+  (`notify_store.rs`, `platform_notify.rs`) and seals the plugin's own files in `noBackupFilesDir/notify/`;
 - `crates/plugin-biometric` — quick unlock: a Keystore key released only by `BiometricPrompt`
   with a `CryptoObject` (`biometric/android.rs`);
 - `crates/plugin-insets` — system bars: status bar, navigation, cutout and keyboard

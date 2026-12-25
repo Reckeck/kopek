@@ -19,6 +19,8 @@ mod notify_store;
 mod platform_fs;
 #[cfg(target_os = "android")]
 mod platform_net;
+#[cfg(target_os = "android")]
+mod platform_notify;
 mod quick_add_socket;
 mod scheduler;
 mod shortcut;
@@ -59,6 +61,7 @@ pub fn run() {
     let builder = builder
         .plugin(tauri_plugin_saf::init())
         .plugin(tauri_plugin_net::init())
+        .plugin(tauri_plugin_notify::init())
         .plugin(tauri_plugin_insets::init())
         .plugin(tauri_plugin_biometric::init())
         .plugin(tauri_plugin_barcode_scanner::init());
@@ -155,7 +158,7 @@ pub fn run() {
                 .unwrap_or_else(|poisoned| poisoned.into_inner()) = default_path;
 
             // What was scheduled to be told while the vault is locked survives a
-            // restart (encrypted with a key from the OS keyring).
+            // restart (encrypted with a key from the OS keyring, the Keystore on Android).
             if let Ok(mut notify) = state.notify.lock() {
                 *notify = notify_store::load(app.handle());
             }
