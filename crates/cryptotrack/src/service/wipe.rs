@@ -15,13 +15,10 @@
 //!    holds, ends the wipe right there, with nothing touched;
 //! 3. only now is anything destroyed: every `crypto_*` collection is
 //!    cleared, the wallets the module led lose their link and are archived,
-//!    the exchange key index goes, the capital is recounted and the mark is
-//!    left behind;
-//! 4. the document is written;
-//! 5. the device secrets file is removed as a whole — the exchange keys, the
-//!    per-network endpoints and the Blockscout key of this device go with it.
-//!    It is removed after the write, because a crash between the two would
-//!    otherwise leave a vault that still believes it has keys.
+//!    the exchange key and network endpoint records go (so the wipe reaches
+//!    the other devices through sync), the capital is recounted and the mark
+//!    is left behind;
+//! 4. the document is written.
 //!
 //! The biometric binding is dropped by the command layer afterwards: the OS
 //! keeps it, not the vault (`crates/app/src/commands/cryptotrack/wipe.rs`).

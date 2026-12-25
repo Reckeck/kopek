@@ -74,7 +74,7 @@
   "securityLevel.name.crypto": "Level 3 · Crypto",
   "securityLevel.text.ledger": "No encryption, for ordinary money accounting.",
   "securityLevel.text.pin": "Protects against casual access to the app. A PIN does not protect against theft of the file.",
-  "securityLevel.text.crypto": "A strong password, hardened encryption, exchange keys only on this device.",
+  "securityLevel.text.crypto": "A strong password, hardened encryption, exchange keys kept inside the encrypted vault.",
   "securityLevel.howTo": "Level 3 starts when you connect the Bybit exchange. There is no separate switch.",
   "securityLevel.noDowngrade.title": "The level cannot be lowered",
   "securityLevel.noDowngrade.text": "API keys are stored on this device. You can go back to level 1 or 2 only after the keys and crypto data are erased, with a mandatory backup. Erasing arrives in a later update.",

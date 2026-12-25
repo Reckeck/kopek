@@ -8,6 +8,10 @@
   there is no verifier that would let offline guessing be queued
   or compared partially.
 - Any change to the file (even a trivial one) invalidates the AEAD tag.
+- Exchange API keys are records in the vault document, so they are as exposed as the
+  document: they are in every copy of it (the mirror, `.bak`, `.vN.bak`, pre-sync
+  copies) and are protected by the same password. A stolen copy plus a guessed
+  password gives the keys, which is why only read-only keys are accepted.
 
 ## File format
 
@@ -60,14 +64,11 @@ header = u32 version | u8 kdf_id | u32 mem_kib | u32 iters | u8 par
   level 3 stays level 3). Setting a password on a plain vault takes the
   standard cost. The steps run in this order, and a crash after any of them
   leaves files that one of the two passwords opens:
-  1. `<vault>.secrets` is sealed under the new key into `.secrets.next`; the
-     file under the old key stays.
-  2. The vault is written under the new key (atomic write; the mirror gets
+  1. The vault is written under the new key (atomic write; the mirror gets
      the same bytes in that write) and read back from the disk with the new
-     key.
-  3. `.secrets.next` is renamed over `.secrets`. If the process died before
-     this rename, the next load with the new key does it.
-  4. The copies are handled. Each re-sealed copy goes to a
+     key. Exchange keys are records in the document, so they are re-sealed
+     with it; there is no separate secrets file to re-key.
+  2. The copies are handled. Each re-sealed copy goes to a
      `.reencrypt.*.tmp` file, which is read back and opened with the new key
      before it is renamed over the copy.
   `vault_io::copies::inventory` lists every `<vault>.*.bak` (slot,
@@ -76,11 +77,11 @@ header = u32 version | u8 kdf_id | u32 mem_kib | u32 iters | u8 par
   the session key and runs no KDF. Pre-sync copies always follow the new
   key; on a change, one that cannot be re-sealed is deleted. Plain copies are
   kept, re-sealed or deleted as the caller asks. A copy is deleted only
-  after step 2 succeeds. Copies under the old password are re-sealed only
+  after step 1 succeeds. Copies under the old password are re-sealed only
   on request, using the old password once per salt. Copies the new password
   does not open are returned in the report for the user to choose. Removing
-  the password is refused while exchange keys are on this device: their
-  file would be sealed under a key anyone can derive.
+  the password is refused while the document holds exchange keys: the keys are in
+  the document, which would then be sealed under a key anyone can derive.
 - **AEAD** — XChaCha20-Poly1305: `key = XChaCha20Poly1305::new(derive_key(pw, salt))`,
   `nonce = random 24B`, `aad = header.bytes()`, a new random salt+nonce on
   every write (no nonce reuse across collisions).
@@ -126,7 +127,7 @@ PIN; 1 = level 1, plain; 2 = level 3, crypto). Code:
   the file as it is (level 2, or a plain copy at level 1); a re-encryption at the hardened cost into a temp file that
   is read back, opened and compared before the rename over the vault (before
   it the vault is at its old level, after it level 3); the session takes the new key and
-  the device secrets follow it; the document is written again (the external
+  the document is written again (the external
   copy gets the same bytes) and read back from the disk; only then the copies
   cheaper than level 3 next to the vault (the backup, `.bak`, `.vN.bak`, the
   pre-sync ones) are re-sealed under the new key or, if they cannot be,
@@ -135,16 +136,22 @@ PIN; 1 = level 1, plain; 2 = level 3, crypto). Code:
   The KDF cost is calibrated on this device, or on the phone profile when the
   vault has an external copy (it may be opened on a phone). Progress goes to
   the `security-raise-progress` event.
-- **Where exchange keys live.** At levels 1-2 they are part of the vault document
-  (`VaultDoc.exchanges`), protected as the vault is; at level 3 they live only in the device
-  secrets file next to the vault and never in the vault bytes. The format reset changed neither.
-- **No downgrade.** A vault that holds crypto data (stage 1: exchange keys on
-  this device or their file next to the vault) does not go below level 3:
+- **Where exchange keys live.** They are records of the vault document
+  (`crypto_exchange_keys`, and `crypto_networks` for the per-network endpoints and the
+  Blockscout key), stored only at level 3 and sealed with the document. `VaultDoc.exchanges`
+  is an in-memory index rebuilt from those records. The old `<vault>.secrets` file is read
+  once when a vault opens, its content is moved into records and the file is removed; a file
+  that cannot be read blocks nothing and is kept.
+- **No downgrade.** A vault that holds crypto data (exchange keys or other crypto records)
+  does not go below level 3:
   removing or weakening its password is `SECURITY_DOWNGRADE_REFUSED`, and the
   external copy is not pulled in when its bytes are protected more cheaply
   than the local vault (the link is marked failed instead). A password change
   keeps the vault's KDF cost.
-- **Sync.** Crypto-module records only travel between level-3 vaults. Each side says
+- **Sync.** Exchange keys and network endpoints are crypto records: they sync whole
+  between level-3 devices, so a second device needs no key entry. They never go to a
+  lower-level peer, are never sent to an agent, are masked in the dev vault browser and
+  are stripped from `export_json`. Crypto-module records only travel between level-3 vaults. Each side says
   its level in `Identity.security_level`; a sender leaves the crypto collections
   out of its manifest and of every batch for a receiver below level 3 (and does
   not answer a request for such a key), so they never reach the network. The
@@ -178,22 +185,23 @@ PIN; 1 = level 1, plain; 2 = level 3, crypto). Code:
   unit tests and compile checks only (the Android Kotlin part is not compiled on the
   development machine either).
 
-## Exchange API keys: only on the device
+## Exchange API keys: inside the vault
 
-Exchange API keys never enter the vault document. They live in `<vault>.secrets`
-(`crypto/device_secrets.rs`), next to the vault file, sealed with XChaCha20-Poly1305
-under a key derived from the vault key by HKDF with its own `info`. The file is not part
-of the external copy, of sync or of backups, and the keys are not in the JSON view. A key is
-decrypted for the duration of one request and wiped afterwards. Keys are accepted
-only at level 3; at levels 1 and 2 the form leads to the raise wizard and a previously
-stored key is not used. A key that can trade or withdraw is refused (only read-only keys
-are accepted); a network failure during that check is shown as "not verified", not as a
-refusal. A second device has no key until the user creates its own.
+Exchange API keys are records of the vault document (`crypto_exchange_keys`), sealed with
+the document under the vault key (XChaCha20-Poly1305). They are in the external copy, in
+backups and in sync between level-3 devices, but not in the JSON export, not in the dev
+vault browser (masked) and never in what an agent can read. A key is decrypted for the
+duration of one request and wiped afterwards. Keys are accepted only at level 3; at levels
+1 and 2 the form leads to the raise wizard. A key that can trade or withdraw is refused
+(only read-only keys are accepted); a network failure during that check is shown as "not
+verified", not as a refusal. A second level-3 device receives the keys through sync.
 
-On a password change the secrets file is re-sealed under the new key first (`.secrets.next`,
-renamed after the vault is written and read back), so a crash leaves files that one of the
-two passwords opens. Old vault files from before this protection are moved into the
-secrets file on the first unlock at level 3; the field in the document is then empty.
+A password change re-seals the document, and with it the keys; there is no separate file
+to re-key. Vaults from before this change keep a `<vault>.secrets` file: on the first
+unlock at level 3 its keys and endpoints are moved into records (a record already in the
+document wins), the file is removed, and the autolock setting remembers per vault whether
+keys exist (unknown counts as present). A wipe of the crypto module clears the records
+and reaches the other devices through sync.
 
 ## Autolock
 
@@ -201,7 +209,7 @@ The vault closes after idle time (default 15 minutes, range 5-60), on system sle
 screen lock. Closing drops the open vault and the key from memory and deletes decrypted
 attachments that were opened for other programs. Idle is counted in the backend from window
 activity reported at most every 30 s, not by a timer in the UI. Autolock can be turned off
-only while the device holds no API keys; sleep and screen lock always lock. Sleep and screen
+only while the vault holds no API keys; sleep and screen lock always lock. Sleep and screen
 lock come from OS events on Linux (logind) and Windows; on every desktop a gap between two
 ticks is the fallback for a machine that slept. On Android the existing background lock
 (`sync/lock_policy.rs`, `sync/background.rs`) decides, capped by the autolock time while keys
@@ -245,13 +253,14 @@ inline script is blocked.
 
 - Level 3 with a password of 16+ characters, unique, not from a dictionary, for a vault
   with crypto data. Everything else is already covered by the KDF parameters.
-- Keep autolock on. Use read-only exchange keys, a separate one per device.
+- Keep autolock on. Use one read-only exchange key per vault, and revoke it at the
+  exchange if a device or a copy of the vault is lost.
 - Back up the vault file (it is just a file, safe to copy).
 
 ## Known limitations / hardening roadmap
 
 - **Malware on an unlocked system.** While the vault is open its key and decrypted data are in
-  process memory, and the OS account can read them. Protection levels, autolock and device-only
+  process memory, and the OS account can read them. Protection levels, autolock and read-only
   keys make attacks harder and shorten the exposure; they do not stop software running as the
   user on an unlocked machine.
 

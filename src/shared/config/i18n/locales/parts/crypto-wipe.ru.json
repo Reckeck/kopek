@@ -17,7 +17,7 @@
   "cryptoTrack.wipe.rowCapital": "Капитал изменится на",
   "cryptoTrack.wipe.walletsStay": "Кошельки не удаляются: они теряют связь с модулем и уходят в архив вместе со своей историей.",
   "cryptoTrack.wipe.backupFirst": "Сначала будет сделана копия хранилища и проверено, что она открывается.",
-  "cryptoTrack.wipe.secretsGo": "Ключи бирж, адреса сетей и ключ Blockscout этого устройства будут удалены.",
+  "cryptoTrack.wipe.secretsGo": "Ключи бирж, адреса сетей и ключ Blockscout будут удалены из хранилища, в том числе на других устройствах.",
   "cryptoTrack.wipe.biometricGoes": "Быстрый вход по биометрии на этом устройстве будет отключён.",
   "cryptoTrack.wipe.noUndoTitle": "Отменить стирание нельзя",
   "cryptoTrack.wipe.noUndoBody": "Вернуть данные можно будет только из копии хранилища.",

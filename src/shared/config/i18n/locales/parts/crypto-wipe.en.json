@@ -17,7 +17,7 @@
   "cryptoTrack.wipe.rowCapital": "The capital changes by",
   "cryptoTrack.wipe.walletsStay": "No wallet is deleted: each loses its link to the module and goes to the archive with its history.",
   "cryptoTrack.wipe.backupFirst": "A copy of the vault is made first, and checked that it opens.",
-  "cryptoTrack.wipe.secretsGo": "The exchange keys, the network addresses and the Blockscout key of this device are removed.",
+  "cryptoTrack.wipe.secretsGo": "The exchange keys, the network addresses and the Blockscout key are removed from the vault, on your other devices too.",
   "cryptoTrack.wipe.biometricGoes": "Quick unlock by biometrics on this device is switched off.",
   "cryptoTrack.wipe.noUndoTitle": "A wipe cannot be undone",
   "cryptoTrack.wipe.noUndoBody": "The data can only come back from a copy of the vault.",

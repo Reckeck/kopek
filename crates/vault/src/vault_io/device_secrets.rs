@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 
 use zeroize::Zeroizing;
 
-use super::local::{atomic_write, read_all};
+use super::local::read_all;
 use kopek_base::{Error, Result};
 use kopek_crypto::{KEY_LEN, SealKey, open_blob, seal_blob};
 pub use kopek_model::{BlockscoutKey, DeviceKey, DeviceSecrets, NetworkEndpoints};
@@ -111,7 +111,7 @@ pub fn load(vault: &Path, key: &SealKey) -> Result<DeviceSecrets> {
 /// app writes it any more).
 #[cfg(any(test, feature = "testing"))]
 pub fn write_for_tests(vault: &Path, key: &SealKey, secrets: &DeviceSecrets) -> Result<()> {
-    atomic_write(&secrets_path(vault), &seal(key, secrets)?)
+    super::local::atomic_write(&secrets_path(vault), &seal(key, secrets)?)
 }
 
 /// Remove the secrets file and a staged one.
@@ -129,6 +129,7 @@ pub fn remove(vault: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::vault_io::local::atomic_write;
     use kopek_crypto::kdf_profile::KdfParams;
     use kopek_model::Chain;
     use kopek_model::ExchangeKeys;

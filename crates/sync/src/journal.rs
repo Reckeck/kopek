@@ -77,7 +77,7 @@ mod secret_tests {
     use crate::{RecordState, stamp::Stamp};
 
     /// An older peer still sends its exchange keys as a record; keys are
-    /// device-local now, so the record is not planned and leaves nothing.
+    /// vault records now, so the old record is not planned and leaves nothing.
     #[test]
     fn a_legacy_exchange_key_record_leaves_no_secret_in_the_journal() {
         let remote = RecordState {

@@ -18,7 +18,7 @@ The workspace is `crates/*`: 23 members. The edges are a table in `crates/xtask/
 | `kopek-macros` | the `#[dto]` attribute (serde + feature-gated ts-rs / schemars derives) | nothing |
 | `kopek-base` | `Amount`, errors, limits, time and calendar, calculators, secrets, route names | macros |
 | `kopek-crypto` | the container codec, key derivation, AEAD seal and open, KDF profiles, `SnapshotFormat` | base |
-| `kopek-model` | `VaultDoc` and the types it holds, ids, record kinds, coin tables, the data of the device secrets (`DeviceSecrets`) | base, macros, crypto |
+| `kopek-model` | `VaultDoc` and the types it holds, ids, record kinds, coin tables, the exchange key and endpoint data (`DeviceSecrets`, `StoredExchangeKey`) | base, macros, crypto |
 | `kopek-net` | price and FX sources, exchange clients, data sources, market candles, updates, the chain RPC client | base, model |
 | `kopek-vault` | the file codec, frozen v1-v4 schemas, vault files, copies, backups, mirrors, JSON stores, the kernel of the open vault | base, crypto, model |
 | `kopek-sync` | device-to-device merge, the Noise channel, the pairing code, transfer | base, crypto, model |
@@ -120,9 +120,10 @@ is nine sibling `crypto_*` fields of the vault (no nested object; `docs/data-mod
 - **The shell** (`crates/app`): `commands/cryptotrack/*` are thin IPC handlers; `cryptotrack/jobs.rs` and the scheduler
   run the background reads. A network call follows the usual pattern: copy the inputs under the mutex, release it,
   fetch, take it again and apply.
-- **Device secrets.** The exchange keys, the per-network endpoints and the Blockscout key live in `<vault>.secrets`,
-  encrypted with a key derived from the vault key, outside the vault bytes, so sync, the mirror and backups never carry
-  them. The wipe removes this file.
+- **Keys in the vault.** The exchange keys, the per-network endpoints and the Blockscout key are records of the vault
+  document (`crypto_exchange_keys`, `crypto_networks`), level 3 only, synced whole between level-3 devices and never
+  shown to an agent or exported. An old `<vault>.secrets` file is moved into records once on open. The wipe clears the
+  records.
 - **Sync levels.** Crypto collections travel only at protection level 3; below it the sender omits them and the
   receiver refuses them. Cursors are device-local. A wipe is a synced record that other devices honour.
 - **Entering and leaving.** Raising to level 3 archives the hand-kept crypto wallets (nothing deleted); the wipe makes
@@ -149,7 +150,7 @@ the same way, but in `io.kopek.desktop` directories (channels — `docs/ci.md`).
 | `~/.config/dev.kopek.desktop/currencies.json` | currency catalog cache (fiat + crypto) | plain JSON |
 | `~/.config/dev.kopek.desktop/recent_vaults.json` | recent vaults | plain JSON |
 | `~/.config/dev.kopek.desktop/vault_links.json` | which vault is mirrored to which external file | plain JSON |
-| `<vault>.secrets` (next to the vault) | device secrets: exchange keys, per-network endpoints, Blockscout key; never synced or backed up | encrypted with a key derived from the vault key |
+| `<vault>.secrets` (next to the vault, old vaults only) | leftover device secrets, read once on open and then removed | encrypted with a key derived from the vault key |
 
 Paths on other OSes, Android (the vault in app storage, `content://` import) and
 the copy in an external file — `docs/storage-platforms.md`.
