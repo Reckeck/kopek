@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   attentionList,
+  cryptoRiskItems,
   looseDepositItems,
   needsRates,
   ratesOld,
@@ -111,5 +112,28 @@ describe('looseDepositItems', () => {
     expect(items).toEqual([{ kind: 'looseDeposit', storeId: 'Old deposit', name: 'Old deposit', currency: 'RUB' }])
     const stale: AttentionItem = { kind: 'stale', storeId: 'Old deposit', name: 'Old deposit', months: null }
     expect(attentionList([...items, stale]).map((item) => item.kind)).toEqual(['stale', 'looseDeposit'])
+  })
+})
+
+describe('cryptoRiskItems', () => {
+  const finding = (severity: CryptoRiskSeverity) => ({ severity }) as CryptoRiskFindingView
+  const view = (...findings: CryptoRiskFindingView[]) => ({ findings, checks: [], dismissed: 0 }) as CryptoRisksView
+
+  it('is one row with the count and the dangerous ones, and nothing when there is no finding', () => {
+    expect(cryptoRiskItems(view(finding('danger'), finding('info'), finding('warning')))).toEqual([
+      { kind: 'cryptoRisks', count: 3, danger: 1 },
+    ])
+    expect(cryptoRiskItems(view())).toEqual([])
+    expect(cryptoRiskItems(undefined)).toEqual([])
+  })
+
+  it('comes after a failed read and before the unknown balances', () => {
+    const list = attentionList([
+      { kind: 'rates', asOf: null },
+      { kind: 'unknown', storeId: 's2', name: 'Cold', assets: [] },
+      { kind: 'cryptoRisks', count: 1, danger: 0 },
+      { kind: 'syncFailed', storeId: 's1', name: 'Ledger', error: null },
+    ])
+    expect(list.map((item) => item.kind)).toEqual(['syncFailed', 'cryptoRisks', 'unknown', 'rates'])
   })
 })

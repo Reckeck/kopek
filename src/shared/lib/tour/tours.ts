@@ -151,6 +151,7 @@ export const TOURS: Record<string, TourStep[]> = {
   // An address of the advanced level, «Бизнес» or «Имущество» while it is off: what it is, the switch (spec app-levels D2).
   'area-off': [{ target: 'area-off', key: 'areaOff.screen', side: 'bottom' }],
   'crypto-positions': [
+    { target: 'crypto-risks', key: 'cryptoRisks.block', side: 'bottom' },
     { target: 'defi-list', key: 'defi.list', side: 'top' },
     { target: 'defi-net', key: 'defi.net', side: 'bottom' },
     { target: 'defi-fees', key: 'defi.fees', side: 'top' },

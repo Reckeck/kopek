@@ -13,6 +13,7 @@ import { WHATS_NEW_REPORT_PDF } from './whats-new.report-pdf.ts'
 import { WHATS_NEW_ARCHIVE } from './whats-new.archive.ts'
 import { WHATS_NEW_AUTUMN } from './whats-new.autumn.ts'
 import { WHATS_NEW_CATEGORIES } from './whats-new.categories.ts'
+import { WHATS_NEW_CRYPTO_RISKS } from './whats-new.crypto-risks.ts'
 import { WHATS_NEW_CRYPTO_MODULE } from './whats-new.crypto-module.ts'
 import { WHATS_NEW_CRYPTO_NETWORK } from './whats-new.crypto-network.ts'
 import { WHATS_NEW_GOAL_SCREEN } from './whats-new.goal-screen.ts'
@@ -133,6 +134,7 @@ import { WHATS_NEW_TOAST_PILL } from './whats-new.toast-pill.ts'
 export type { WhatsNewEntry, WhatsNewPoint } from './whats-new.types'
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  ...WHATS_NEW_CRYPTO_RISKS,
   ...WHATS_NEW_ANDROID_BG_NOTIFY,
   ...WHATS_NEW_BUDGET_REVIEW_WAVE,
   ...WHATS_NEW_SOON_NOTICES,

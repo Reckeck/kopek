@@ -32,6 +32,21 @@ const findings: CryptoRiskFindingView[] = [
     action: { kind: 'open_operation', event_id: 'cev-poison-1' },
   },
   {
+    id: 'stable_depeg|ethereum|0xa0b8',
+    code: 'stable_depeg',
+    severity: 'warning',
+    params: {
+      symbol: 'USDC',
+      price: '0.985',
+      deviation_pct: '1.5',
+      held_usd: '1970',
+      source: 'coingecko',
+      quote_at: NOW,
+    },
+    at: NOW,
+    action: { kind: 'open_asset', asset_key: 'ethereum|0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48' },
+  },
+  {
     id: 'concentration|ethereum|native',
     code: 'concentration',
     severity: 'warning',
