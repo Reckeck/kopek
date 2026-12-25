@@ -4236,6 +4236,8 @@
   "sync.coll.price_cache": "История цен",
   "sync.coll.fx_cache": "Курсы валют",
   "sync.coll.exchanges": "Подключения бирж",
+  "sync.coll.crypto_exchange_keys": "Ключи бирж",
+  "sync.coll.crypto_networks": "Адреса сетей",
   "sync.coll.emergency_fund": "Подушка безопасности",
   "sync.coll.health_last": "Финансовое здоровье",
   "sync.coll.pending_imports": "Импорт на подтверждение",

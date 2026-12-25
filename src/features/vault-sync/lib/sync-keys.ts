@@ -87,6 +87,8 @@ export const KEYS_OF: Record<string, Keys> = {
   meter_readings: [['utilities'], ['utility-trend'], ['utility-bill'], ['upcoming']],
   calc_scenarios: [['calc-scenarios'], ['calc-invest'], ['goals'], ['goal-progress']],
   exchanges: [['bybit-key-status'], CRYPTO_OPERATIONS_KEY],
+  crypto_exchange_keys: [['bybit-key-status'], ['exchange-key-state'], CRYPTO_OPERATIONS_KEY],
+  crypto_networks: [['crypto-network-settings']],
   emergency_fund: [['emergency-fund'], ['net-worth']],
   health_last: [CAPITAL_HEALTH_KEY, ['dashboard-today']],
   attachments: [['attachments']],

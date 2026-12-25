@@ -52,6 +52,8 @@ export const SYNC_COLLECTIONS = [
   'crypto_snapshots',
   'crypto_prices',
   'crypto_wiped_at',
+  'crypto_exchange_keys',
+  'crypto_networks',
   'data_sources',
   'asset_price_sources',
   'deposit_rate_sources',

@@ -4236,6 +4236,8 @@
   "sync.coll.price_cache": "Price history",
   "sync.coll.fx_cache": "Exchange rates",
   "sync.coll.exchanges": "Exchange connections",
+  "sync.coll.crypto_exchange_keys": "Exchange keys",
+  "sync.coll.crypto_networks": "Network endpoints",
   "sync.coll.emergency_fund": "Emergency fund",
   "sync.coll.health_last": "Financial health",
   "sync.coll.pending_imports": "Imports to confirm",
