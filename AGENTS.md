@@ -189,7 +189,9 @@ docs/                 # architecture, data-model, ipc, security, roadmap, ui-des
     tokens (`text-success`, `text-destructive`…), a file is one semantic
     part (`.vue` up to 250 lines, `.ts` up to 300). Check: `mise run
     check-ui`; old debts are in `scripts/check-ui.baseline.json`, they must not
-    get worse.
+    get worse. Blocks side by side in one grid row fill the row's height (no
+    `items-start` on a row of cards, content at the top of the card), so no empty
+    gap is left under a shorter block before the next one (`references/layout.md`).
 
 16. **The interface works on a phone.** The boundary is `md` (768 px, `useIsPhone()` in the
     frontend); status bar, notch and gesture bar insets are

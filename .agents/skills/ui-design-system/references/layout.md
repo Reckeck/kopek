@@ -28,6 +28,15 @@
 - Gaps between blocks (cards, sections, form rows) — the scale 8/12/16/20/24:
   `gap-2/3/4/5/6`, the same on desktop and phone (no `max-md:gap-*` on a page).
   `gap-2.5`, `gap-3.5` do not exist between blocks.
+- Blocks side by side in one grid row fill the row's height: no empty gap
+  under a shorter block down to the next row. The grid keeps its default
+  `stretch` (no `items-start` / `self-start` on a row of cards); a wrapper cell
+  passes the height on (`grid` on the wrapper, or `h-full` on the card), and the
+  card's own content stays at the top (`content-start` / `justify-start`), so
+  the extra height is empty space inside the card's bottom, not between cards.
+  Where one block is much taller, give it a row span
+  (`row-span-2`) rather than leaving a hole next to it. Check by eye at the
+  widths where the grid has two or more columns (1280, 1920).
 - A list that may be long (the feed on the Dashboard, a journal) is a block of
   fixed height with scrolling inside (`max-h-* overflow-y-auto`); on a phone
   the page scrolls, there is no inner scroll.
