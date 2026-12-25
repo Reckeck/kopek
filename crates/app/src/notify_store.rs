@@ -193,6 +193,50 @@ pub fn load(app: &AppHandle) -> NotifyMemory {
     memory
 }
 
+/// Android: read what was kept on disk off the setup hook and take it into
+/// the app's memory. The key comes from a blocking call into the Keystore
+/// plugin, which must not hold the thread that starts the app: the
+/// scheduler thread calls this before its first tick.
+#[cfg(target_os = "android")]
+pub fn load_late(app: &AppHandle) {
+    let loaded = load(app);
+    let state = app.state::<crate::commands::AppState>();
+    let mut memory = state
+        .notify
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    adopt(&mut memory, loaded);
+}
+
+/// Take what was read from disk into a memory that may have been written to
+/// since the app started (a vault opened and locked before the read came
+/// back): what is there stays, what was kept is added in front, nothing is
+/// told twice.
+#[cfg(any(target_os = "android", test))]
+fn adopt(memory: &mut NotifyMemory, loaded: NotifyMemory) {
+    memory.persistent = memory.persistent || loaded.persistent;
+    if memory.snapshot.is_none() {
+        memory.snapshot = loaded.snapshot;
+    }
+    let mut shown: Vec<NoticeRecord> = loaded
+        .shown
+        .into_iter()
+        .filter(|kept| !memory.shown.iter().any(|record| record.key == kept.key))
+        .collect();
+    shown.append(&mut memory.shown);
+    memory.shown = shown;
+    let mut fired: Vec<(String, String)> = loaded
+        .fired_alerts
+        .into_iter()
+        .filter(|(kept, _)| !memory.fired_alerts.iter().any(|(id, _)| id == kept))
+        .collect();
+    fired.append(&mut memory.fired_alerts);
+    memory.fired_alerts = fired;
+    for (id, base) in loaded.fired_bases {
+        memory.fired_bases.entry(id).or_insert(base);
+    }
+}
+
 /// Keep the memory on disk, encrypted; nothing is written without a key.
 pub fn save(app: &AppHandle, memory: &mut NotifyMemory) {
     let Some(key) = key(app) else {
@@ -241,6 +285,86 @@ mod tests {
 
         let partial: Stored = serde_json::from_slice(br#"{"shown":[]}"#).expect("older file");
         assert!(partial.fired_alerts.is_empty());
+    }
+
+    fn record(key: &str) -> NoticeRecord {
+        kopek_model::notice(
+            kopek_model::NoticeCategory::Reminder,
+            key.to_string(),
+            "Reminder",
+            "Pay".to_string(),
+            None,
+            "2026-12-25T10:00:00Z".to_string(),
+        )
+    }
+
+    fn snapshot(vault_id: &str) -> NotificationSnapshot {
+        NotificationSnapshot {
+            vault_id: vault_id.into(),
+            ..NotificationSnapshot::default()
+        }
+    }
+
+    /// The usual start: nothing happened before the late read came back.
+    #[test]
+    fn a_late_load_fills_an_untouched_memory() {
+        let mut memory = NotifyMemory::default();
+        let loaded = NotifyMemory {
+            snapshot: Some(snapshot("kept")),
+            shown: vec![record("one")],
+            fired_alerts: vec![("alert".into(), "2026-12-25T10:00:00Z".into())],
+            persistent: true,
+            ..NotifyMemory::default()
+        };
+        adopt(&mut memory, loaded);
+        assert!(memory.persistent);
+        assert_eq!(
+            memory.snapshot.map(|kept| kept.vault_id),
+            Some("kept".into())
+        );
+        assert_eq!(memory.shown.len(), 1);
+        assert_eq!(memory.fired_alerts.len(), 1);
+    }
+
+    /// A vault was opened and locked before the read came back: its newer
+    /// snapshot stays, what was kept is not lost and nothing doubles.
+    #[test]
+    fn a_late_load_keeps_what_was_written_meanwhile() {
+        let mut memory = NotifyMemory {
+            snapshot: Some(snapshot("fresh")),
+            shown: vec![record("two"), record("one")],
+            fired_alerts: vec![("alert".into(), "later".into())],
+            ..NotifyMemory::default()
+        };
+        let loaded = NotifyMemory {
+            snapshot: Some(snapshot("kept")),
+            shown: vec![record("zero"), record("one")],
+            fired_alerts: vec![
+                ("alert".into(), "earlier".into()),
+                ("other".into(), "earlier".into()),
+            ],
+            persistent: true,
+            ..NotifyMemory::default()
+        };
+        adopt(&mut memory, loaded);
+        assert!(memory.persistent);
+        assert_eq!(
+            memory.snapshot.map(|kept| kept.vault_id),
+            Some("fresh".into())
+        );
+        let keys: Vec<&str> = memory
+            .shown
+            .iter()
+            .map(|record| record.key.as_str())
+            .collect();
+        assert_eq!(keys, vec!["zero", "two", "one"]);
+        assert_eq!(
+            memory.fired_alerts,
+            vec![
+                ("other".to_string(), "earlier".to_string()),
+                ("alert".to_string(), "later".to_string()),
+            ]
+        );
     }
 
     /// A stand-in for the Keystore: reversible, and plainly not the secret.

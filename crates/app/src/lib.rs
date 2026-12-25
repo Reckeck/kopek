@@ -158,7 +158,10 @@ pub fn run() {
                 .unwrap_or_else(|poisoned| poisoned.into_inner()) = default_path;
 
             // What was scheduled to be told while the vault is locked survives a
-            // restart (encrypted with a key from the OS keyring, the Keystore on Android).
+            // restart (encrypted with a key from the OS keyring). On Android the key
+            // comes from a blocking call into the Keystore plugin, which must not
+            // hold the app's start: the scheduler thread loads it (`load_late`).
+            #[cfg(not(target_os = "android"))]
             if let Ok(mut notify) = state.notify.lock() {
                 *notify = notify_store::load(app.handle());
             }

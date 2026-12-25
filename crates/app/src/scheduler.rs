@@ -71,6 +71,9 @@ const SNAPSHOT_REFRESH_SEC: u64 = 60;
 pub fn spawn(app: AppHandle) {
     std::thread::spawn(move || {
         let mut memory = Memory::default();
+        // Off the setup hook: the snapshot key is asked from the Keystore.
+        #[cfg(target_os = "android")]
+        crate::notify_store::load_late(&app);
         loop {
             std::thread::sleep(Duration::from_secs(SCHEDULER_TICK_SEC));
             // Needs no vault: the lock screen may sit open for days.
