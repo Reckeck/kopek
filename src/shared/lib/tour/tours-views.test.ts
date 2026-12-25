@@ -36,4 +36,13 @@ describe('view tours (Q33)', () => {
     expect(tourLocation('wallet-history', null)).toBeNull()
     expect(tourLocation('wallet', 's1')).toEqual({ name: 'wallet', params: { id: 's1' }, query: { tour: 'wallet' } })
   })
+
+  it('opens «Люди» on the contacts; the balances are `?view=balances` with the old tour', () => {
+    expect(tourIdOf('contacts')).toBe('contacts-list')
+    expect(tourIdOf('contacts', { view: 'balances' })).toBe('contacts')
+    expect(tourLocation('contacts', null)).toEqual({
+      name: 'contacts',
+      query: { view: 'balances', tour: 'contacts' },
+    })
+  })
 })

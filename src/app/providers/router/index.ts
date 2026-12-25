@@ -48,8 +48,8 @@ export const router = createRouter({
           meta: { i18n: 'nav.wallets' },
         },
         {
-          // «Люди» (board 847604): debts both ways, the people, the open events and the debts; the whole contact list is its
-          // `?view=contacts` (Q33: no `/contacts/list`, `/contacts/debts`).
+          // «Люди» (board 847604): the whole contact list (the default view, 26.12); debts both ways, the people, the open
+          // events and the debts are its `?view=balances` (Q33: no `/contacts/list`, `/contacts/debts`).
           path: 'contacts',
           name: 'contacts',
           component: () => import('@/pages/people').then((page) => page.PeoplePage),

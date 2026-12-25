@@ -6,7 +6,7 @@ const CALL = `const { call } = await import('/src/shared/api/ipc.ts');`
 
 test('fill a company by its INN, offline says so', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
-  await app.at('/contacts?view=contacts', { width: 390 })
+  await app.at('/contacts', { width: 390 })
   await app.click('[data-contacts-new]')
   await app.click('[data-contact-kind] [value="company"]')
   await app.type('[data-contact-field="tax_id"]', '0000000000')

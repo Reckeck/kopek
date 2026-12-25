@@ -19,7 +19,7 @@ const vcard = (width: number) =>
 for (const width of [390, 1280] as const) {
   test(`contacts from a vCard at ${width}`, async ({ app }) => {
     await app.unlock({ locale: 'ru' })
-    await app.at('/contacts?view=contacts', { width })
+    await app.at('/contacts', { width })
     await app.click('[data-contacts-import]')
     await app.page.eval(`
       const input = document.querySelector('[data-contact-import-input]')

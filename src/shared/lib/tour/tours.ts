@@ -259,10 +259,10 @@ export const TOURLESS_ROUTES: Record<string, string> = {
 
 /**
  * Pages whose sub-pages became views of them (Q33, the old routes are gone): the query key that names the view, and the
- * tour each view shows. The tour ids keep the old route names, so the tours already seen stay seen.
+ * tour each view shows (`fallback`: the view of a bare route; «Люди» opens on the contacts, 26.12). The tour ids keep the old route names, so the tours already seen stay seen.
  */
-export const VIEW_TOURS: Record<string, { key: string; tours: Record<string, string> }> = {
-  contacts: { key: 'view', tours: { contacts: 'contacts-list' } },
+export const VIEW_TOURS: Record<string, { key: string; tours: Record<string, string>; fallback?: string }> = {
+  contacts: { key: 'view', fallback: 'contacts', tours: { contacts: 'contacts-list', balances: 'contacts' } },
   wallet: {
     key: 'view',
     tours: { history: 'wallet-history', statement: 'wallet-statement' },
@@ -293,7 +293,7 @@ export const VIEW_TOUR_IDS: ReadonlySet<string> = new Set(
 /** The tour a route shows; a page's view (`?section=`, `?view=`) shows its own. */
 export function tourIdOf(routeName: string, query: Record<string, unknown> = {}): string {
   const views = VIEW_TOURS[routeName]
-  const view = views ? query[views.key] : undefined
+  const view = views ? (query[views.key] ?? views.fallback) : undefined
   if (views && typeof view === 'string' && views.tours[view]) return views.tours[view]
   return TOUR_ALIASES[routeName] ?? routeName
 }

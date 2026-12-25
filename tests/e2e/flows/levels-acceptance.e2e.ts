@@ -187,7 +187,7 @@ test('1: a simple vault with no module ticked has none of the advanced entry poi
   expect(await present(app, `${QUICK} [data-tour="quick-period"]`)).toBe(false)
   await closeQuickAdd(app)
 
-  await app.at('/contacts', { width: 1280 })
+  await app.at('/contacts?view=balances', { width: 1280 })
   await app.waitFor(`return document.querySelector('[data-people-new-contact]') !== null`, 'People')
   expect(await present(app, '[data-people-new-event]')).toBe(false)
 

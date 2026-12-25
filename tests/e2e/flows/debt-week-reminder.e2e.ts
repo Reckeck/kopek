@@ -46,7 +46,7 @@ test('«Напомнить мне через неделю» makes a reminder for
   app,
 }) => {
   await app.unlock({ locale: 'ru' })
-  await app.at('/contacts')
+  await app.at('/contacts?view=balances')
   const id = await debtor(app)
   const name = await nameOf(app, id)
   await app.at(`/contacts/${id}`)
@@ -63,7 +63,7 @@ test('a debt row’s «⋯» has «Напомнить через неделю» 
   app,
 }) => {
   await app.unlock({ locale: 'ru' })
-  await app.at('/contacts')
+  await app.at('/contacts?view=balances')
   // The toasts of the flow before are gone first: the one of this action is the one to answer.
   await app.waitFor(`return document.querySelector('[data-sonner-toast]') === null`, 'no toasts left', 20000)
   const id = await debtor(app)
