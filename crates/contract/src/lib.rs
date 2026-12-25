@@ -2508,6 +2508,21 @@ pub struct ThemeFilePicked {
 
 // -- settings ----------------------------------------------------------------
 
+/// Android: what stands between the notices and a closed app. Other
+/// platforms answer `null`: the app tells its notices only while it runs.
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct BackgroundNotifyStatus {
+    /// The system shows this app's notifications (the permission and the app's switch).
+    pub notifications_allowed: bool,
+    /// A notice comes at its minute; otherwise within the system's own window.
+    pub exact_alarms_allowed: bool,
+    /// The schedule can be kept on the device (the Android Keystore answered).
+    pub keystore_ok: bool,
+    /// Android holds a schedule of the last locked vault and fires from it.
+    pub armed: bool,
+}
+
 /// Partial update of the **vault-scoped** settings.
 #[derive(Default, Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

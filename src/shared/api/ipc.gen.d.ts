@@ -1049,6 +1049,28 @@ type BackfillStart = {
 period: string, value: Amount, };
 
 /**
+ * Android: what stands between the notices and a closed app. Other
+ * platforms answer `null`: the app tells its notices only while it runs.
+ */
+type BackgroundNotifyStatus = { 
+/**
+ * The system shows this app's notifications (the permission and the app's switch).
+ */
+notifications_allowed: boolean, 
+/**
+ * A notice comes at its minute; otherwise within the system's own window.
+ */
+exact_alarms_allowed: boolean, 
+/**
+ * The schedule can be kept on the device (the Android Keystore answered).
+ */
+keystore_ok: boolean, 
+/**
+ * Android holds a schedule of the last locked vault and fires from it.
+ */
+armed: boolean, };
+
+/**
  * The bank details of «Мои реквизиты».
  */
 type BankDetails = { bank: string, bik: string, account: string, corr_account: string, };

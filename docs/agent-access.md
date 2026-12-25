@@ -223,6 +223,7 @@ workflow variables its steps used.
 | `move_to_back` | VaultLifecycle | app lifecycle |
 | `notification_permission` | Settings | may open the OS permission prompt |
 | `open_attachment` | Documents | opens a link or a file in an outside program |
+| `open_exact_alarm_settings` | Settings | opens OS settings |
 | `open_explorer` | Crypto | opens a link in the browser |
 | `open_sandbox` | VaultLifecycle | swaps the open vault |
 | `pair_code_connect` | DevicesSync | pairing a device |

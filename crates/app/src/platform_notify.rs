@@ -82,3 +82,14 @@ pub fn drain(app: &AppHandle, memory: &mut NotifyMemory) -> Vec<NoticeRecord> {
     }
     fresh
 }
+
+/// What stands between the notices and a closed app; `None` when the plugin
+/// did not answer.
+pub fn status(app: &AppHandle) -> Option<tauri_plugin_notify::BgStatus> {
+    app.notify_bg().status().ok()
+}
+
+/// Open the system page of exact alarms; `false` when it could not be opened.
+pub fn open_exact_alarm_settings(app: &AppHandle) -> bool {
+    app.notify_bg().open_exact_alarm_settings().is_ok()
+}

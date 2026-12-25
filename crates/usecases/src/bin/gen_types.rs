@@ -125,6 +125,7 @@ fn main() {
         kopek_net::UpdateOffer,
         kopek_contract::UpdatePhase,
         kopek_contract::UpdateStatusDto,
+        kopek_contract::BackgroundNotifyStatus,
         kopek_usecases::appconfig::SupportedCurrencies,
         kopek_usecases::appconfig::SyncPrefs,
         kopek_contract::SyncRole,
