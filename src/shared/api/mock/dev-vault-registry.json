@@ -102,6 +102,8 @@
     "crypto_cursors",
     "crypto_prices",
     "crypto_wiped_at",
+    "crypto_exchange_keys",
+    "crypto_networks",
     "agent_changes",
     "agent_calls",
     "agents",
@@ -117,7 +119,9 @@
   ],
   "secret_collections": [
     "exchanges",
-    "attachment_keys"
+    "attachment_keys",
+    "crypto_exchange_keys",
+    "crypto_networks"
   ],
   "secret_fields": {
     "attachments": [

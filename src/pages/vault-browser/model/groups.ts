@@ -68,6 +68,8 @@ export const VAULT_GROUPS: VaultGroup[] = [
       'crypto_cursors',
       'crypto_prices',
       'crypto_wiped_at',
+      'crypto_exchange_keys',
+      'crypto_networks',
     ],
   },
   {
