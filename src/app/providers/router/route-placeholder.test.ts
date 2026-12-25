@@ -45,6 +45,8 @@ const REBUILT = new Set([
   'settings',
   'money-categories',
   'workflow-edit',
+  // A developer tool (dev builds only), built as a real page from the start.
+  'vault-browser',
 ])
 
 describe('route placeholder', () => {

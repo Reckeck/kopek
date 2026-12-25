@@ -287,8 +287,41 @@ pub(crate) mod tests {
     /// The spec's 402 counted `#[tauri::command]` attributes: `get_autostart` and
     /// `set_autostart` each carry one per platform (desktop and mobile twins), so two names
     /// are counted twice.
+    #[cfg(debug_assertions)]
     const COMMAND_COUNT: usize = 584;
 
+    /// A release build registers none of the developer commands (`dev_*`, `vault_schema`):
+    /// `cargo test -p trade-app --release the_release_build_registers_no_developer_command`.
+    #[cfg(not(debug_assertions))]
+    #[test]
+    fn the_release_build_registers_no_developer_command() {
+        let leaked: Vec<_> = registered_names()
+            .into_iter()
+            .filter(|name| name.starts_with("dev_") || *name == "vault_schema")
+            .collect();
+        assert!(leaked.is_empty(), "a release build registers {leaked:?}");
+    }
+
+    /// The same list in a debug build: the developer commands are there, so the release test
+    /// above is not vacuous.
+    #[cfg(debug_assertions)]
+    #[test]
+    fn a_debug_build_registers_the_developer_commands() {
+        let names = registered_names();
+        for name in [
+            "dev_dump_vault",
+            "dev_vault_overview",
+            "dev_vault_records",
+            "dev_vault_record",
+        ] {
+            assert!(
+                names.contains(&name),
+                "{name} is not registered in a debug build"
+            );
+        }
+    }
+
+    #[cfg(debug_assertions)]
     #[test]
     fn the_command_count_is_unchanged() {
         let names = registered_names();

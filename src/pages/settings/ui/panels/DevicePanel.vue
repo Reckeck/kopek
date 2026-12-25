@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useIsPhone } from '@/shared/lib/phone'
@@ -13,6 +14,8 @@ import SettingsRow from '../parts/SettingsRow.vue'
 const { t } = useI18n()
 const autostart = useAutostart()
 const phone = useIsPhone()
+/** Developer tools: behind a build-time literal (vite.config.ts), so a production build has no such chunk. */
+const DevToolsCard = __DEV_TOOLS__ ? defineAsyncComponent(() => import('../parts/DevToolsCard.vue')) : null
 </script>
 
 <template>
@@ -35,5 +38,7 @@ const phone = useIsPhone()
       <QuickAddShortcutRow v-if="!phone" />
       <SettingsRow fixed :label="t('settingsScreen.keySearch')" value="Ctrl K" />
     </SettingsCard>
+    <!-- Developer tools: only in a development build. -->
+    <component :is="DevToolsCard" v-if="DevToolsCard" />
   </div>
 </template>
