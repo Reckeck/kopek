@@ -338,6 +338,7 @@ impl<C: ChainSource + 'static> ProtocolAdapter for Lido<C> {
                 closed_at: None,
                 tokens: vec![leg_token],
                 read_at: now_iso(),
+                risk: None,
             }))
         })
     }

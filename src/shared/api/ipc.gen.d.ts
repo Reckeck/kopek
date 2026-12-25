@@ -3058,6 +3058,11 @@ cursor: string | null, updated_at: string, };
 type CryptoDirection = "in" | "out";
 
 /**
+ * Which finding to hide (`CryptoRiskFindingView::dismissal_key`).
+ */
+type CryptoDismissRiskInput = { key: string, };
+
+/**
  * The one best guess of an unlinked incoming operation that was paid for by
  * a fiat one, for the banner «looks like an exchange».
  */
@@ -3865,6 +3870,11 @@ exchanges: CryptoRelationGroup, protocols: CryptoRelationGroup, fiat: CryptoFiat
 type CryptoRelationsInput = { account_id: string, };
 
 /**
+ * Which «understood» to take back; with no key, all of them.
+ */
+type CryptoRestoreRiskInput = { key?: string, };
+
+/**
  * One wallet the move retires. It is archived and nothing in it is deleted:
  * its operations, holdings and history stay readable in the archive.
  */
@@ -3875,6 +3885,70 @@ type CryptoRetiredWallet = { store_id: string, name: string, kind: StoreKind,
  * counts it, so a futures contract (notional, not money) is not in it.
  */
 leaving_base: Amount, };
+
+/**
+ * The one thing a finding offers to do: where the screen goes.
+ */
+type CryptoRiskAction = { "kind": "open_position", position_id: string, } | { "kind": "review_tokens" } | { "kind": "open_operation", event_id: string, } | { "kind": "open_asset", asset_key: string, } | { "kind": "filter_protocol", protocol: string, };
+
+/**
+ * Whether a check could look at all: no finding is not "safe" by itself.
+ */
+type CryptoRiskCheckView = { code: CryptoRiskCode, 
+/**
+ * The moment of the data it looked at (RFC3339 UTC); absent when it had
+ * nothing to look at — this device has not read the chain since unlock.
+ */
+checked_at?: string, };
+
+/**
+ * Which rule fired.
+ */
+type CryptoRiskCode = "aave_health" | "spam_tokens" | "address_poisoning" | "stable_depeg" | "lp_out_of_range" | "concentration";
+
+/**
+ * One rule that fired.
+ */
+type CryptoRiskFindingView = { 
+/**
+ * `code|subject`: stable across calls, the list key.
+ */
+id: string, code: CryptoRiskCode, severity: CryptoRiskSeverity, 
+/**
+ * The numbers and names of the text, as plain decimals and strings.
+ */
+params: { [key in string]: string }, 
+/**
+ * The moment the fact behind it is from (RFC3339 UTC).
+ */
+at: string, action: CryptoRiskAction, 
+/**
+ * What `crypto_dismiss_risk` takes; absent for a finding that cannot be
+ * dismissed (a `danger`, a liquidation, a depeg, a poisoning).
+ */
+dismissal_key?: string, };
+
+/**
+ * `info` is worth knowing, `warning` act soon, `danger` act now.
+ */
+type CryptoRiskSeverity = "info" | "warning" | "danger";
+
+/**
+ * What `crypto_list_risks` answers.
+ */
+type CryptoRisksView = { 
+/**
+ * Worst first; without the dismissed ones.
+ */
+findings: Array<CryptoRiskFindingView>, 
+/**
+ * One per check.
+ */
+checks: Array<CryptoRiskCheckView>, 
+/**
+ * How many findings that still hold are hidden by an «understood».
+ */
+dismissed: number, };
 
 /**
  * Put a correction over one operation, or over every operation of its
@@ -10834,7 +10908,14 @@ migrations_done?: Array<string>,
  * Budget «what to do» items the user dismissed, one `month|code|subject` entry each: an item stays hidden for
  * that month only.
  */
-dismissed_budget_actions?: Array<string>, };
+dismissed_budget_actions?: Array<string>, 
+/**
+ * Crypto risk findings the user said «understood» to, one `code|subject digest|severity` entry each (spec
+ * crypto-risks, D8): the finding stays hidden at that severity and comes back when it gets worse. The findings
+ * themselves are computed and never stored; the subject is kept as a digest so the entry names no account,
+ * position or address on a device below level 3.
+ */
+dismissed_crypto_risks?: Array<string>, };
 
 /**
  * Which way the money of a settlement went, relative to the organizer.

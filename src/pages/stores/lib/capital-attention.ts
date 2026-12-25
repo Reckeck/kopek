@@ -15,6 +15,8 @@ export type AttentionItem =
   | { kind: 'unknown'; storeId: string; name: string; assets: string[] }
   /** A «вклад» kept as an account of its own: no interest until it is moved under a bank (owner 07.12). */
   | { kind: 'looseDeposit'; storeId: string; name: string; currency: string | undefined }
+  /** The crypto module's risk rules found something that still holds (spec crypto-risks, D5): one row, the block has the rest. */
+  | { kind: 'cryptoRisks'; count: number; danger: number }
 
 /** Property counts as not revalued after this many months. */
 export const STALE_VALUATION_MONTHS = 6
@@ -88,6 +90,13 @@ export function syncProblems(
   })
 }
 
+/** One row for the risks of the crypto module: how many are shown, and how many of them are `danger`. */
+export function cryptoRiskItems(view: CryptoRisksView | undefined): AttentionItem[] {
+  if (!view || view.findings.length === 0) return []
+  const danger = view.findings.filter((finding) => finding.severity === 'danger').length
+  return [{ kind: 'cryptoRisks', count: view.findings.length, danger }]
+}
+
 /** Whether any account holds something besides the base currency, so its sum depends on prices or rates. */
 export function needsRates(roots: StoreTreeNode[], base: string): boolean {
   const code = base.toUpperCase()
@@ -111,4 +120,11 @@ export function attentionList(items: AttentionItem[]): AttentionItem[] {
   })
 }
 
-const RANK: Record<AttentionItem['kind'], number> = { syncFailed: 0, unknown: 1, rates: 2, stale: 3, looseDeposit: 4 }
+const RANK: Record<AttentionItem['kind'], number> = {
+  syncFailed: 0,
+  cryptoRisks: 1,
+  unknown: 2,
+  rates: 3,
+  stale: 4,
+  looseDeposit: 5,
+}

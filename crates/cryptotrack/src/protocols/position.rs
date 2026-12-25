@@ -225,6 +225,28 @@ pub struct LegToken {
     pub decimals: Option<u8>,
 }
 
+/// What a reading saw that says how safe the position is, and nothing else:
+/// the facts `service::risks` judges. They are observations of this device's
+/// last pass, so they live on the reading in memory only —
+/// [`PositionReading::stored`] does not copy them and nothing syncs them. A
+/// stale stored health factor would be worse than none.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RiskFacts {
+    /// A lending market: the account-wide health factor of that market
+    /// (collateral over debt, weighted by the protocol). `None` is an
+    /// account with no debt: there is no finite factor.
+    Lending { health_factor: Option<Amount> },
+    /// A concentrated-liquidity range against the pool's current tick.
+    Pool {
+        tick: i64,
+        tick_lower: i64,
+        tick_upper: i64,
+        /// The range still holds liquidity; a drained range earns nothing
+        /// by design and is not "out of range".
+        liquidity_present: bool,
+    },
+}
+
 /// One position as an adapter read it: quantities and facts, no money.
 ///
 /// Built with every field named (there is no `Default`), so a new adapter
@@ -263,6 +285,10 @@ pub struct PositionReading {
     pub closed_at: Option<String>,
     /// When this reading was taken (RFC3339 UTC).
     pub read_at: String,
+    /// The risk facts the adapter saw with the numbers; `None` when the
+    /// protocol has none, the position is closed or the node refused them.
+    /// Never stored ([`PositionReading::stored`]).
+    pub risk: Option<RiskFacts>,
 }
 
 impl PositionReading {
@@ -367,6 +393,7 @@ mod tests {
             closed_at: None,
             tokens: Vec::new(),
             read_at: "2026-11-16T10:00:00Z".into(),
+            risk: None,
         };
         let stored = reading.stored();
         assert_eq!(stored.id, "cacc-1|aave-v3|ethereum|0xbeef");

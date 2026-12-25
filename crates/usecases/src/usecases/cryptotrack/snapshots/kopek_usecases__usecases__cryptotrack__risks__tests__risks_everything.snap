@@ -1,0 +1,153 @@
+---
+source: crates/usecases/src/usecases/cryptotrack/risks_tests.rs
+expression: view
+---
+{
+  "findings": [
+    {
+      "id": "aave_health|cacc-1|aave-v3|ethereum",
+      "code": "aave_health",
+      "severity": "danger",
+      "params": {
+        "chain": "Ethereum",
+        "health_factor": "1.05",
+        "liquidatable": "false"
+      },
+      "at": "2026-05-13T09:30:00Z",
+      "action": {
+        "kind": "open_position",
+        "position_id": "cacc-1|aave-v3|ethereum|0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+      },
+      "dismissal_key": null
+    },
+    {
+      "id": "address_poisoning|0xaaaa999999999999999999999999999999991111",
+      "code": "address_poisoning",
+      "severity": "warning",
+      "params": {
+        "fake": "0xaaaa999999999999999999999999999999991111",
+        "real": "0xaaaa000000000000000000000000000000001111",
+        "sent_to_fake": "false"
+      },
+      "at": "2026-04-02T09:00:00Z",
+      "action": {
+        "kind": "open_operation",
+        "event_id": "dust"
+      },
+      "dismissal_key": null
+    },
+    {
+      "id": "stable_depeg|token:Ethereum:USDC:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "code": "stable_depeg",
+      "severity": "warning",
+      "params": {
+        "deviation_pct": "1.5",
+        "held_usd": "1379",
+        "price": "0.985",
+        "quote_at": "2026-05-13T00:00:00Z",
+        "source": "coingecko",
+        "symbol": "USDC"
+      },
+      "at": "2026-05-13T00:00:00Z",
+      "action": {
+        "kind": "open_asset",
+        "asset_key": "token:Ethereum:USDC:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+      },
+      "dismissal_key": null
+    },
+    {
+      "id": "lp_out_of_range|cacc-1|uniswap-v4|ethereum|4242",
+      "code": "lp_out_of_range",
+      "severity": "warning",
+      "params": {
+        "approximate": "false",
+        "asset": "USDC",
+        "name": "uniswap-v4 4242",
+        "place": "above",
+        "position": "4242"
+      },
+      "at": "2026-05-13T09:30:00Z",
+      "action": {
+        "kind": "open_position",
+        "position_id": "cacc-1|uniswap-v4|ethereum|4242"
+      },
+      "dismissal_key": "lp_out_of_range|4d9017961b3ac431|warning"
+    },
+    {
+      "id": "concentration|token:ETH",
+      "code": "concentration",
+      "severity": "warning",
+      "params": {
+        "share_pct": "74.4",
+        "symbol": "ETH",
+        "total_usd": "5379",
+        "unpriced_count": "0",
+        "usd": "4000"
+      },
+      "at": "2026-05-13T10:00:00Z",
+      "action": {
+        "kind": "open_asset",
+        "asset_key": "coin:ethereum"
+      },
+      "dismissal_key": "concentration|b9d417713a017aa9|warning"
+    },
+    {
+      "id": "spam_tokens|94770fbfc417936f",
+      "code": "spam_tokens",
+      "severity": "info",
+      "params": {
+        "count": "1"
+      },
+      "at": "2026-05-13T10:00:00Z",
+      "action": {
+        "kind": "review_tokens"
+      },
+      "dismissal_key": "spam_tokens|108ad1d7a526597c|info"
+    },
+    {
+      "id": "concentration|protocol:uniswap-v4",
+      "code": "concentration",
+      "severity": "info",
+      "params": {
+        "protocol": "uniswap-v4",
+        "share_pct": "37.2",
+        "total_usd": "5379",
+        "unpriced_count": "0",
+        "usd": "2000"
+      },
+      "at": "2026-05-13T10:00:00Z",
+      "action": {
+        "kind": "filter_protocol",
+        "protocol": "uniswap-v4"
+      },
+      "dismissal_key": "concentration|2f395026899866a4|info"
+    }
+  ],
+  "checks": [
+    {
+      "code": "aave_health",
+      "checked_at": "2026-05-13T09:30:00Z"
+    },
+    {
+      "code": "lp_out_of_range",
+      "checked_at": "2026-05-13T09:30:00Z"
+    },
+    {
+      "code": "stable_depeg",
+      "checked_at": "2026-05-13T10:00:00Z"
+    },
+    {
+      "code": "address_poisoning",
+      "checked_at": "2026-05-13T10:00:00Z"
+    },
+    {
+      "code": "spam_tokens",
+      "checked_at": "2026-05-13T10:00:00Z"
+    },
+    {
+      "code": "concentration",
+      "checked_at": "2026-05-13T10:00:00Z"
+    }
+  ],
+  "dismissed": 0
+}

@@ -96,7 +96,8 @@ use super::tick_math::principal;
 use super::uniswap_v3::{SYMBOL_SELECTOR, symbol_of};
 use super::{
     AdapterFuture, Answer, AssetAmount, Discovery, FeeReading, LegToken, Node, PositionKey,
-    PositionKind, PositionReading, PositionStatus, ProtocolAdapter, ProtocolRequest, U256,
+    PositionKind, PositionReading, PositionStatus, ProtocolAdapter, ProtocolRequest, RiskFacts,
+    U256,
 };
 
 /// The protocol id a position of this protocol stores
@@ -667,8 +668,13 @@ impl<C: ChainSource> UniswapV4<C> {
         if sqrt_price.is_zero() {
             return Err(Error::Network("the pool is not initialised".into()));
         }
+        let tick = slot0.int(1)?;
+        if tick.abs() > MAX_TICK {
+            return Err(Error::Network("a tick outside the protocol's range".into()));
+        }
         Ok(PoolState {
             sqrt_price,
+            tick,
             liquidity: position.u128(0)?,
             growth_last: [position.u256(1)?, position.u256(2)?],
             growth_inside: [inside.u256(0)?, inside.u256(1)?],
@@ -758,6 +764,12 @@ impl<C: ChainSource> UniswapV4<C> {
                 })
                 .collect(),
             read_at: kopek_model::now_iso(),
+            risk: (state.liquidity != 0).then_some(RiskFacts::Pool {
+                tick: state.tick,
+                tick_lower: stored.tick_lower,
+                tick_upper: stored.tick_upper,
+                liquidity_present: true,
+            }),
         })
     }
 }
@@ -927,6 +939,8 @@ fn position_id(
 #[derive(Debug, Clone, PartialEq)]
 struct PoolState {
     sqrt_price: U256,
+    /// The pool's current tick (`getSlot0` word 1), for the range fact.
+    tick: i64,
     liquidity: u128,
     growth_last: [U256; 2],
     growth_inside: [U256; 2],
@@ -1200,6 +1214,7 @@ mod tests {
         pool_id: &'static str,
         position: String,
         inside: String,
+        slot0: String,
         /// `None`: the token refuses `symbol()`.
         symbol1: Option<String>,
     }
@@ -1211,6 +1226,7 @@ mod tests {
                 pool_id: POOL_ID_HOOKLESS,
                 position: fixture!("getPositionInfo.open"),
                 inside: fixture!("getFeeGrowthInside.open"),
+                slot0: fixture!("getSlot0.in-range"),
                 symbol1: Some(fixture!("symbol.token1")),
             }
         }
@@ -1226,7 +1242,7 @@ mod tests {
                         (arguments == word(4242)).then(|| self.info.clone())
                     }
                     (STATE_VIEW, SEL_GET_SLOT0) => {
-                        (arguments == self.pool_id).then(|| fixture!("getSlot0.in-range"))
+                        (arguments == self.pool_id).then(|| self.slot0.clone())
                     }
                     (STATE_VIEW, SEL_GET_POSITION_INFO) => (arguments
                         == format!("{}{POSITION_ID}", self.pool_id))
@@ -1467,6 +1483,47 @@ mod tests {
             "{}",
             reading.legs[1].amount
         );
+    }
+
+    #[tokio::test]
+    async fn an_open_position_carries_its_range_and_the_pool_tick() {
+        // The in-range fixture, then copies with only the tick word changed.
+        for tick in [-200_500, -201_500, -201_000, -200_000, -199_000] {
+            let mut scenario = Scenario::hookless();
+            let in_range = fixture!("getSlot0.in-range");
+            scenario.slot0 = format!(
+                "{}{}{}",
+                &in_range[..66],
+                hex(&abi::int_word(tick)),
+                &in_range[130..]
+            );
+            let reading = read(scenario)
+                .await
+                .expect("a read")
+                .expect("the position is there");
+            assert_eq!(
+                reading.risk,
+                Some(RiskFacts::Pool {
+                    tick,
+                    tick_lower: -201_000,
+                    tick_upper: -200_000,
+                    liquidity_present: true,
+                }),
+                "tick {tick}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_position_without_liquidity_has_no_range_fact() {
+        let mut scenario = Scenario::hookless();
+        scenario.position = fixture!("getPositionInfo.empty");
+        let reading = read(scenario)
+            .await
+            .expect("a read")
+            .expect("the position is there");
+        assert_eq!(reading.status, PositionStatus::Closed);
+        assert_eq!(reading.risk, None);
     }
 
     #[tokio::test]

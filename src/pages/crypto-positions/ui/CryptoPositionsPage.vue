@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { Layers } from 'lucide-vue-next'
 
 import { positionTotals, useCryptoPositions } from '@/entities/crypto-position'
+import { CryptoRisksBlock } from '@/widgets/crypto-risks'
 import { PositionResultRow } from '@/widgets/position-result'
+import { useCryptoModule } from '@/shared/lib/crypto-module'
 import { Card } from '@/shared/ui/card'
 import { PageColumn } from '@/shared/ui/page-container'
 import { SectionState } from '@/shared/ui/section-state'
@@ -23,6 +25,7 @@ import PositionsYield from './PositionsYield.vue'
  */
 const { t } = useI18n()
 const positions = useCryptoPositions()
+const cryptoModule = useCryptoModule()
 const filter = ref<PositionFilter>({ ...ALL_POSITIONS })
 
 const all = computed(() => positions.data.value ?? [])
@@ -36,6 +39,7 @@ const missing = computed(() => positionTotals(all.value).missing)
 <template>
   <!-- One reading column (owner, 27.11; Q26): hero → filters → open → closed → yield → addresses. -->
   <PageColumn data-crypto-positions-page>
+    <CryptoRisksBlock v-if="cryptoModule.on.value" />
     <SectionState
       :loading="positions.isPending.value"
       :error="positions.error.value"

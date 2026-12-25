@@ -19,6 +19,7 @@ import { cryptoNetworkCommands } from './commands-crypto-network'
 import { cryptoOperationsCommands } from './commands-crypto-operations'
 import { cryptoPurchasesCommands } from './commands-crypto-purchases'
 import { cryptoPositionsCommands } from './commands-crypto-positions'
+import { cryptoRisksCommands } from './commands-crypto-risks'
 import { cryptoRelationsCommands } from './commands-crypto-relations'
 import { cryptoSyncCommands } from './commands-crypto-sync'
 import { cryptoTokensCommands } from './commands-crypto-tokens'
@@ -124,6 +125,7 @@ const MOCK_COMMANDS: MockCommands = {
   ...cryptoRelationsCommands,
   ...cryptoTransitionCommands,
   ...cryptoPositionsCommands,
+  ...cryptoRisksCommands,
 }
 
 /** What still answers in the `error` scenario: enough to unlock and reach the screen. */

@@ -101,6 +101,7 @@ pub fn run() {
                 commands::cryptotrack::positions::cryptotrack_positions_commands,
                 commands::cryptotrack::purchases::cryptotrack_purchases_commands,
                 commands::cryptotrack::relations::cryptotrack_relations_commands,
+                commands::cryptotrack::risks::cryptotrack_risks_commands,
                 commands::cryptotrack::sync::cryptotrack_sync_commands,
                 commands::cryptotrack::tokens::cryptotrack_tokens_commands,
                 commands::cryptotrack::transition::cryptotrack_transition_commands,

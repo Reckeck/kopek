@@ -66,6 +66,35 @@ fn a_full_document_round_trips_in_every_format() {
     }
 }
 
+/// The «understood» list of the crypto risks is additive (spec crypto-risks, D8): a file written before it existed
+/// reads in both formats with an empty list, and a filled one survives the round trip.
+#[test]
+fn a_payload_without_dismissed_crypto_risks_reads_in_json_and_pack() {
+    let doc = full_doc();
+    assert!(
+        !doc.settings.dismissed_crypto_risks.is_empty(),
+        "full_doc fills the field, so the round trip above covers it"
+    );
+    for fmt in [SnapshotFormat::Json, SnapshotFormat::Pack] {
+        let mut json: Json = serde_json::to_value(&doc).unwrap();
+        json["settings"]
+            .as_object_mut()
+            .unwrap()
+            .remove("dismissed_crypto_risks")
+            .expect("the field was written");
+        let old = match fmt {
+            SnapshotFormat::Pack => rmp_serde::to_vec_named(&json).unwrap(),
+            _ => serde_json::to_vec(&json).unwrap(),
+        };
+        let out = decode(&old, fmt).unwrap();
+        assert!(out.settings.dismissed_crypto_risks.is_empty(), "{fmt:?}");
+        assert_eq!(
+            out.settings.dismissed_budget_actions, doc.settings.dismissed_budget_actions,
+            "{fmt:?}"
+        );
+    }
+}
+
 /// An old-v1 payload (the counter before the reset) in container 1 is not read as the new
 /// v1, which is the whole point of the container version.
 #[test]

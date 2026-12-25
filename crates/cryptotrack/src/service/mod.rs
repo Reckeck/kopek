@@ -16,6 +16,7 @@ pub mod position_series;
 pub mod positions;
 pub mod recompute;
 pub mod relations;
+pub mod risks;
 pub mod speaks_for;
 pub mod tokens;
 pub mod totals;

@@ -44,9 +44,13 @@
 //!
 //! The health factor is **an account-wide figure of a market**
 //! (`Pool.getUserAccountData`), not a property of one reserve, and it is not
-//! money. [`PositionReading`] has no field for it and this adapter invents
-//! none; [`AaveV3::account_health`] reads it for a screen that wants to show
-//! it. Nothing in this file lets it into a quantity or a total.
+//! money. It is a fact of the reading ([`RiskFacts::Lending`]): the call
+//! rides in the Multicall3 batch that reads the reserve, so it is of the same
+//! block as the balances and costs no request of its own, and every open
+//! reserve of the account carries the same figure. `service::risks` judges
+//! it; it is never stored and nothing in this file lets it into a quantity or
+//! a total. A node that refuses the call leaves the reading without the fact
+//! rather than failing the read. [`AaveV3::account_health`] reads it alone.
 //!
 //! # Operations (`events`)
 //!
@@ -73,7 +77,7 @@ use kopek_model::{CryptoAsset, CryptoDirection, CryptoLeg, CryptoTx, TokenId, no
 
 use super::{
     AdapterFuture, Answer, FeeReading, LegToken, Node, PositionKey, PositionKind, PositionReading,
-    PositionStatus, ProtocolAdapter, ProtocolRequest, U256,
+    PositionStatus, ProtocolAdapter, ProtocolRequest, RiskFacts, U256,
 };
 
 /// The protocol id a position of this protocol stores.
@@ -349,7 +353,7 @@ fn call_of(to: &str, selector: &str, args: &[[u8; 32]]) -> Result<(String, Strin
 
 /// The health factor of an account in a market, from `getUserAccountData`:
 /// 1e18 scaled, `type(uint256).max` when there is no debt (facts, Aave 4).
-/// `None` for no debt, because "infinite" is not a number. Display only.
+/// `None` for no debt, because "infinite" is not a number. Never money.
 fn health_factor_of(answer: &Answer) -> Result<Option<Amount>> {
     if answer.len() < ACCOUNT_DATA_WORDS {
         return Err(Error::Network(
@@ -441,6 +445,7 @@ impl<C: ChainSource> AaveV3<C> {
             call_of(market.pool, SEL_NORMALIZED_DEBT, &[asset])?,
             call_of(&asset_address, SEL_DECIMALS, &[])?,
             call_of(market.data_provider, SEL_ALL_RESERVES, &[])?,
+            call_of(market.pool, SEL_ACCOUNT_DATA, &[user])?,
         ];
         let answers = node.call_many(&calls).await?;
         if answers.len() != calls.len() {
@@ -506,6 +511,11 @@ impl<C: ChainSource> AaveV3<C> {
             })
             .map(|listed| listed.symbol)
             .filter(|symbol| !symbol.is_empty());
+        // A refusal or a malformed answer costs the fact, not the reading.
+        let risk = answers[6]
+            .as_ref()
+            .and_then(|answer| health_factor_of(answer).ok())
+            .map(|health_factor| RiskFacts::Lending { health_factor });
         let zero = format!("0x{}", "0".repeat(40));
         let receipts = [a_token, debt_token]
             .into_iter()
@@ -535,6 +545,7 @@ impl<C: ChainSource> AaveV3<C> {
                 decimals: Some(decimals),
             }],
             read_at: kopek_model::now_iso(),
+            risk,
         }))
     }
 }
@@ -612,6 +623,9 @@ mod tests {
     const SCALED: &str = include_str!("fixtures/aave-v3/scaledBalanceOf.weth.json");
     const ACCOUNT: &str = include_str!("fixtures/aave-v3/getUserAccountData.indebted.json");
     const ACCOUNT_NO_DEBT: &str = include_str!("fixtures/aave-v3/getUserAccountData.no-debt.json");
+    const ACCOUNT_DANGER: &str = include_str!("fixtures/aave-v3/getUserAccountData.danger.json");
+    const ACCOUNT_INFO: &str = include_str!("fixtures/aave-v3/getUserAccountData.info.json");
+    const ACCOUNT_CALM: &str = include_str!("fixtures/aave-v3/getUserAccountData.calm.json");
 
     fn bytes(fixture: &str) -> Vec<u8> {
         let value: Value = serde_json::from_str(fixture).expect("a fixture is JSON");
@@ -1142,6 +1156,94 @@ mod tests {
                 expected
             );
         }
+    }
+
+    /// The WETH reserve of [`weth_node`] on a node whose pool also answers
+    /// `getUserAccountData` with `account`.
+    fn weth_node_with_health(
+        account: &'static str,
+    ) -> impl Fn(&str, &str, &[u8]) -> Option<Vec<u8>> + Send + Sync + 'static {
+        let market = market(Chain::Ethereum).expect("a market");
+        let reserve = weth_node(USER_DATA, SCALED);
+        move |to, selector, calldata| {
+            if to == market.pool && selector == SEL_ACCOUNT_DATA {
+                return Some(bytes(account));
+            }
+            reserve(to, selector, calldata)
+        }
+    }
+
+    #[tokio::test]
+    async fn an_open_reserve_carries_the_account_health_factor_as_a_risk_fact() {
+        for (fixture, expected) in [
+            (ACCOUNT_DANGER, Some("1.05")),
+            (ACCOUNT, Some("1.245")),
+            (ACCOUNT_INFO, Some("1.4")),
+            (ACCOUNT_CALM, Some("1.6")),
+            (ACCOUNT_NO_DEBT, None),
+        ] {
+            let (url, _) = node(weth_node_with_health(fixture)).await;
+            let adapter = AaveV3 {
+                client: stub::client(),
+            };
+            let key = PositionKey::new(PROTOCOL, Chain::Ethereum, WETH);
+            let reading = adapter
+                .read_position(request(&url), &key)
+                .await
+                .expect("a reading")
+                .expect("the position is there");
+            assert_eq!(
+                reading.risk,
+                Some(RiskFacts::Lending {
+                    health_factor: expected.map(amount)
+                })
+            );
+            assert_eq!(
+                reading.stored().legs,
+                reading.legs,
+                "the fact changes nothing of what is stored"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn the_health_factor_rides_the_reserve_batch_and_costs_no_request() {
+        let key = PositionKey::new(PROTOCOL, Chain::Ethereum, WETH);
+        let mut requests = Vec::new();
+        for with_health in [false, true] {
+            let (url, seen) = if with_health {
+                node(weth_node_with_health(ACCOUNT)).await
+            } else {
+                node(weth_node(USER_DATA, SCALED)).await
+            };
+            let adapter = AaveV3 {
+                client: stub::client(),
+            };
+            adapter
+                .read_position(request(&url), &key)
+                .await
+                .expect("a reading")
+                .expect("the position is there");
+            requests.push(seen.lock().expect("log").len());
+        }
+        assert_eq!(requests[0], requests[1]);
+        assert_eq!(requests[1], 2, "the batch and the scaled balance");
+    }
+
+    #[tokio::test]
+    async fn a_node_that_refuses_the_account_data_leaves_the_reading_without_the_fact() {
+        let (url, _) = node(weth_node(USER_DATA, SCALED)).await;
+        let adapter = AaveV3 {
+            client: stub::client(),
+        };
+        let key = PositionKey::new(PROTOCOL, Chain::Ethereum, WETH);
+        let reading = adapter
+            .read_position(request(&url), &key)
+            .await
+            .expect("a refusal of the fact does not fail the read")
+            .expect("the position is there");
+        assert_eq!(reading.risk, None, "unknown, not \"no debt\"");
+        assert_eq!(reading.status, PositionStatus::Open);
     }
 
     #[tokio::test]

@@ -1220,6 +1220,7 @@ mod tests {
                     closed_at: None,
                     tokens: Vec::new(),
                     read_at: "2026-11-16T10:00:00Z".into(),
+                    risk: None,
                 }))
             })
         }
@@ -2053,6 +2054,7 @@ mod tests {
             closed_at: None,
             tokens: Vec::new(),
             read_at: "2026-03-02T10:00:00Z".into(),
+            risk: None,
         };
         let stub = Stub::new(&host.vault, |address, _| one_page(address, 1)).holding((
             vec![reading.clone()],
@@ -2132,6 +2134,7 @@ mod tests {
             closed_at: None,
             tokens: Vec::new(),
             read_at: read_at.into(),
+            risk: None,
         }
     }
 

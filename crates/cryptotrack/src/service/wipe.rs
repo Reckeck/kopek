@@ -84,6 +84,8 @@ pub fn clear_module(doc: &mut VaultDoc, drop_exchange_index: bool) {
     doc.crypto_snapshots.clear();
     doc.crypto_cursors.clear();
     doc.crypto_prices.clear();
+    // The «understood» marks are about findings of the module that is gone.
+    doc.settings.dismissed_crypto_risks.clear();
     for store in &mut doc.stores {
         if store.crypto_account_id.is_some() {
             store.crypto_account_id = None;

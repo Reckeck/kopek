@@ -49,7 +49,7 @@ use kopek_model::{CryptoAsset, CryptoDirection, CryptoLeg, CryptoTx, TokenId};
 use super::tick_math::principal;
 use super::{
     AdapterFuture, Answer, AssetAmount, FeeReading, LegToken, Node, PositionKey, PositionKind,
-    PositionReading, PositionStatus, ProtocolAdapter, ProtocolRequest, U256,
+    PositionReading, PositionStatus, ProtocolAdapter, ProtocolRequest, RiskFacts, U256,
 };
 
 /// The protocol id a position of this protocol stores
@@ -501,6 +501,12 @@ impl<C: ChainSource> UniswapV3<C> {
                 })
                 .collect(),
             read_at: kopek_model::now_iso(),
+            risk: (!closed).then_some(RiskFacts::Pool {
+                tick: state.tick,
+                tick_lower: stored.tick_lower,
+                tick_upper: stored.tick_upper,
+                liquidity_present: stored.liquidity != 0,
+            }),
         })
     }
 }
@@ -1111,6 +1117,78 @@ mod tests {
             "{}",
             reading.legs[1].amount
         );
+    }
+
+    /// The open scenario with the pool's price moved to `tick`: the tick
+    /// word of `slot0` changes (the price word is left as it was, which is
+    /// enough for the range fact) and, as the pool does when it crosses a
+    /// tick, the crossed end's `feeGrowthOutside` flips to `global - outside`.
+    fn scenario_at(tick: i64) -> Scenario {
+        let mut scenario = Scenario::open();
+        let mut slot0 = words_of(&scenario.slot0);
+        slot0[1] = hex(&abi::int_word(tick));
+        scenario.slot0 = hex_of(&slot0);
+        let globals = [scenario.global0.clone(), scenario.global1.clone()];
+        let crossed = |ticks: &str| {
+            let mut words = words_of(ticks);
+            for (side, global) in globals.iter().enumerate() {
+                let global = U256::from_hex(&format!("0x{}", words_of(global)[0])).expect("a word");
+                let outside = U256::from_hex(&format!("0x{}", words[2 + side])).expect("a word");
+                words[2 + side] = hex_word(global.wrapping_sub(outside));
+            }
+            hex_of(&words)
+        };
+        if tick < -201_000 {
+            scenario.lower = crossed(&scenario.lower);
+        }
+        if tick >= -200_000 {
+            scenario.upper = crossed(&scenario.upper);
+        }
+        scenario
+    }
+
+    async fn risk_of(scenario: Scenario) -> Option<RiskFacts> {
+        let (url, _) = node(scenario.handler()).await;
+        adapter_for_tests()
+            .read_position(request(&url), &key())
+            .await
+            .expect("a read")
+            .expect("the position is there")
+            .risk
+    }
+
+    #[tokio::test]
+    async fn an_open_position_carries_its_range_and_the_pool_tick() {
+        for tick in [-200_500, -201_500, -201_000, -200_000, -199_000] {
+            assert_eq!(
+                risk_of(scenario_at(tick)).await,
+                Some(RiskFacts::Pool {
+                    tick,
+                    tick_lower: -201_000,
+                    tick_upper: -200_000,
+                    liquidity_present: true,
+                }),
+                "tick {tick}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_drained_range_says_it_has_no_liquidity_and_a_closed_one_has_no_fact() {
+        let mut drained = Scenario::open();
+        drained.positions = fixture!("positions.drained");
+        assert_eq!(
+            risk_of(drained).await,
+            Some(RiskFacts::Pool {
+                tick: -200_500,
+                tick_lower: -201_000,
+                tick_upper: -200_000,
+                liquidity_present: false,
+            })
+        );
+        let mut closed = Scenario::open();
+        closed.positions = fixture!("positions.closed");
+        assert_eq!(risk_of(closed).await, None);
     }
 
     #[tokio::test]
