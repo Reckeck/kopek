@@ -1,0 +1,22 @@
+{
+  "noticeDelivery.title": "Как приходят",
+  "noticeDelivery.system": "Системные уведомления",
+  "noticeDelivery.systemHint": "вместе с колокольчиком в приложении",
+  "noticeDelivery.systemHintBackground": "приходят, даже когда приложение закрыто",
+  "noticeDelivery.hideDetails": "Скрывать подробности, пока приложение заблокировано",
+  "noticeDelivery.hideDetailsHint": "без названий и сумм, только «Подробности — после разблокировки»",
+  "noticeDelivery.blockedTitle": "Уведомления выключены в системе",
+  "noticeDelivery.blockedHint": "Android не показывает уведомления Kopek. Разрешите их в системных настройках.",
+  "noticeDelivery.openSettings": "Открыть настройки",
+  "noticeDelivery.inexactTitle": "Уведомления могут опаздывать",
+  "noticeDelivery.inexactHint": "Система не даёт приложению точное время: напоминание может прийти заметно позже.",
+  "noticeDelivery.allowExact": "Разрешить",
+  "noticeDelivery.memoryTitle": "Только пока приложение запущено",
+  "noticeDelivery.memoryHint": "На этом устройстве не удалось сохранить расписание. Уведомления приходят, пока Kopek открыт или свёрнут.",
+  "noticeDelivery.openFailed": "Не удалось открыть системные настройки",
+  "tour.noticeDelivery.title": "Как приходят",
+  "tour.noticeDelivery.body": "Системные уведомления приходят вместе с колокольчиком в приложении, на телефоне — даже когда оно закрыто. Названия и суммы можно скрыть, пока приложение заблокировано.",
+  "whatsNew.android-bg-notify.title": "Уведомления на телефоне, когда приложение закрыто",
+  "whatsNew.android-bg-notify.closed": "Напоминания и платежи на Android приходят вовремя, даже если приложение закрыто или телефон перезагружался. Разблокировать хранилище для этого не нужно.",
+  "whatsNew.android-bg-notify.delivery": "В «Уведомления → Настройки» появился блок «Как приходят»: системные уведомления и скрытие названий и сумм, пока приложение заблокировано."
+}

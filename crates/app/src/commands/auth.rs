@@ -118,6 +118,9 @@ pub async fn create_vault(
         )?;
     }
     store_vault(&state, vault)?;
+    // The vault is open: Android's plan stays silent from here.
+    #[cfg(target_os = "android")]
+    crate::platform_notify::set_open(&app, true);
     // The base currency lives in the app config, so push it into the new vault
     // before reading the info back out.
     app_settings::sync_base_currency(&state, &app);
@@ -192,6 +195,9 @@ pub(crate) async fn unlock_with(
     crate::platform_fs::attach_mirror(app, &mut vault);
     crate::vault_writer::install(&mut vault);
     store_vault(state, vault)?;
+    // The vault is open: Android's plan stays silent from here.
+    #[cfg(target_os = "android")]
+    crate::platform_notify::set_open(app, true);
     // The base currency lives in the app config, so push it into the opened
     // vault before reading the info back out.
     app_settings::sync_base_currency(state, app);
@@ -275,6 +281,11 @@ fn close_session_for(app: &AppHandle, reason: LockReason) -> kopek_base::Result<
 /// Leave the sandbox if it is open, announcing it. Whether it was open.
 pub(crate) fn leave_sandbox(app: &AppHandle, state: &AppState) -> bool {
     let left = crate::commands::sandbox::leave(app, state);
+    // Back to the locked real vault: Android fires its plan again.
+    #[cfg(target_os = "android")]
+    if left {
+        crate::platform_notify::set_open(app, false);
+    }
     announce_sandbox_leave(left, &mut AppLockSteps { app })
 }
 
@@ -377,6 +388,9 @@ impl LockSteps for AppLockSteps<'_> {
 
     fn snapshot(&mut self) {
         crate::scheduler::snapshot_tick(self.app, true);
+        // From here Android fires the plan the snapshot left it.
+        #[cfg(target_os = "android")]
+        crate::platform_notify::set_open(self.app, false);
     }
 
     fn stop_sync(&mut self) {

@@ -107,6 +107,18 @@ export const notificationsCommands: MockCommands = {
   notification_storage: (_call) => {
     return resolve('memory')
   },
+  // Android only; `null` elsewhere. A test (or a console) sets `__mockBackgroundNotify` to see the phone's states.
+  notify_background_status: (_call) => {
+    const set = (globalThis as { __mockBackgroundNotify?: BackgroundNotifyStatus | null }).__mockBackgroundNotify
+    return resolve(set ?? null)
+  },
+  open_exact_alarm_settings: (_call) => {
+    const scope = globalThis as { __mockBackgroundNotify?: BackgroundNotifyStatus | null }
+    // The user allows them on the system page.
+    if (scope.__mockBackgroundNotify)
+      scope.__mockBackgroundNotify = { ...scope.__mockBackgroundNotify, exact_alarms_allowed: true }
+    return resolve(null)
+  },
   get_autostart: (_call) => {
     return resolve(mockAutostart.value)
   },

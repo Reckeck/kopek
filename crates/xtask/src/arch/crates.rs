@@ -193,6 +193,7 @@ pub const TABLE: &[Row] = &[
             "tauri-plugin-biometric",
             "tauri-plugin-insets",
             "tauri-plugin-net",
+            "tauri-plugin-notify",
             "tauri-plugin-saf",
         ],
     },
@@ -219,6 +220,10 @@ pub const TABLE: &[Row] = &[
     },
     Row {
         name: "tauri-plugin-net",
+        uses: &[],
+    },
+    Row {
+        name: "tauri-plugin-notify",
         uses: &[],
     },
     Row {

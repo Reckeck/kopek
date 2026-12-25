@@ -132,4 +132,39 @@ pub async fn notification_storage(state: State<'_, AppState>) -> Result<String, 
     Ok(if persistent { "keyring" } else { "memory" }.into())
 }
 
-ipc_commands!(notifications_commands, NOTIFICATIONS_NAMES, commands::notifications: [list_notifications, mark_notifications_read, send_test_notification, notification_permission, get_autostart, set_autostart, notification_storage]);
+/// Android: whether notices can reach the user while the app is closed.
+/// `None` elsewhere, where they come only while the app runs.
+#[tauri::command]
+pub async fn notify_background_status(
+    app: AppHandle,
+) -> Result<Option<kopek_usecases::ipc_contract::BackgroundNotifyStatus>, IpcError> {
+    #[cfg(target_os = "android")]
+    {
+        Ok(crate::platform_notify::status(&app).map(|status| {
+            kopek_usecases::ipc_contract::BackgroundNotifyStatus {
+                notifications_allowed: status.notifications_allowed,
+                exact_alarms_allowed: status.exact_alarms_allowed,
+                keystore_ok: status.keystore_ok,
+            }
+        }))
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = &app;
+        Ok(None)
+    }
+}
+
+/// "Allow" on the exact-alarm hint: the system page where the user lets the
+/// app wake at an exact minute (Android 12; elsewhere there is nothing to open).
+#[tauri::command]
+pub async fn open_exact_alarm_settings(app: AppHandle) -> Result<(), IpcError> {
+    #[cfg(target_os = "android")]
+    if crate::platform_notify::open_exact_alarm_settings(&app) {
+        return Ok(());
+    }
+    let _ = &app;
+    Err(IpcError::from(kopek_base::Error::Unsupported))
+}
+
+ipc_commands!(notifications_commands, NOTIFICATIONS_NAMES, commands::notifications: [list_notifications, mark_notifications_read, send_test_notification, notification_permission, get_autostart, set_autostart, notification_storage, notify_background_status, open_exact_alarm_settings]);

@@ -38,7 +38,10 @@ export const SETTINGS_TOURS: Record<string, TourStep[]> = {
     { target: 'sync-transfer', key: 'settingsScreen.syncTransfer', side: 'top' },
   ],
   'settings-sync-history': [{ target: 'settings-sync-history', key: 'settingsScreen.syncHistory', side: 'bottom' }],
-  'settings-notifications': [{ target: 'settings-notifications', key: 'settingsScreen.notifications', side: 'bottom' }],
+  'settings-notifications': [
+    { target: 'notice-delivery', key: 'noticeDelivery', side: 'bottom' },
+    { target: 'settings-notifications', key: 'settingsScreen.notifications', side: 'bottom' },
+  ],
   'settings-device': [
     { target: 'settings-autostart', key: 'settingsScreen.autostart', side: 'bottom' },
     { target: 'settings-quick-add', key: 'quickAdd.shortcutTour', side: 'bottom' },

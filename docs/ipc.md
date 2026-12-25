@@ -804,6 +804,8 @@ The graph is stored in the vault as JSON (`WorkflowGraph { version, nodes, edges
 | `send_test_notification` | — | `()` — show a test notification (a system one — even if they are turned off) |
 | `notification_permission` | `request: bool` | `"granted" \| "denied" \| "prompt"` — whether the system allows notifications; `request` — ask |
 | `notification_storage` | — | `"keyring" \| "memory"` — where the notification schedule for a locked vault lives: an encrypted file with a key in the system keyring, or memory only |
+| `notify_background_status` | — | `BackgroundNotifyStatus { notifications_allowed, exact_alarms_allowed, keystore_ok } \| null` — Android: whether notices reach the user with the app closed (the system shows them, alarms are exact, the schedule can be kept); `null` on every other platform |
+| `open_exact_alarm_settings` | — | `()`; Android 12: opens the system page where exact alarms are allowed for the app; `UNSUPPORTED` elsewhere |
 | `get_autostart` / `set_autostart` | — / `enabled: bool` | `bool` — launch at system sign-in (`tauri-plugin-autostart`, the argument `--hidden`: the window is not shown, the app is in the tray) |
 | `dev_dump_vault` | — | `DevDumpVaultOutput { json }` — the decrypted `VaultDoc` as one pretty JSON (the DEV screen only) Development builds only: the command does not exist in release builds |
 | `dev_export_vault` | — | `Option<String>` — the path of the written file, `None` if the user closed the dialog. Rust does the native save dialog + the write: the webview cannot download files (`URL.createObjectURL` + `<a download>` does not work in WebKitGTK) Development builds only: the command does not exist in release builds |

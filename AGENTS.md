@@ -71,6 +71,7 @@ crates/usecases/      # kopek-usecases: Session (service/), scenarios (usecases/
 crates/testkit/       # kopek-testkit: property strategies, in-memory persistence, record builders (dev-only)
 crates/plugin-saf/    # Android: document picker with a persistent grant (Kotlin), android target only
 crates/plugin-net/    # Android: LAN sync multicast lock + Keystore-wrapped device key
+crates/plugin-notify/ # Android: notices while the app is closed (Keystore-wrapped snapshot key, sealed plan)
 crates/plugin-biometric/ # Android: biometric quick unlock (Keystore key behind BiometricPrompt)
 crates/plugin-insets/ # Android: system bars for the webview (inset CSS variables, bar icons)
 crates/app-macros/    # kopek-app-macros: the #[ipc] attribute for crates/app commands

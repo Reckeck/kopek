@@ -16,7 +16,7 @@
 #   frontend-static bin/xtask check @static in ci-node: lint, typecheck, vitest, static checks
 #   frontend-e2e    bin/xtask check e2e --shard K/N in ci-node: the flow tests, a matrix of 4 shares of the files
 #   frontend-layout bin/xtask check layout links (full by default) in ci-node, a matrix of 6 shards of their units
-#   check-android   bin/xtask check platform:android in ci-android (NDK in the image)
+#   check-android   bin/xtask check platform:android in ci-android (NDK in the image): clippy, then the plugins' Kotlin (compile + unit tests)
 #   clippy-windows  native clippy on windows-latest        } xtask's platform:windows/macos need
 #   clippy-macos    cargo xtask check platform:macos       } cargo-xwin / a Mac: left out of check-lint
 #   ci-ok           the one job branch protection requires
@@ -772,8 +772,24 @@ jobs:
         with:
           path: .cache/sccache
           key: ${{ steps.key.outputs.key }}
+      # Gradle and its downloads for the Kotlin step (scripts/ci/android-plugins-check.sh keeps
+      # them in .cache/gradle): without the cache every run fetches Gradle, AGP and Kotlin again.
+      # The key changes only with the Gradle build of the plugins, so a save is rare.
+      - name: Restore the Gradle cache of the Kotlin step
+        id: gradle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/gradle
+          key: kotlin-plugins-${{ hashFiles('scripts/ci/android-plugins/**', 'scripts/ci/android-plugins-check.sh', 'scripts/ci/gradle/**', 'crates/plugin-*/android/build.gradle.kts') }}
+          restore-keys: kotlin-plugins-
       - name: xtask check platform:android
         run: bin/xtask check platform:android
+      - name: Save the Gradle cache of the Kotlin step
+        if: always() && steps.gradle.outputs.cache-hit != 'true' && hashFiles('.cache/gradle/kopek-dist/**') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/gradle
+          key: ${{ steps.gradle.outputs.cache-primary-key }}
       - name: sccache stats
         if: always()
         run: sccache --show-stats | grep -E '^(Compile requests|Cache hits|Cache misses) ' || true

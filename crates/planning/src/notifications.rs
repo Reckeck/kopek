@@ -20,7 +20,7 @@ pub use kopek_model::{notice_at, notice_title};
 
 /// A reminder older than this is not announced any more: after a long time
 /// away the user gets the list, not a flood.
-const REMINDER_STALE_SECS: i64 = 7 * 86_400;
+pub const REMINDER_STALE_SECS: i64 = 7 * 86_400;
 
 /// Share of a budget's limit that warns.
 const BUDGET_WARN_PERCENT: i64 = 90;

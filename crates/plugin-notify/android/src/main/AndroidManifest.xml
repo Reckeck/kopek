@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Notices while the app is closed (docs/architecture.md, "Android plugins"). -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Alarms are cleared by a reboot: the plan is armed again after it. -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <!-- A reminder fires at its minute. Android 13+ grants USE_EXACT_ALARM at install (the app is
+       distributed as an APK, not through Google Play); Android 12 has only SCHEDULE_EXACT_ALARM. -->
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+  <uses-permission
+    android:name="android.permission.SCHEDULE_EXACT_ALARM"
+    android:maxSdkVersion="32" />
+
+  <application>
+    <!-- The alarm of the earliest notice of the plan. -->
+    <receiver
+      android:name="io.kopek.notify.NoticeAlarmReceiver"
+      android:exported="false" />
+    <!-- Protected system broadcasts: they reach a receiver that is not exported. -->
+    <receiver
+      android:name="io.kopek.notify.NoticeBootReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

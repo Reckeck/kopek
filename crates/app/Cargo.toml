@@ -75,6 +75,8 @@ ring = "0.17"
 tauri-plugin-saf = { path = "../plugin-saf" }
 # LAN sync: multicast lock and the Keystore-wrapped device key (src/platform_net.rs).
 tauri-plugin-net = { path = "../plugin-net" }
+# Notices while the app is closed: the Keystore-wrapped snapshot key (src/platform_notify.rs).
+tauri-plugin-notify = { path = "../plugin-notify" }
 # System bars: inset CSS variables, icon colour, minimise on Back (src/commands/mobile.rs).
 tauri-plugin-insets = { path = "../plugin-insets" }
 # Quick unlock: Keystore key + BiometricPrompt (src/biometric/android.rs).

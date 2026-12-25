@@ -31,6 +31,39 @@ for (const width of [360, 390, 1280] as const) {
   })
 }
 
+// android-bg-notify: «Как приходят» on top of the settings view. A desktop shows the two switches; a phone also says
+// what stands between a notice and a closed app (the mock answers what `__mockBackgroundNotify` holds).
+for (const width of [360, 390, 1280] as const) {
+  test(`${width}: «Как приходят» shows the switches, the phone's hint and fits`, async ({ app }) => {
+    await app.unlock({ locale: 'ru' })
+    await app.at('/notifications?view=settings', { width })
+    await app.waitFor(`return document.querySelector('[data-notice-delivery]') !== null`, 'the delivery card')
+    expect(
+      await app.page.eval<number>(`return document.querySelectorAll('[data-notice-delivery] [role=switch]').length`),
+    ).toBe(2)
+    // A desktop answers `null`: no hint (the answer of an earlier phone state is replaced on arrival).
+    await app.waitFor(`return document.querySelector('[data-notice-delivery-hint]') === null`, 'no hint on a desktop')
+    await app.screenshot(`notice-delivery-desktop-${width}`)
+
+    for (const [kind, status] of [
+      ['blocked', { notifications_allowed: false, exact_alarms_allowed: true, keystore_ok: true }],
+      ['inexact', { notifications_allowed: true, exact_alarms_allowed: false, keystore_ok: true }],
+    ] as const) {
+      await app.page.eval(`globalThis.__mockBackgroundNotify = ${JSON.stringify(status)}`)
+      await app.at('/notifications', { width })
+      await app.at('/notifications?view=settings', { width })
+      await app.waitFor(
+        `return document.querySelector('[data-notice-delivery-hint="${kind}"]') !== null`,
+        `the ${kind} hint`,
+      )
+      console.info(`notice delivery ${width} ${kind}: scrollWidth/clientWidth ${await app.page.eval<string>(widths)}`)
+      expect(await app.page.eval<boolean>(fits)).toBe(true)
+      await app.screenshot(`notice-delivery-${kind}-${width}`)
+    }
+    await app.page.eval(`globalThis.__mockBackgroundNotify = null`)
+  })
+}
+
 test('?new=reminder opens the new reminder over the reminders view', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await app.at('/notifications?new=reminder', { width: 390 })
