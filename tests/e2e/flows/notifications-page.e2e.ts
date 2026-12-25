@@ -38,6 +38,13 @@ test('?new=reminder opens the new reminder over the reminders view', async ({ ap
   await app.waitFor(`return document.querySelector('${PART.reminders}') !== null`, 'the reminders view')
 })
 
+test('?new=alert opens a new price alert over the alerts view', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.at('/notifications?new=alert', { width: 1280 })
+  await app.waitFor(`return document.querySelector('[data-overlay="price-alert"]') !== null`, 'the price alert dialog')
+  await app.waitFor(`return document.querySelector('${PART.alerts}') !== null`, 'the alerts view')
+})
+
 test('the settings row leads to the page; the old addresses are gone', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   await app.at('/settings?section=accounting', { width: 1280 })
