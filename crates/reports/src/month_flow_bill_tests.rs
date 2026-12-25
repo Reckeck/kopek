@@ -1,5 +1,6 @@
 use pretty_assertions::assert_eq;
 
+use kopek_household::utilities::month_period;
 use kopek_model::{PropertyInfo, StoreKind, Transaction, UtilityItem, UtilityKind, VaultDoc};
 use kopek_money::books::Books;
 use kopek_planning::flows::Basis;
@@ -138,4 +139,53 @@ fn a_paid_bill_gives_no_row() {
     }
     doc.transactions = vec![paid];
     assert_eq!(bill_row(&fixed_rows(doc)), None);
+}
+
+fn rent_payment(period_month: Option<&str>) -> Transaction {
+    let mut paid = payment(BANK, "500", &["utilities"], "2026-12-02T05:00:00Z");
+    if let Transaction::Payment(inner) = &mut paid {
+        inner.meta.utility_item_id = Some("rent".into());
+        inner.meta.id = "tx-rent".into();
+        inner.meta.period = period_month
+            .map(|month| month_period(kopek_base::calendar::parse_month(month).expect("a month")));
+    }
+    paid
+}
+
+fn rent_row(rows: &[FlowRow]) -> Option<&FlowRow> {
+    rows.iter().find(|row| row.key == "utility:rent")
+}
+
+#[test]
+fn rent_paid_in_its_month_settles_the_row() {
+    let mut doc = doc(3);
+    doc.transactions = vec![rent_payment(None)];
+    let rows = fixed_rows(doc);
+    let row = rent_row(&rows).expect("the rent row");
+    assert_eq!(row.status, FlowStatus::Done);
+    assert_eq!(row.actual, money("500"));
+    assert_eq!(row.tx_ids, vec!["tx-rent".to_string()]);
+    assert_eq!(
+        rows.iter()
+            .filter(|row| row.tx_ids.contains(&"tx-rent".to_string()))
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn rent_paid_for_last_month_leaves_the_row_overdue() {
+    let mut doc = doc(3);
+    doc.transactions = vec![rent_payment(Some("2026-11"))];
+    let rows = fixed_rows(doc);
+    let row = rent_row(&rows).expect("the rent row");
+    assert_eq!(row.status, FlowStatus::Overdue);
+    assert_eq!(row.actual, money("0"));
+}
+
+#[test]
+fn unpaid_rent_stays_overdue() {
+    let rows = fixed_rows(doc(3));
+    let row = rent_row(&rows).expect("the rent row");
+    assert_eq!(row.status, FlowStatus::Overdue);
 }
