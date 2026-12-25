@@ -51,5 +51,11 @@
   "whatsNew.capitalArchive.title": "Capital: archive, debts and “Renting”",
   "whatsNew.capitalArchive.archive": "“Archive · N” at the bottom of “What it is made of”: archived accounts and archived property, apart; “Restore” puts an account back into its class.",
   "whatsNew.capitalArchive.debts": "Loans are a class of their own, “Debts”, and no longer lower “Everyday”; a rented home sits under “Renting”, after the property you own.",
-  "whatsNew.capitalArchive.add": "“Add account” is in the head of the list now, and a class has its own “+” that opens the right kind at once. The line under a name says the address, the model or the sub-account kind, not the class."
+  "whatsNew.capitalArchive.add": "“Add account” is in the head of the list now, and a class has its own “+” that opens the right kind at once. The line under a name says the address, the model or the sub-account kind, not the class.",
+  "capitalScreen.at.label": "As of {date}",
+  "capitalScreen.at.today": "Today",
+  "tour.capital.at.title": "Capital on a day",
+  "tour.capital.at.body": "Pick a day to see what you held then — the total, the classes and every account. A period chosen under the chart does the same for its last day. «Today» brings the live figures back.",
+  "whatsNew.capitalAt.title": "Capital on any day",
+  "whatsNew.capitalAt.date": "Pick a day above the capital: the total, the classes and the accounts show what they held then, valued at that day's rates. A period chosen under the chart reads at its last day; «Today» returns."
 }

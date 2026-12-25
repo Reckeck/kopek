@@ -137,7 +137,7 @@ export const TOURS: Record<string, TourStep[]> = {
   // «Капитал» (Q37): the capital and its chart, what it is made of by class, then «Добавить счёт».
   'money-wealth': [
     { target: 'wealth-head', key: 'money.wealthHead', side: 'bottom' },
-    // A drag across the chart picks a span (`chart-span`).
+    { target: 'capital-at', key: 'capital.at', side: 'bottom' },
     { target: 'chart-span', key: 'chartSpan.drag', side: 'bottom' },
     { target: 'capital-classes', key: 'capital.classes', side: 'top' },
     { target: 'capital-transit', key: 'capital.transit', side: 'top' },
