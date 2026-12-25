@@ -41,6 +41,10 @@ pub struct NotifyMemory {
     /// Android fires the scheduled notices from a plan it was handed: the
     /// locked app then tells none itself. Always false elsewhere.
     pub armed: bool,
+    /// Android: the keys the vault's log held when the snapshot was taken,
+    /// to arm the plan again with no vault at hand (after the sandbox).
+    #[cfg(target_os = "android")]
+    pub logged: std::collections::HashSet<String>,
     pub last_snapshot: Option<Instant>,
     pub last_alert_check: Option<Instant>,
 }

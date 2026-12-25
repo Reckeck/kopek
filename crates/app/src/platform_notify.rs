@@ -25,13 +25,8 @@ pub fn unwrap_secret(app: &AppHandle, sealed: &[u8]) -> Option<Vec<u8>> {
 
 /// Hand Android the plan of the kept snapshot, or take it away when there is
 /// nothing it may fire (a sync client, system notices off, no Keystore).
-pub fn push_plan(
-    app: &AppHandle,
-    memory: &mut NotifyMemory,
-    logged: &HashSet<String>,
-    now: i64,
-    ru: bool,
-) {
+/// What the vault's log holds is `memory.logged`.
+pub fn push_plan(app: &AppHandle, memory: &mut NotifyMemory, now: i64, ru: bool) {
     let shown: HashSet<String> = memory
         .shown
         .iter()
@@ -41,7 +36,7 @@ pub fn push_plan(
         .snapshot
         .as_ref()
         .filter(|_| memory.persistent)
-        .and_then(|snapshot| crate::notify_plan::plan(snapshot, &shown, logged, now, ru));
+        .and_then(|snapshot| crate::notify_plan::plan(snapshot, &shown, &memory.logged, now, ru));
     memory.armed = match plan {
         Some(plan) => app.notify_bg().arm(&plan).is_ok(),
         None => {
@@ -49,6 +44,19 @@ pub fn push_plan(
             false
         }
     };
+}
+
+/// Take the plan away: the sandbox is open, nothing of the real vault fires.
+pub fn disarm(app: &AppHandle, memory: &mut NotifyMemory) {
+    let _ = app.notify_bg().disarm();
+    memory.armed = false;
+}
+
+/// The notification id Android's plan shows a notice under: Kotlin's
+/// `key.hashCode()`. The app shows the same notice under the same id, so one
+/// told by both replaces itself instead of doubling.
+pub fn notice_id(key: &str) -> i32 {
+    crate::notify_plan::java_hash(key)
 }
 
 /// The vault is open (the app tells the notices) or locked (Android does).

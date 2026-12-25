@@ -254,14 +254,50 @@ pub fn deliver(app: &AppHandle, records: Vec<NoticeRecord>, force: bool) {
             });
     if system {
         for record in records {
-            let _ = app
-                .notification()
-                .builder()
-                .title(&record.title)
-                .body(&record.body)
-                .show();
+            let _ = system_notice(app, &record).show();
         }
     }
+}
+
+/// A system notice of a record. On Android its id comes from the record's
+/// key, as in the plan Android fires with the app closed: the same notice
+/// told from both sides replaces itself.
+fn system_notice(
+    app: &AppHandle,
+    record: &NoticeRecord,
+) -> tauri_plugin_notification::NotificationBuilder<tauri::Wry> {
+    let builder = app
+        .notification()
+        .builder()
+        .title(&record.title)
+        .body(&record.body);
+    #[cfg(target_os = "android")]
+    let builder = builder.id(crate::platform_notify::notice_id(&record.key));
+    builder
+}
+
+/// Android: the sandbox opened. Nothing of the real vault fires meanwhile.
+#[cfg(target_os = "android")]
+pub fn disarm_for_sandbox(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if let Ok(mut notify) = state.notify.lock() {
+        crate::platform_notify::disarm(app, &mut notify);
+        crate::notify_store::save(app, &mut notify);
+    }
+    crate::platform_notify::set_open(app, true);
+}
+
+/// Android: the sandbox closed and the real vault is locked as it was. Arm
+/// its plan again from the kept snapshot and hand the notices over.
+#[cfg(target_os = "android")]
+pub fn rearm_after_sandbox(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let ru = russian(app);
+    if let Ok(mut notify) = state.notify.lock() {
+        crate::platform_notify::push_plan(app, &mut notify, now_secs(), ru);
+        crate::notify_store::save(app, &mut notify);
+    }
+    crate::platform_notify::set_open(app, false);
 }
 
 /// Whether the open session is an emulation copy (`Session::sandbox`): an
@@ -375,7 +411,8 @@ pub fn snapshot_tick(app: &AppHandle, force: bool) {
             crate::notify_store::save(app, &mut notify);
             #[cfg(target_os = "android")]
             {
-                crate::platform_notify::push_plan(app, &mut notify, &logged, now_secs(), ru);
+                notify.logged = logged;
+                crate::platform_notify::push_plan(app, &mut notify, now_secs(), ru);
                 crate::notify_store::save(app, &mut notify);
             }
         }
@@ -571,12 +608,7 @@ fn show_locked(app: &AppHandle, records: Vec<NoticeRecord>, system: bool) {
     for record in records {
         let _ = Notification::emit(app, &record);
         if system {
-            let _ = app
-                .notification()
-                .builder()
-                .title(&record.title)
-                .body(&record.body)
-                .show();
+            let _ = system_notice(app, &record).show();
         }
     }
 }
@@ -1257,6 +1289,65 @@ mod tests {
             .fired_alerts
             .push(("alert".into(), "2026-03-01T10:00:00Z".into()));
         notify
+    }
+
+    /// What Android showed with the app closed lands in the vault's log
+    /// once, however often its journal was handed over (a crash between the
+    /// save and the ack repeats it) and however often the merge runs.
+    #[test]
+    fn drained_notices_are_logged_once() {
+        use tauri_plugin_notify::BgShown;
+
+        let (_dir, mut vault) = alert_vault();
+        let journal = || {
+            vec![BgShown {
+                key: "reminder:one:2026-03-01T10:00:00Z".into(),
+                category: "reminder".into(),
+                title: "Reminder".into(),
+                body: "Pay".into(),
+                link: None,
+                at: "2026-03-01T10:00:00Z".into(),
+                delivered_at: "2026-03-01T10:00:02Z".into(),
+            }]
+        };
+        let logged = |vault: &Session| {
+            vault
+                .doc
+                .notification_log
+                .iter()
+                .filter(|record| record.key == "reminder:one:2026-03-01T10:00:00Z")
+                .count()
+        };
+        let memory = |vault: &Session| NotifyMemory {
+            snapshot: Some(kopek_reports::notify_snapshot::NotificationSnapshot {
+                vault_id: vault.doc.id.clone(),
+                ..Default::default()
+            }),
+            ..NotifyMemory::default()
+        };
+
+        let mut notify = memory(&vault);
+        crate::notify_plan::drain_into(&mut notify, crate::notify_plan::records(journal()));
+        crate::notify_plan::drain_into(&mut notify, crate::notify_plan::records(journal()));
+        let found = take_locked(&mut notify).expect("a notice was shown");
+        assert!(merge_findings(&mut vault, found, true));
+        assert_eq!(logged(&vault), 1);
+        assert_eq!(
+            vault
+                .doc
+                .notification_log
+                .last()
+                .map(|record| record.delivered_at.as_str()),
+            Some("2026-03-01T10:00:02Z"),
+            "the log keeps when Android showed it"
+        );
+
+        // The ack was lost: the same journal comes again after the merge.
+        let mut notify = memory(&vault);
+        crate::notify_plan::drain_into(&mut notify, crate::notify_plan::records(journal()));
+        let found = take_locked(&mut notify).expect("the same notice again");
+        assert!(merge_findings(&mut vault, found, true));
+        assert_eq!(logged(&vault), 1);
     }
 
     #[test]

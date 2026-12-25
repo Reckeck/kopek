@@ -116,6 +116,13 @@ pub fn drain_into(memory: &mut NotifyMemory, records: Vec<NoticeRecord>) -> Vec<
     fresh
 }
 
+/// Java's `String.hashCode()`: over UTF-16 units, wrapping in 32 bits.
+pub fn java_hash(text: &str) -> i32 {
+    text.encode_utf16().fold(0i32, |hash, unit| {
+        hash.wrapping_mul(31).wrapping_add(i32::from(unit))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use kopek_reports::notify_snapshot::ScheduledNotice;
@@ -222,6 +229,15 @@ mod tests {
         assert_eq!(records.len(), 1);
         assert_eq!(records[0].key, "odd");
         assert_eq!(records[0].link, None);
+    }
+
+    /// Values of `"…".hashCode()` on the JVM.
+    #[test]
+    fn the_notice_id_is_javas_string_hash() {
+        assert_eq!(java_hash(""), 0);
+        assert_eq!(java_hash("abc"), 96_354);
+        assert_eq!(java_hash("reminder:one:2026-12-25T10:00:00Z"), -45_715_385);
+        assert_eq!(java_hash("Привет"), 1_177_014_952);
     }
 
     /// A crash between the save and the ack hands the same journal over again.
