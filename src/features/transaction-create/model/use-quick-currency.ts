@@ -8,6 +8,7 @@ import {
   quickToAssetCode,
   type QuickFormState,
 } from '../lib/quick-form'
+import { keepsPick } from '../lib/quick-pick'
 import { useAmountCurrency } from './use-amount-currency'
 import type { QuickForeign } from './use-quick-foreign'
 import { useQuickAsset } from './use-quick-asset'
@@ -35,7 +36,12 @@ export function useQuickCurrency(form: Ref<QuickFormState>, foreign?: QuickForei
   )
   const code = (field: 'assetCode' | 'toAssetCode') =>
     computed({ get: () => form.value[field], set: (value: string) => (form.value[field] = value) })
-  const gaveCurrency = useAmountCurrency(() => form.value.storeId, code('assetCode'))
+  const gaveCurrency = useAmountCurrency(
+    () => form.value.storeId,
+    code('assetCode'),
+    undefined,
+    () => keepsPick(form.value.kind),
+  )
   const gotCurrencyChips = useAmountCurrency(() => form.value.toStoreId, code('toAssetCode'))
   const amountCurrency = computed(() =>
     form.value.kind === 'transfer' && form.value.fromContactId ? gotCurrencyChips : gaveCurrency,

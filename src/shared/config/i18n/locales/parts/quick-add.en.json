@@ -26,5 +26,6 @@
   "quickAdd.saveFailed": "Could not save: {reason}. The form is kept.",
   "quickAdd.retry": "Retry",
   "quickAdd.saveAgain": "Save again",
-  "quickAdd.moreName.note": "note"
+  "quickAdd.moreName.note": "note",
+  "quickAdd.pickRefused": "{code} can't be held on this account"
 }

@@ -66,7 +66,7 @@ import { QuickSideContactEditor, QuickSideContacts } from '../quick-side-contact
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const phone = useIsPhone()
-const { tree, walletIds, requestHere } = useQuickWallets()
+const { tree, walletIds, defaultIds, requestHere } = useQuickWallets()
 const form = ref<QuickFormState>(emptyQuickForm())
 const more = ref(emptyQuickMore())
 const edit = useQuickEdit(form, more, () => (open.value = false))
@@ -147,10 +147,10 @@ watch(
   { immediate: true },
 )
 watch(walletIds, (ids) => {
-  if (open.value && !form.value.storeId && !form.value.fromContactId) form.value.storeId = ids[0] ?? ''
+  if (open.value && !form.value.storeId && !form.value.fromContactId) form.value.storeId = defaultIds.value[0] ?? ids[0] ?? ''
 })
 function start() {
-  form.value = startForm(requestHere(), walletIds.value, toLocalInput(new Date().toISOString()))
+  form.value = startForm(requestHere(), walletIds.value, toLocalInput(new Date().toISOString()), defaultIds.value)
   more.value = startMore(quickAddRequest.value)
   hold(Boolean(quickAddRequest.value?.edit), more.value)
   cashback.reset()
