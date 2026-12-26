@@ -4009,6 +4009,7 @@
   "vaultBackups.last": "Latest",
   "vaultBackups.none": "No backups yet",
   "vaultBackups.created": "Backup saved",
+  "vaultBackups.createdDetail": "Saved {when} · {name}",
   "vaultBackups.createFailed": "Could not make a backup",
   "vaultBackups.restoreTitle": "Restore from a backup",
   "vaultBackups.restoreHint": "Pick the backup to return the vault to.",

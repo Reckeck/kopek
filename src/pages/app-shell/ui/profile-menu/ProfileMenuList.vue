@@ -18,6 +18,8 @@ import type { ProfileGroup } from './use-profile-menu'
 const props = defineProps<{ groups: ProfileGroup[] }>()
 
 const ROW = 'gap-3 rounded-none py-0 -mx-4 w-[calc(100%+2rem)] px-4 md:-mx-6 md:w-[calc(100%+3rem)] md:px-6'
+/** «Забыть на этом устройстве» removes the vault from the history: the destructive token, as the other destructive actions. */
+const DESTRUCTIVE = 'text-destructive hover:text-destructive'
 </script>
 
 <template>
@@ -29,20 +31,21 @@ const ROW = 'gap-3 rounded-none py-0 -mx-4 w-[calc(100%+2rem)] px-4 md:-mx-6 md:
           <Button
             variant="ghost"
             size="block"
-            :class="ROW"
+            :class="[ROW, entry.destructive && DESTRUCTIVE]"
             :aria-busy="entry.busy || undefined"
             :data-profile-item="entry.id"
             @click="entry.run()"
           >
-            <ListRow :icon="entry.icon" :title="entry.label" size="compact" class="min-w-0 flex-1" />
+            <ListRow :icon="entry.icon" :title="entry.label" size="compact" class="min-w-0 max-w-full flex-auto shrink-0" />
             <span
               v-if="entry.value"
-              class="min-w-0 max-w-[45%] shrink truncate text-sm text-muted-foreground"
+              class="min-w-0 max-w-[45%] shrink-[1000] truncate text-sm text-muted-foreground"
               data-profile-value
             >{{ entry.value }}</span>
             <Badge v-if="entry.badge" class="shrink-0 tabular-nums" data-profile-badge>{{ entry.badge }}</Badge>
             <Spinner v-if="entry.busy" class="size-4.5 shrink-0 text-muted-foreground" />
             <ChevronRight v-else-if="entry.leads" class="size-4.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span v-else-if="entry.value" class="size-4.5 shrink-0" aria-hidden="true" />
           </Button>
         </li>
       </ul>

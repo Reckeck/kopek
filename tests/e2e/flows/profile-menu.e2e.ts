@@ -202,3 +202,33 @@ test('«Курсы» splits fiat and coins, moves and removes a rate; coins hide
   await app.cryptoModule(false)
   await app.waitFor(`return document.querySelector('[data-rates-group="crypto"]') === null`, 'the coins hidden')
 })
+
+// Walk-fixes T4: the row label is never cut by the status text; «Забыть» reads as destructive; the backup row answers a tap.
+test('the phone menu keeps «Синхронизация и устройства» whole, marks «Забыть» destructive and reports a backup', async ({
+  app,
+}) => {
+  await app.unlock({ locale: 'ru' })
+  await openMenu(app, 360)
+  await app.waitFor(
+    `return (document.querySelector('${SUBTITLE('backup')}')?.textContent.trim() ?? '') !== ''`,
+    'the last backup',
+  )
+  const cut = await app.page.eval<boolean>(
+    `const title = document.querySelector('[data-overlay="profile-menu"] [data-profile-item="sync"] [data-list-row-title]')
+    return title.scrollWidth > title.clientWidth`,
+  )
+  expect(cut).toBe(false)
+  await app.waitFor(
+    `return document.querySelector('[data-overlay="profile-menu"] [data-profile-item="forget"]') !== null`,
+    'the forget row',
+  )
+  const forget = await app.page.eval<string>(
+    `const row = document.querySelector('[data-overlay="profile-menu"] [data-profile-item="forget"]'); return row ? getComputedStyle(row).color : ''`,
+  )
+  const destructive = await app.page.eval<string>(
+    `const probe = document.createElement('span'); probe.className = 'text-destructive'; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color`,
+  )
+  expect(forget).toBe(destructive)
+  await app.click('[data-overlay="profile-menu"] [data-profile-item="backup"]')
+  await app.waitFor(`return /Сохранено/.test(document.body.textContent)`, 'the backup toast with when and where')
+})

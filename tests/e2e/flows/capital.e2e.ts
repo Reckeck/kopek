@@ -85,3 +85,15 @@ test('the crypto class links to «Крипто» with its coins while the module
   await app.waitFor(`return document.querySelector('[data-crypto-more]') !== null`, '«Крипто»')
   expect(await app.exists('[data-crypto-assets] [data-crypto-asset]')).toBe(true)
 })
+
+// Walk-fixes T5: an exchange connected by its API key counts in «Адреса и биржи».
+test('«Адреса и биржи» counts an exchange connected by its API key', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  await app.cryptoModule(true)
+  await app.at('/crypto', { width: 390 })
+  await app.waitFor(`return document.querySelector('[data-crypto-more-addresses]') !== null`, 'the addresses row')
+  await app.waitFor(
+    `return !/ничего не подключено/.test(document.querySelector('[data-crypto-more-addresses]').textContent)`,
+    'a connected exchange counted',
+  )
+})

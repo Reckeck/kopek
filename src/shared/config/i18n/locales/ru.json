@@ -4009,6 +4009,7 @@
   "vaultBackups.last": "Последняя",
   "vaultBackups.none": "Копий ещё нет",
   "vaultBackups.created": "Резервная копия сохранена",
+  "vaultBackups.createdDetail": "Сохранено: {when} · {name}",
   "vaultBackups.createFailed": "Не удалось сделать резервную копию",
   "vaultBackups.restoreTitle": "Восстановить из копии",
   "vaultBackups.restoreHint": "Выберите копию, к которой вернуть хранилище.",

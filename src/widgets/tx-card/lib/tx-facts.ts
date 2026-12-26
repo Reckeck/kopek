@@ -84,10 +84,18 @@ export function txFacts(tx: Transaction, names: TxFactNames): TxFact[] {
       names.contactName(meta.contact_id),
       contactLink(meta.contact_id),
     )
-  const note = meta.comment?.trim().toLocaleLowerCase()
-  const saidAbove = facts.some((fact) => fact.key !== 'category' && fact.value.toLocaleLowerCase() === note)
+  const note = plainText(meta.comment ?? '')
+  const saidAbove = facts.some((fact) => fact.key !== 'category' && plainText(fact.value) === note)
   if (!saidAbove) add('note', meta.comment)
   return dedupe(facts)
+}
+
+/** A text for comparing: case, runs of spaces and the punctuation at its ends do not tell two texts apart. */
+function plainText(text: string): string {
+  return text
+    .toLocaleLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s.,;:!-]+|[\s.,;:!-]+$/g, '')
 }
 
 /** Q125: «Куда» of an exchange received on several wallets — each wallet with its own sum. */
