@@ -3,6 +3,12 @@ import type { WhatsNewEntry } from './whats-new.types'
 
 export const WHATS_NEW_CAPITAL: WhatsNewEntry[] = [
   {
+    // «Капитал на дату» (owner 26.12): the figures at a picked day or at a period's last day.
+    id: 'capitalAt',
+    date: '2026-12-26',
+    points: [{ key: 'date', route: 'money-wealth' }],
+  },
+  {
     // «Капитал» (owner 07.12): the archive group, «Долги», «Снимаю», «Добавить счёт» in the list's head.
     id: 'capitalArchive',
     date: '2026-12-07',

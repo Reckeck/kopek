@@ -3,6 +3,7 @@
 #![warn(unreachable_pub)]
 
 pub mod budget_overview;
+pub mod capital_at;
 pub mod capital_change;
 pub mod cashflow_shape;
 mod categories;

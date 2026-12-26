@@ -4,6 +4,7 @@ import { txId, txMeta } from '@/shared/lib/transactions'
 import {
   mockBudgetOverview,
   mockCalendar,
+  mockCapitalAt,
   mockCapitalChange,
   mockFlowRowDays,
   mockMonthBalance,
@@ -116,6 +117,9 @@ export const devReportCommands: MockCommands = {
   },
   get_money_by_currency: ({ args }) => {
     return resolve(mockMoneyByCurrency(analyticsContext().currency, args?.everydayOnly === true))
+  },
+  get_capital_at: ({ args }) => {
+    return resolve(mockCapitalAt(String(args?.date), analyticsContext()))
   },
   get_capital_change: ({ args }) => {
     return resolve(mockCapitalChange(String(args?.from), String(args?.to), analyticsContext()))

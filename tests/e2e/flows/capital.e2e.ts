@@ -97,3 +97,27 @@ test('«Адреса и биржи» counts an exchange connected by its API key
     'a connected exchange counted',
   )
 })
+
+// Owner, 26.12: «сколько было в капитале» — the figures follow a picked day, «Сегодня» brings the live ones back.
+test('a past day changes the capital and «Сегодня» returns the live figures', async ({ app }) => {
+  const total = `return document.querySelector('[data-net-worth-total]')?.textContent?.trim() ?? ''`
+  await app.unlock()
+  await app.at('/capital')
+  await app.waitFor(`return document.querySelector('[data-net-worth-total]') !== null`, 'the live capital')
+  expect(await app.exists('[data-capital-at-pick]')).toBe(true)
+  const live = (await app.page.eval(total)) as string
+  await app.page.eval(
+    `${ROUTE.replace('return ', 'await ').replace('.$route', '.$router.push')}({ name: 'money-wealth', query: { at: '2026-02-15' } }); return true`,
+  )
+  await app.waitFor(
+    `return document.querySelector('[data-capital-at-reset]')?.disabled === false`,
+    '«Сегодня» to be ready on a past day',
+  )
+  await app.waitFor(`${total.replace('return ', 'return (')}) !== ${JSON.stringify(live)}`, 'the figure of that day')
+  await app.click('[data-capital-at-reset]')
+  await app.waitFor(`${total.replace('return ', 'return (')}) === ${JSON.stringify(live)}`, 'the live figure again')
+  await app.waitFor(
+    `return document.querySelector('[data-capital-at-reset]')?.disabled === true`,
+    '«Сегодня» quiet again',
+  )
+})

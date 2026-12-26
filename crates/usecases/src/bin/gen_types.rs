@@ -531,6 +531,8 @@ fn main() {
         kopek_reports::money_by_currency::CurrencyHolding,
         kopek_reports::money_by_currency::CurrencyAccount,
         kopek_reports::capital_change::CapitalChange,
+        kopek_reports::capital_at::CapitalAt,
+        kopek_reports::capital_at::StoreCapital,
         kopek_usecases::usecases::reports::budget_actions::BudgetAction,
         kopek_usecases::usecases::reports::budget_actions::BudgetActionCode,
         kopek_usecases::usecases::reports::budget_actions::BudgetActionExtra,

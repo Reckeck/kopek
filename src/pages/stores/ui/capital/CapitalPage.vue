@@ -105,6 +105,9 @@ const cryptoLink = computed(() =>
           :months="capital.months.value"
           :marks="capital.marks.value"
           :currency="capital.currency.value"
+          :at="{ date: capital.at.date.value, today: capital.at.today.value, live: capital.at.live.value }"
+          @pick-at="capital.at.pick"
+          @reset-at="capital.at.reset"
         />
         <ClassesCard
           v-model:opened="opened"
@@ -119,7 +122,7 @@ const cryptoLink = computed(() =>
         />
         <BonusesLink v-if="capital.programmes.value" :count="capital.programmes.value" />
         <OutsideCard
-          v-if="capital.transit.outside.value.length"
+          v-if="capital.at.live.value && capital.transit.outside.value.length"
           :lines="capital.transit.outside.value"
           :total="capital.transit.outsideTotal.value"
           :currency="capital.transit.currency.value"

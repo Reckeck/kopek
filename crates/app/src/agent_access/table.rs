@@ -365,6 +365,7 @@ pub(crate) const COMMANDS: &[Command] = &[
     read("get_cached_price", Investments),
     read("get_calendar", Reports).also_reads(&[Contacts]),
     read("get_candles", Investments).network(),
+    read("get_capital_at", Reports),
     read("get_capital_change", Reports),
     read("get_cashback_report", Reports),
     read("get_contact_balances", Contacts),

@@ -15,6 +15,7 @@ import type { ChartRange } from '@/shared/lib/chart-span'
 import type { CapitalMonth, CapitalRange } from '../../lib/capital-chart'
 import type { CapitalMark } from '../../lib/capital-marks'
 import type { CapitalChange } from '../../lib/capital-classes'
+import CapitalAtDate from './CapitalAtDate.vue'
 import CapitalChart from './CapitalChart.vue'
 import CapitalRangeSwitch from './CapitalRangeSwitch.vue'
 
@@ -29,7 +30,10 @@ const props = defineProps<{
   months: CapitalMonth[]
   marks: CapitalMark[]
   currency?: string
+  /** The day the figures are read at; `live` is today's. */
+  at: { date: string; today: string; live: boolean }
 }>()
+const emit = defineEmits<{ pickAt: [day: string | null]; resetAt: [] }>()
 const range = defineModel<ChartRange<CapitalRange>>('range', { required: true })
 /** A span dragged on the chart: the change then reads for it, with a link to its operations (all accounts). */
 const span = defineModel<ChartSpan | null>('span', { default: null })
@@ -74,6 +78,14 @@ const notes = computed(() =>
     <div class="flex items-start justify-between gap-3">
       <div class="grid min-w-0 gap-0.5">
         <p class="text-sm text-muted-foreground">{{ t('capitalScreen.title') }}</p>
+        <CapitalAtDate
+          :date="props.at.date"
+          :today="props.at.today"
+          :live="props.at.live"
+          class="-ml-1"
+          @pick="(day) => emit('pickAt', day)"
+          @reset="emit('resetAt')"
+        />
         <p class="figure" data-net-worth-total><Money :amount="props.total" :currency="props.currency" :decimals="0" /></p>
         <ChartSpanHead
           v-if="spanned"

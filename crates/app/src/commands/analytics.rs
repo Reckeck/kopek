@@ -15,6 +15,7 @@ use kopek_money::month_balance::MonthBalance;
 use kopek_money::search::{PinnedView, SearchEntry};
 use kopek_planning::flows::Basis;
 use kopek_reports::budget_overview::{self, BudgetOverview};
+use kopek_reports::capital_at::{self, CapitalAt};
 use kopek_reports::capital_change::{self, CapitalChange};
 use kopek_reports::dashboard::SpendingOverview;
 use kopek_reports::dashboard_tiles::{MonthPace, NetWorthTrend};
@@ -332,6 +333,26 @@ pub async fn get_capital_change(
     })
 }
 
+/// The balance of every store at the end of `date` (`YYYY-MM-DD`; a future day is today) with subtree sums, in the
+/// base currency at that day's rates: one call for the whole store tree.
+#[tauri::command]
+pub async fn get_capital_at(
+    date: String,
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<CapitalAt, IpcError> {
+    let zone = current_zone(&app);
+    let date = parse_day("date", &date)?;
+    with_vault(&state, |vault| {
+        Ok(capital_at::capital_at(
+            &vault.books(),
+            date,
+            now_secs(),
+            &zone,
+        ))
+    })
+}
+
 /// The Budget page's «what to do» list for a `YYYY-MM` month, most important first, without the items dismissed
 /// for that month (budget rework B2).
 #[tauri::command]
@@ -485,4 +506,4 @@ pub async fn set_pinned(
     })
 }
 
-ipc_commands!(analytics_commands, ANALYTICS_NAMES, commands::analytics: [get_report, get_report_overview, capital_health, health_settings_set, export_report_csv, get_month_balance, set_carry_over, get_calendar, get_spending_overview, get_month_pace, get_budget_overview, get_month_flow, get_flow_row_days, get_spending_by_account, get_money_by_currency, get_capital_change, get_budget_actions, dismiss_budget_action, get_net_worth_trend, get_dashboard_today, get_scenario_status, get_entity_card, get_search_index, search_transactions, get_pinned, set_pinned]);
+ipc_commands!(analytics_commands, ANALYTICS_NAMES, commands::analytics: [get_report, get_report_overview, capital_health, health_settings_set, export_report_csv, get_month_balance, set_carry_over, get_calendar, get_spending_overview, get_month_pace, get_budget_overview, get_month_flow, get_flow_row_days, get_spending_by_account, get_money_by_currency, get_capital_change, get_capital_at, get_budget_actions, dismiss_budget_action, get_net_worth_trend, get_dashboard_today, get_scenario_status, get_entity_card, get_search_index, search_transactions, get_pinned, set_pinned]);
