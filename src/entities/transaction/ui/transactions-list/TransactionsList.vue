@@ -140,7 +140,7 @@ const { rowMenu, menuActions } = useListMenu(props, root, entries, coarse)
             class="sticky top-[calc(var(--ops-bar,0rem)-0.5rem)] z-[1] flex items-center justify-between gap-2 bg-card px-4 pt-4 pb-1.5 text-xs font-medium text-muted-foreground"
             data-tx-day-header
           >
-            <span>{{ dayHeading(day.date, words) }}</span>
+            <span class="min-w-0 truncate">{{ dayHeading(day.date, words) }}</span>
             <!-- Picking: the day's own «select all» stands before the total, the total stays (boards 372546, 373452). -->
             <Button
               v-if="picking"

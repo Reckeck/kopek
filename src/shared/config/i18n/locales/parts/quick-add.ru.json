@@ -27,5 +27,6 @@
   "quickAdd.retry": "Повторить",
   "quickAdd.saveAgain": "Сохранить ещё раз",
   "quickAdd.moreName.note": "заметка",
-  "quickAdd.pickRefused": "На этом счёте нельзя вести {code}"
+  "quickAdd.pickRefused": "На этом счёте нельзя вести {code}",
+  "quickAdd.priceDropped": "Цена в {code} сброшена: наличные в крипте не ведутся"
 }

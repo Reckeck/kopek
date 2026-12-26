@@ -49,7 +49,7 @@ const totalTitle = computed(() => {
     >
       <MoneySums v-if="sums" :sums="sums" />
       <template v-else>
-        <Money :amount="props.total.amount" :currency="props.currency" :decimals="0" signed :convert="false" /><template v-if="props.total.partial">*</template>
+        <Money :amount="props.total.amount" :currency="props.currency" :decimals="0" signed tiny :convert="false" /><template v-if="props.total.partial">*</template>
       </template>
     </span>
   </div>

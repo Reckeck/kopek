@@ -28,6 +28,7 @@ const props = withDefaults(defineProps<MoneyProps>(), {
   colored: false,
   flow: undefined,
   compact: false,
+  tiny: false,
   bare: false,
   convert: undefined,
   at: undefined,
@@ -45,6 +46,7 @@ const parts = computed(() =>
     decimals: props.decimals,
     signed: props.signed || props.colored || props.flow === 'income',
     compact: props.compact,
+    tiny: props.tiny,
   }),
 )
 const tone = computed(() => (props.flow ? MONEY_FLOW_CLASS[props.flow] : props.colored ? signClass(props.amount) : ''))

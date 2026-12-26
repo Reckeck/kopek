@@ -1,14 +1,14 @@
 // check-ui-ignore intl-cache: the one place that builds Intl formatters, each cached below
 import { activeLocale } from '@/shared/lib/locale'
 import { loyaltyUnitOf, loyaltyUnitWord } from '@/shared/lib/loyalty-units'
+import { sumText } from '@/shared/lib/tiny-sum'
 
 const numberFormats = new Map<string, Intl.NumberFormat>()
 const dateFormats = new Map<string, Intl.DateTimeFormat>()
 
 /**
- * A number formatter for the UI language, built once per options. Building one
- * costs ~30 µs: a page of sums built two per sum (rule 17). Reading
- * `activeLocale` keeps a template re-rendering when the language changes.
+ * A number formatter for the UI language, built once per options (building one costs ~30 µs: rule 17).
+ * Reading `activeLocale` keeps a template re-rendering when the language changes.
  */
 export function numberFormat(
   options: Intl.NumberFormatOptions = {},
@@ -84,6 +84,7 @@ export interface MoneyFormatOptions {
   signed?: boolean
   /** `1.2M` style for tight spots. */
   compact?: boolean
+  tiny?: boolean
 }
 
 /** The formatted number and the currency mark, kept apart so the UI can style them. */
@@ -93,21 +94,20 @@ export function moneyParts(
 ): { number: string; symbol: string } {
   if (value === null || value === undefined || value === '') return { number: '—', symbol: '' }
   const { currency, signed = false, compact = false } = opts
-  const numeric = typeof value === 'string' ? Number(value) : value
+  const numeric = Number(value)
   const unit = loyaltyUnitOf(currency)
-  const symbol = unit ? '' : currency ? currencySymbol(currency) : ''
+  const symbol = unit || !currency ? '' : currencySymbol(currency)
   if (!Number.isFinite(numeric)) return { number: String(value), symbol }
   if (unit) {
     const loyalty = numberFormat({
-      notation: opts.compact ? 'compact' : 'standard',
-      signDisplay: opts.signed ? 'exceptZero' : 'negative',
+      notation: compact ? 'compact' : 'standard',
+      signDisplay: signed ? 'exceptZero' : 'negative',
       maximumFractionDigits: opts.decimals ?? 2,
       minimumFractionDigits: opts.decimals ?? 0,
     })
     return { number: loyalty.format(numeric).replace('-', '\u2212'), symbol: loyaltyUnitWord(unit, numeric) }
   }
-  const crypto = !!currency && !isFiatCode(currency)
-  const decimals = opts.decimals ?? (crypto ? undefined : 2)
+  const decimals = opts.decimals ?? (currency && !isFiatCode(currency) ? undefined : 2)
   const fmt = numberFormat({
     notation: compact ? 'compact' : 'standard',
     signDisplay: signed ? 'exceptZero' : 'negative', // not 'auto': -0 and -0.001 read «0,00», not «−0,00»
@@ -115,7 +115,7 @@ export function moneyParts(
       ? { maximumFractionDigits: Math.abs(numeric) >= 1 ? 4 : 8, minimumFractionDigits: 0 }
       : { minimumFractionDigits: compact ? 0 : decimals, maximumFractionDigits: decimals }),
   })
-  return { number: fmt.format(numeric).replace('-', '\u2212'), symbol }
+  return { number: sumText(fmt, numeric, { tiny: opts.tiny && !compact, places: decimals ?? 8, signed }), symbol }
 }
 
 /**

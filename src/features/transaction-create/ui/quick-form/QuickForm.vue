@@ -171,7 +171,7 @@ function pickTab(value: unknown) {
     <template v-else>
       <FormField
         :error="(hero.paidFirst.value ? props.errors.charged : props.errors.amount) ?? undefined"
-        :hint="pick.refused.value ? t('quickAdd.pickRefused', { code: pick.picked.value }) : undefined"
+        :hint="pick.hint.value"
         data-quick-pick-hint
       >
         <MoneyInput

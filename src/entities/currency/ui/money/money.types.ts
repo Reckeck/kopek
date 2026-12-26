@@ -11,6 +11,8 @@ export interface MoneyProps {
   /** The colour rule of D7: expense ink with a minus, income green with a plus, a move muted without a sign. Wins over `signed`/`colored`. */
   flow?: MoneyFlow
   compact?: boolean
+  /** A non-zero sum that rounds to zero reads `<0,01`; for rows and totals, not for the exact detail. */
+  tiny?: boolean
   /** Show the conversion tooltip on hover; on by default for the base currency, fiat and favourites. */
   convert?: boolean
   /** Only the number, no currency mark: the first of a pair `36 of 50 $`. The card and tooltip stay. */

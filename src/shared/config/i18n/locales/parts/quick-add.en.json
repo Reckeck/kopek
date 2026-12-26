@@ -27,5 +27,6 @@
   "quickAdd.retry": "Retry",
   "quickAdd.saveAgain": "Save again",
   "quickAdd.moreName.note": "note",
-  "quickAdd.pickRefused": "{code} can't be held on this account"
+  "quickAdd.pickRefused": "{code} can't be held on this account",
+  "quickAdd.priceDropped": "The {code} price was reset: cash is not kept in crypto"
 }

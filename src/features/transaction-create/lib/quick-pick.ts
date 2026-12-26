@@ -27,10 +27,23 @@ export function followWallet(form: PickForm, wallet: PickWallet, ownSymbol: stri
   const picked = pickedCode(form)
   if (!picked || !keepsPick(form.kind)) return same
   if (picked === ownSymbol.toUpperCase()) return { assetCode: '', priceCode: '' }
+  if (form.kind === 'payment' && wallet.store.kind === 'cash' && !isFiatCode(picked))
+    return { assetCode: '', priceCode: '' }
   const abroad = form.kind === 'payment' && wallet.store.kind !== 'cash'
   if (abroad && !wallet.picks) return { assetCode: '', priceCode: picked.toLowerCase() }
   if (abroad && form.priceCode) return same
   return isFiatCode(picked) ? { assetCode: picked, priceCode: '' } : same
+}
+
+export function pickDropped(form: PickForm, store: Pick<Store, 'kind'>, ownSymbol: string): boolean {
+  const picked = pickedCode(form)
+  return (
+    Boolean(picked) &&
+    form.kind === 'payment' &&
+    store.kind === 'cash' &&
+    !isFiatCode(picked) &&
+    picked !== ownSymbol.toUpperCase()
+  )
 }
 
 /** Whether the account cannot hold the picked currency: a top-up on a bound account, anything but fiat on cash. */

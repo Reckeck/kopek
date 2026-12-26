@@ -221,7 +221,7 @@ useBackendEvent<RefreshResult>('prices-updated', () => {
         <template #money="{ amount, currency, decimals }"><Money :amount="amount" :currency="currency" :decimals="decimals" /></template>
         <template #month-total="{ amount, sums }">
           <MoneySums v-if="sums" :sums="sums" />
-          <Money v-else :amount="Math.abs(amount)" :currency="summary.data.value?.base_currency" :decimals="0" />
+          <Money v-else :amount="Math.abs(amount)" :currency="summary.data.value?.base_currency" :decimals="0" tiny />
         </template>
         <!-- A day's total opens that day in the calendar's panel (LINKS-AUDIT, Operations). -->
         <template #day-total="{ amount, date, sums }">
