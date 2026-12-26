@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { followWallet, pickRefused } from './quick-pick'
+import { followWallet, pickDropped, pickRefused } from './quick-pick'
 
 const form = (kind: 'payment' | 'topup' | 'convert', assetCode = '', priceCode = '') => ({ kind, assetCode, priceCode })
 const card = { store: { kind: 'bank', binding: { asset: { symbol: 'RUB' } } } as never, picks: false }
@@ -34,5 +34,13 @@ describe('a picked currency follows the account', () => {
   it('a payment abroad is never refused on a card; leaves an exchange alone', () => {
     expect(pickRefused(form('payment', '', 'usd'), card.store, 'RUB')).toBe(false)
     expect(followWallet(form('convert', 'USD'), card, 'RUB')).toEqual({ assetCode: 'USD', priceCode: '' })
+  })
+
+  it('resets a crypto price on cash and names it', () => {
+    const crypto = form('payment', '', 'usdt')
+    expect(followWallet(crypto, cash, 'RUB')).toEqual({ assetCode: '', priceCode: '' })
+    expect(pickDropped(crypto, cash.store, 'RUB')).toBe(true)
+    expect(pickDropped(crypto, card.store, 'RUB')).toBe(false)
+    expect(pickDropped(form('payment', '', 'usd'), cash.store, 'RUB')).toBe(false)
   })
 })

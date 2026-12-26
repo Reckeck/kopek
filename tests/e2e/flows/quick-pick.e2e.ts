@@ -108,6 +108,24 @@ for (const width of [390, 360, 1280] as const) {
   })
 }
 
+test('a crypto price picked on a card is reset on cash, and one line says why', async ({ app }) => {
+  await app.unlock({ locale: 'ru' })
+  const { card } = await twoAccounts(app, 'drop')
+  await app.at('/', { width: 390 })
+  await app.page.eval(
+    `const { openQuickAdd } = await import('/src/shared/lib/quick-add.ts'); openQuickAdd({ storeId: '${card}' }); return true`,
+  )
+  await app.waitFor(`return document.querySelector('${CURRENCY}') !== null`, 'the currency button')
+  await pickCurrency(app, 'USDT')
+  await pickCard(app, 'Cash drop')
+  await app.waitFor(
+    `return document.querySelector('${DIALOG} [data-quick-pick-hint]')?.textContent.includes('USDT')`,
+    'the reset hint',
+  )
+  expect(await currencyButton(app)).toBe('RUB')
+  await app.screenshot('qa-price-dropped-390')
+})
+
 test('quick add never starts on an exchange sub-account, even the one used last', async ({ app }) => {
   await app.unlock({ locale: 'ru' })
   const spot = await app.page.eval<string>(

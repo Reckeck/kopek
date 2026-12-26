@@ -43,6 +43,7 @@ const decimalsOf = legDecimals
           :amount="priceSigned(props.legs[0])"
           :currency="priced.currency"
           :decimals="decimalsOf(priced.amount)"
+          tiny
           :at="props.at"
           :flow="txLegFlow(props.kind, props.ownMove, props.legs[0].amount, props.inWallet)"
         />
@@ -55,17 +56,18 @@ const decimalsOf = legDecimals
       <!-- Phone: the received side on top, the given one smaller under it; desktop: one line, given → received. -->
       <span v-if="props.given" class="flex flex-col items-end md:flex-row md:items-baseline md:gap-1" data-tx-sides>
         <span class="order-2 text-xs font-normal text-muted-foreground md:order-1 md:text-sm md:font-medium" data-tx-given>
-          <Money :amount="props.given.amount" :currency="props.given.asset.symbol" :decimals="decimalsOf(props.given.amount)" :at="props.at" signed />
+          <Money :amount="props.given.amount" :currency="props.given.asset.symbol" :decimals="decimalsOf(props.given.amount)" :at="props.at" signed tiny />
         </span>
         <span class="hidden text-muted-foreground md:order-2 md:inline" aria-hidden="true">→</span>
         <span class="order-1 text-muted-foreground md:order-3" data-tx-got>
-          <Money :amount="leg.amount" :currency="leg.asset.symbol" :decimals="decimalsOf(leg.amount)" :at="props.at" signed />
+          <Money :amount="leg.amount" :currency="leg.asset.symbol" :decimals="decimalsOf(leg.amount)" :at="props.at" signed tiny />
         </span>
       </span>
       <Money v-else
         :amount="leg.amount"
         :currency="leg.asset.symbol"
         :decimals="decimalsOf(leg.amount)"
+        tiny
         :at="props.at"
         :flow="txLegFlow(props.kind, props.ownMove, leg.amount, props.inWallet)"
       />
