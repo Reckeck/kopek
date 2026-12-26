@@ -289,7 +289,7 @@ pub(crate) mod tests {
     /// `set_autostart` each carry one per platform (desktop and mobile twins), so two names
     /// are counted twice.
     #[cfg(debug_assertions)]
-    const COMMAND_COUNT: usize = 587;
+    const COMMAND_COUNT: usize = 588;
 
     /// A release build registers none of the developer commands (`dev_*`, `vault_schema`):
     /// `cargo test -p trade-app --release the_release_build_registers_no_developer_command`.

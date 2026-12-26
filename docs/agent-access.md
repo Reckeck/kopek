@@ -112,7 +112,7 @@ until the owner switches them on for an agent. Four areas are closed whatever th
 
 ## Counts
 
-Rows per area (the release build registers 572 commands; the 6 debug-only rows are in Development; Security counts the
+Rows per area (the release build registers 579 commands; the 6 debug-only rows are in Development; Security counts the
 14 rows of the owner's own agent settings in `owner_rows.rs`):
 
 | Area | Commands | Closed | Open |
@@ -128,12 +128,12 @@ Rows per area (the release build registers 572 commands; the 6 debug-only rows a
 | Operations | 86 | 8 | 78 |
 | Planning | 48 | 2 | 46 |
 | Property | 38 | 2 | 36 |
-| Reports | 17 | 1 | 16 |
+| Reports | 18 | 1 | 17 |
 | Security | 33 | 33 | 0 |
 | Settings | 24 | 14 | 10 |
 | Taxes | 14 | 3 | 11 |
 | VaultLifecycle | 32 | 32 | 0 |
-| **Total** | 578 | 182 | 396 |
+| **Total** | 579 | 182 | 397 |
 
 **Automations an agent may not write (owner 2026-12-13).** An automation runs later as the owner, beyond the agent's
 rights, so in this version no agent saves a graph or an automation's action or schedule: `save_workflow`,
