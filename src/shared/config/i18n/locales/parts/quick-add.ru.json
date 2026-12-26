@@ -26,5 +26,6 @@
   "quickAdd.saveFailed": "Не удалось сохранить: {reason}. Форма не потеряна.",
   "quickAdd.retry": "Повторить",
   "quickAdd.saveAgain": "Сохранить ещё раз",
-  "quickAdd.moreName.note": "заметка"
+  "quickAdd.moreName.note": "заметка",
+  "quickAdd.pickRefused": "На этом счёте нельзя вести {code}"
 }

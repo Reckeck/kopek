@@ -17,9 +17,10 @@ import { byUsage, useFrequentCategory } from '@/entities/category'
 import { useQuickCurrency } from '../../model/use-quick-currency'
 import { QUICK_FOREIGN } from '../../model/use-quick-foreign'
 import { useQuickHero } from '../../model/use-quick-hero'
+import { useQuickPick } from '../../model/use-quick-pick'
 import { useQuickPad } from '../../model/use-quick-pad'
 import { QuickItemsChip, QuickItemsRow, QuickItemsWindow } from '../quick-items'
-import { AccountRefPicker } from '../account-ref-picker'
+import { QuickWalletPlate } from '../quick-wallet-plate'
 import { ExchangeParts } from '../exchange-parts'
 import { ExchangeSide } from '../exchange-side'
 import { ForeignCharge } from '../foreign-charge'
@@ -83,6 +84,7 @@ const { gaveAsset, gotAsset, gaveCurrency, gotCurrencyChips, transferCurrency, t
 const gaveCaption = (balance: string) => t('quickAdd.side.gave', { balance })
 const gotCaption = computed(() => t(form.value.amount && form.value.toAmount ? 'quickAdd.side.gotRated' : 'quickAdd.side.got'))
 
+const pick = useQuickPick(form)
 const hero = useQuickHero(form, foreign, amountCode)
 const charged = computed(() => !exchange.value && Boolean(foreign?.foreign.value) && !hero.paidFirst.value)
 const itemsShown = computed(() => !exchange.value && Boolean(foreign?.items.shown.value))
@@ -167,7 +169,11 @@ function pickTab(value: unknown) {
       />
     </template>
     <template v-else>
-      <FormField :error="(hero.paidFirst.value ? props.errors.charged : props.errors.amount) ?? undefined">
+      <FormField
+        :error="(hero.paidFirst.value ? props.errors.charged : props.errors.amount) ?? undefined"
+        :hint="pick.refused.value ? t('quickAdd.pickRefused', { code: pick.picked.value }) : undefined"
+        data-quick-pick-hint
+      >
         <MoneyInput
           id="quick-amount"
           :ref="bind('amount')"
@@ -190,14 +196,7 @@ function pickTab(value: unknown) {
       <QuickExpectedNote :expected="form.expected" :kind="form.kind" />
       <QuickBusinessNote :form="form" />
       <FormField v-if="!isTwoWalletKind(form.kind)" :error="props.errors.storeId ?? undefined">
-        <AccountRefPicker
-          id="quick-store"
-          v-model="form.storeId"
-          variant="plate"
-          :placeholder="t(form.kind === 'topup' ? 'quickAdd.toWhich' : 'quickAdd.fromWhich')"
-          :invalid="Boolean(props.errors.storeId)"
-          :topup-on="form.kind === 'topup' ? form.timestamp : undefined"
-        />
+        <QuickWalletPlate v-model="form.storeId" :form="form" :invalid="Boolean(props.errors.storeId)" :balance-in="pick.picked.value" />
       </FormField>
       <template v-else>
         <TransferSideField id="quick-store" v-model:form="form" side="from" :label="t('quickAdd.from')" :error="props.errors.storeId ?? undefined">

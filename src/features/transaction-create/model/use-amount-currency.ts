@@ -7,12 +7,13 @@ import { useWalletCurrencies } from './use-wallet-currencies'
 /**
  * The currency chips of one wallet of the quick form (Q3, Q71): shown on cash and an unbound bank account only
  * (`picksCurrency`), the wallet's own currency first and then what else it holds; the lit chip is `code` (blank = the
- * wallet's own, or `current` — an edited operation's). A code belongs to its wallet: another wallet clears it.
+ * wallet's own, or `current` — an edited operation's). A code belongs to its wallet: another wallet clears it, unless `keep`.
  */
 export function useAmountCurrency(
   storeId: MaybeRefOrGetter<string>,
   code: WritableComputedRef<string>,
   current: MaybeRefOrGetter<string | undefined> = undefined,
+  keep: MaybeRefOrGetter<boolean> = false,
 ) {
   const wallet = useWalletCurrencies(storeId)
   const own = useQuickAsset(storeId)
@@ -29,7 +30,7 @@ export function useAmountCurrency(
   watch(
     () => [toValue(storeId), code.value] as const,
     ([wallet, next], [before, previous]) => {
-      if (wallet !== before && next === previous) code.value = ''
+      if (wallet !== before && next === previous && !toValue(keep)) code.value = ''
     },
   )
   return { codes, shown, picked }

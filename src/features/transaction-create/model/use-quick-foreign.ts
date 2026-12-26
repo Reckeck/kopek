@@ -2,11 +2,13 @@ import { type InjectionKey, type Ref, computed, watch } from 'vue'
 
 import { useDayRates, useMarketRate } from '@/entities/currency'
 import { useStoreTree } from '@/shared/api/queries'
+import { isFiatCode } from '@/shared/lib/format'
 
 import { foreignSpendOf, proposeCharge } from '../lib/foreign-charge'
 import { isForeignPayment } from '../lib/foreign-charge'
 import type { QuickFormState } from '../lib/quick-form'
 import { currencyChips } from '../lib/quick-currency'
+import { keepsPick } from '../lib/quick-pick'
 import { useAmountCurrency } from './use-amount-currency'
 import { useQuickItems } from './use-quick-items'
 import { useWalletCurrencies } from './use-wallet-currencies'
@@ -28,6 +30,7 @@ export function useQuickForeign(form: Ref<QuickFormState>, baseAsset: () => Asse
     () => form.value.storeId,
     computed({ get: () => form.value.assetCode, set: (code: string) => (form.value.assetCode = code) }),
     ownSymbol,
+    () => keepsPick(form.value.kind),
   )
 
   /** The amount's currency may be a foreign one: any payment but one from cash, which pays from a pocket. */
@@ -128,11 +131,12 @@ export function useQuickForeign(form: Ref<QuickFormState>, baseAsset: () => Asse
   watch([() => form.value.priceCode, ownSymbol, offered, () => wallet.kind.value], () => {
     const { priceCode } = form.value
     if (!priceCode) return
-    if (
-      priceCode.toUpperCase() === ownSymbol.value.toUpperCase() ||
-      (ownSymbol.value && wallet.kind.value && !offered.value)
-    )
+    if (priceCode.toUpperCase() === ownSymbol.value.toUpperCase()) form.value.priceCode = ''
+    else if (ownSymbol.value && wallet.kind.value && !offered.value) {
+      // Cash pays from a pocket: the price in a fiat becomes the currency it is written in (the pick stays).
+      if (wallet.picks.value && isFiatCode(priceCode)) form.value.assetCode = priceCode.toUpperCase()
       form.value.priceCode = ''
+    }
   })
 
   // The rate of the operation's own day: asked once per day and currency, after the user stops typing.

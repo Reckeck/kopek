@@ -22,6 +22,13 @@ describe('startForm', () => {
     expect(startForm({ storeId: 'a' }, ['a', 'b'], NOW).storeId).toBe('a')
   })
 
+  it('starts on the account used last, but never on one the defaults leave out (an exchange sub-account)', () => {
+    rememberStore('spot')
+    expect(startForm(null, ['a', 'spot'], NOW, ['a']).storeId).toBe('a')
+    rememberStore('b')
+    expect(startForm(null, ['a', 'b', 'spot'], NOW, ['a', 'b']).storeId).toBe('b')
+  })
+
   it('starts in the asked currency (a repeat in baht, Q72)', () => {
     expect(startForm({ storeId: 'a', assetCode: 'THB' }, ['a'], NOW)).toMatchObject({
       assetCode: 'THB',

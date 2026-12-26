@@ -34,6 +34,9 @@ export function rememberStore(storeId: string) {
   }
 }
 
+/** The wallet used last when the form may start on it. */
+const lastUsed = (defaults: string[]): string => (defaults.includes(rememberedStore()) ? rememberedStore() : '')
+
 /**
  * The wallet of the page Quick add is opened on (owner, 29.11: on a bank or its sub-account the operation starts
  * there): the page's own account when the form offers it, else — a bank with sub-accounts, a group-only parent — the
@@ -52,17 +55,22 @@ export function walletHere(pageStoreId: string, tree: StoreTreeNode[], walletIds
 }
 
 /**
- * The form an opening starts on: what the caller asked for, else the remembered wallet, else the first one.
+ * The form an opening starts on: what the caller asked for, else the wallet used last in quick add, else the first one —
+ * both from `defaults`, the wallets an expense starts on (never a crypto wallet, a property account or an exchange sub-account).
  * An edit keeps the operation's own wallets even when the list would not offer them.
  */
-export function startForm(request: QuickAddRequest | null, walletIds: string[], now: string): QuickFormState {
+export function startForm(
+  request: QuickAddRequest | null,
+  walletIds: string[],
+  now: string,
+  defaults: string[] = walletIds,
+): QuickFormState {
   const kind = QUICK_KINDS.find((candidate): candidate is QuickKind => candidate === request?.kind) ?? 'payment'
   const editing = Boolean(request?.edit)
   const kept = editing || Boolean(request?.ownMoney || request?.repeat)
   const pick = (id: string | undefined) => (id && (kept || walletIds.includes(id)) ? id : '')
   const fromContact = request?.fromContactId ?? ''
-  const storeId =
-    pick(request?.storeId) || (editing && fromContact ? '' : pick(rememberedStore()) || walletIds[0] || '')
+  const storeId = pick(request?.storeId) || (editing && fromContact ? '' : lastUsed(defaults) || defaults[0] || '')
   // A payment with a receipt opens as price + charge (card-fx D2); the receipt says whether the charge is an estimate.
   const priced = kind === 'payment' ? (request?.receipt ?? null) : null
   const items = kind === 'payment' ? itemsOfStored(request?.items) : []

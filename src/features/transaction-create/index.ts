@@ -15,7 +15,7 @@ export * from './ui/account-ref-picker'
 export * from './lib/quick-form'
 export { followTemplatePeriod, type QuickTemplatePick, type TemplateSave, templateSaveOf } from './lib/quick-template'
 export * from './lib/transfer-side'
-export { QUICK_KEPT_WALLETS, quickWalletNodes } from './lib/quick-wallets'
+export { QUICK_KEPT_WALLETS, quickDefaultIds, quickWalletNodes } from './lib/quick-wallets'
 export { useWalletCurrencies } from './model/use-wallet-currencies'
 export { useQuickAsset } from './model/use-quick-asset'
 export {

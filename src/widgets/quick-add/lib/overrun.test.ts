@@ -56,3 +56,14 @@ describe('walletLeft', () => {
     expect(walletLeft(balances, 'RUB', '')).toBeNull()
   })
 })
+
+describe('walletLeft in one currency', () => {
+  it('reads only the balance of the currency the amount is in', () => {
+    const balances = [
+      { asset: { symbol: 'RUB' }, quantity: '50000' },
+      { asset: { symbol: 'USD' }, quantity: '300' },
+    ]
+    expect(walletLeft(balances, 'USD', '100')).toBe('200')
+    expect(walletLeft(balances, 'THB', '100')).toBeNull()
+  })
+})
