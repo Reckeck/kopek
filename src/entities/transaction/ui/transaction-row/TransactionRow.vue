@@ -203,13 +203,12 @@ const line = computed(() => lineParts.value.map((part) => part.map((piece) => pi
         <Badge v-if="debt" variant="secondary" :class="TX_TAG_CLASS" data-tx-debt>{{ t(`debt.${debt}`) }}</Badge>
         <Badge v-if="txHasNoPrice(props.tx)" variant="secondary" :class="TX_TAG_CLASS">{{ t('tx.noPrice') }}</Badge>
       </div>
-      <TransactionRowLine :parts="lineParts" :linked="linked" :phone="phone">
-        <TransactionRowAmounts v-if="split.given" given :legs="[split.given]" :kind="kind" :own-move="ownMove" :in-wallet="false" :at="meta.timestamp" />
-      </TransactionRowLine>
+      <TransactionRowLine :parts="lineParts" :linked="linked" :phone="phone" />
     </div>
 
     <TransactionRowAmounts
       :legs="shownLegs"
+      :given="split.given"
       :kind="kind"
       :own-move="ownMove"
       :in-wallet="Boolean(props.storeId)"
