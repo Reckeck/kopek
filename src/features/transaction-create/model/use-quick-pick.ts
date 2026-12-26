@@ -18,20 +18,26 @@ export function useQuickPick(form: Ref<QuickFormState>) {
   const ready = computed(() => Boolean(wallet.store.value && ownSymbol.value))
   const { t } = useI18n()
   const dropped = ref('')
+  // The pick of the account it was made on: another watcher may clear a crypto price on cash before this one sees it.
+  let lastPick = { code: '', storeId: '' }
+  watch(
+    () => pickedCode(form.value),
+    (code) => {
+      if (code) {
+        dropped.value = ''
+        lastPick = { code, storeId: form.value.storeId }
+      } else if (lastPick.storeId === form.value.storeId) lastPick = { code: '', storeId: '' }
+    },
+  )
   watch([() => form.value.storeId, () => wallet.store.value?.id, () => wallet.picks.value, ownSymbol], () => {
     const store = wallet.store.value
     if (!store || !ready.value || store.id !== form.value.storeId) return
-    if (pickDropped(form.value, store, ownSymbol.value)) dropped.value = pickedCode(form.value)
+    const code = pickedCode(form.value) || (lastPick.storeId !== store.id ? lastPick.code : '')
+    dropped.value = pickDropped({ ...form.value, priceCode: code, assetCode: '' }, store, ownSymbol.value) ? code : ''
     const next = followWallet(form.value, { store, picks: wallet.picks.value }, ownSymbol.value)
     if (next.assetCode !== form.value.assetCode) form.value.assetCode = next.assetCode
     if (next.priceCode !== form.value.priceCode) form.value.priceCode = next.priceCode
   })
-  watch(
-    () => pickedCode(form.value),
-    (code) => {
-      if (code) dropped.value = ''
-    },
-  )
   const refused = computed(() => {
     const store = wallet.store.value
     return ready.value && store ? pickRefused(form.value, store, ownSymbol.value) : false
