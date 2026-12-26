@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import { legDecimals } from '@/shared/lib/leg-decimals'
+
 import Money from '../money/Money.vue'
 
 /**
@@ -19,7 +21,7 @@ const hidden = computed(() => Math.max(0, props.sums.length - props.limit))
   <span class="inline-flex items-baseline gap-1.5 whitespace-nowrap" data-money-sums>
     <template v-for="(sum, index) in shown" :key="sum.currency">
       <span v-if="index > 0" aria-hidden="true">·</span>
-      <Money :amount="sum.amount" :currency="sum.currency" :decimals="0" :signed="props.signed" :convert="false" />
+      <Money :amount="sum.amount" :currency="sum.currency" :decimals="legDecimals(sum.amount)" :signed="props.signed" :convert="false" />
     </template>
     <span v-if="hidden > 0" data-money-sums-more>+{{ hidden }}</span>
   </span>

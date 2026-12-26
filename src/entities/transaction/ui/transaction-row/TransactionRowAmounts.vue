@@ -5,11 +5,13 @@ import { useI18n } from 'vue-i18n'
 import { Money } from '@/entities/currency'
 import type { TxLegView } from '@/shared/lib/transactions'
 
+import { legDecimals } from '@/shared/lib/leg-decimals'
+
 import { txLegFlow } from '../../lib/tx-flow'
 
 /**
  * The row's right column: each shown leg's signed sum, then the fee and the loss lines when there are any.
- * `given`: instead, what an exchange gave, unsigned, inside the line under the title (`· 45 000 ₽`, board 438602).
+ * `given`: an exchange's other leg: the row reads `−60 000 ₽ → +640 USDT`, received on top and given under it on a phone, one line on desktop (T7).
  */
 const props = defineProps<{
   legs: TxLegView[]
@@ -20,7 +22,7 @@ const props = defineProps<{
   at: string
   fee?: { amount: string; asset: string } | null
   loss?: TxLoss | null
-  given?: boolean
+  given?: TxLegView | null
   /** A payment entered by its price (card-fx D7): the price is the sum, the charge stands smaller under it. */
   receipt?: ReceiptAmount | null
 }>()
@@ -29,17 +31,12 @@ const { t } = useI18n()
 /** A whole sum reads without kopecks (`−3 420 ₽`); a sum with them keeps them. */
 const priced = computed(() => (props.receipt && props.legs.length === 1 ? props.receipt : null))
 const priceSigned = (leg: TxLegView) => (leg.amount.startsWith('-') ? `-${priced.value?.amount}` : priced.value?.amount)
-const decimalsOf = (amount: string) => (Number.isInteger(Number(amount)) ? 0 : undefined)
+const decimalsOf = legDecimals
 </script>
 
 <template>
-  <span v-if="props.given" class="whitespace-nowrap tabular-nums" data-tx-given>
-    <template v-for="leg in props.legs" :key="leg.store_id + leg.asset.symbol">
-      {{ ' · ' }}<Money :amount="leg.amount.replace(/^-/, '')" :currency="leg.asset.symbol" :decimals="decimalsOf(leg.amount)" :at="props.at" />
-    </template>
-  </span>
   <!-- The amounts keep their width and sit at the right edge; the text column is the one that shrinks. -->
-  <div v-else class="ml-auto shrink-0 text-right">
+  <div class="ml-auto shrink-0 text-right">
     <template v-if="priced">
       <p class="whitespace-nowrap font-medium tabular-nums" data-tx-price>
         <Money
@@ -55,7 +52,17 @@ const decimalsOf = (amount: string) => (Number.isInteger(Number(amount)) ? 0 : u
       </p>
     </template>
     <p v-for="leg in priced ? [] : props.legs" :key="leg.store_id + leg.asset.symbol" class="whitespace-nowrap font-medium tabular-nums">
-      <Money
+      <!-- Phone: the received side on top, the given one smaller under it; desktop: one line, given → received. -->
+      <span v-if="props.given" class="flex flex-col items-end md:flex-row md:items-baseline md:gap-1" data-tx-sides>
+        <span class="order-2 text-xs font-normal text-muted-foreground md:order-1 md:text-sm md:font-medium" data-tx-given>
+          <Money :amount="props.given.amount" :currency="props.given.asset.symbol" :decimals="decimalsOf(props.given.amount)" :at="props.at" signed />
+        </span>
+        <span class="hidden text-muted-foreground md:order-2 md:inline" aria-hidden="true">→</span>
+        <span class="order-1 text-muted-foreground md:order-3" data-tx-got>
+          <Money :amount="leg.amount" :currency="leg.asset.symbol" :decimals="decimalsOf(leg.amount)" :at="props.at" signed />
+        </span>
+      </span>
+      <Money v-else
         :amount="leg.amount"
         :currency="leg.asset.symbol"
         :decimals="decimalsOf(leg.amount)"

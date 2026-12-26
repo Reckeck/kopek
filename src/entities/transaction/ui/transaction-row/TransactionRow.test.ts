@@ -1,4 +1,6 @@
+import { VueQueryPlugin } from '@tanstack/vue-query'
 import { mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/shared/lib/phone', async () => {
@@ -72,5 +74,34 @@ describe('TransactionRow', () => {
       global: { stubs: { Money: true } },
     })
     expect(wrapper.find('[data-store-dot]').exists()).toBe(false)
+  })
+
+  it('reads an exchange as both sides on the right and only the route in the line (T7)', () => {
+    const exchange = {
+      convert: {
+        meta: {
+          id: 'tx-2',
+          timestamp: '2026-11-01T10:00:00Z',
+          comment: '',
+          categories: [],
+          flow_id: null,
+          contact_id: null,
+          origin: 'manual',
+        },
+        from: { account: { store: 'tinkoff' }, asset: { symbol: 'RUB', kind: 'fiat' }, amount: '60000' },
+        to: { account: { store: 'bybit' }, asset: { symbol: 'USDT', kind: 'crypto' }, amount: '640' },
+        fee: null,
+        rate_override: null,
+      },
+    } as unknown as Transaction
+    const wrapper = mount(TransactionRow, {
+      props: { tx: exchange, dated: false },
+      global: { plugins: [createPinia(), VueQueryPlugin] },
+    })
+    const side = (selector: string) => wrapper.find(selector).text().replace(/\s+/g, ' ').trim()
+    expect(side('[data-tx-given]')).toMatch(/^[−-]60[\s,.]?000\s?\S+$/)
+    expect(side('[data-tx-got]')).toMatch(/^\+640\s?USDT$/)
+    expect(wrapper.find('[data-tx-line]').text()).toBe('→')
+    expect(wrapper.find('[data-tx-line]').text()).not.toContain('60')
   })
 })

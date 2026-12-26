@@ -171,3 +171,46 @@ for (const width of [360, 390, 1280] as const) {
     expect(fit.multi.length).toBeGreaterThan(0)
   })
 }
+
+// T7: an exchange reads both sides on the right (desktop `−60 000 ₽ → +640 USDT`, phone received over given), the route in the line.
+const TOKEN = `{ symbol: 'USDT', name: 'USDT', coingecko_id: null, chain: 'fiat', contract: null, quote: 'USDT' }`
+const RUBLE = `{ symbol: 'RUB', name: 'RUB', coingecko_id: null, chain: 'fiat', contract: null, quote: 'RUB' }`
+for (const width of [360, 390, 1280] as const) {
+  test(`an exchange row shows both sides and keeps one line at ${width}px`, async ({ app }) => {
+    await app.unlock({ locale: 'ru' })
+    await app.page.eval(`const { call } = await import('/src/shared/api/ipc.ts')
+      const bank = await call('create_store', { input: { kind: 'bank', color: '', note: '', name: 'T7 Тинькофф ${width}', opening: { asset: ${RUBLE}, amount: '100000' } } })
+      const desk = await call('create_store', { input: { kind: 'bank', color: '', note: '', name: 'T7 Bybit ${width}', opening: { asset: ${TOKEN}, amount: '0' } } })
+      const common = { timestamp: new Date().toISOString(), comment: '', categories: [], flow_id: null, contact_id: null,
+        price_usd: null, fx_override: null, price: null, price_currency: null }
+      await call('add_transaction', { input: { type: 'convert', common,
+        from: { account: { store: bank.id }, asset: ${RUBLE}, amount: '60000' },
+        to: { account: { store: desk.id }, asset: ${TOKEN}, amount: '640' }, fee: null, rate_override: null } })
+      const { queryClient } = await import('/src/app/providers/query/index.ts')
+      await queryClient.invalidateQueries()
+      return true`)
+    await app.at('/money/operations', { width })
+    const mine = `[...document.querySelectorAll('[data-tx-row]')].find((node) => node.textContent.includes('T7 Bybit ${width}'))`
+    await app.waitFor(`return ${mine} !== undefined`, 'the exchange row')
+    const sides = await app.page.eval<{ given: string; got: string; line: string }>(`
+      const row = ${mine}
+      return { given: row.querySelector('[data-tx-given]').textContent, got: row.querySelector('[data-tx-got]').textContent,
+        line: row.querySelector('[data-tx-line]').textContent }`)
+    expect(sides.given.replace(/\s+/g, ' ').trim()).toMatch(/^[−-]60\s?000\s?₽$/)
+    expect(sides.got.replace(/\s+/g, ' ').trim()).toMatch(/^\+640\s?USDT$/)
+    expect(sides.line).toContain(`T7 Тинькофф ${width} → T7 Bybit ${width}`)
+    const fit = await app.page.eval<{ wrapped: boolean; stacked: boolean; titleCut: boolean; wide: boolean }>(`
+      const row = ${mine}
+      const high = (selector) => row.querySelector(selector).getBoundingClientRect().height
+      const sides = row.querySelector('[data-tx-sides]').getBoundingClientRect()
+      const given = row.querySelector('[data-tx-given]').getBoundingClientRect()
+      const got = row.querySelector('[data-tx-got]').getBoundingClientRect()
+      return { wrapped: high('[data-tx-given]') > 24 || high('[data-tx-got]') > 24, stacked: given.top >= got.bottom - 1,
+        titleCut: sides.width > row.getBoundingClientRect().width / 2,
+        wide: document.documentElement.scrollWidth > document.documentElement.clientWidth }`)
+    expect(fit.wrapped).toBe(false)
+    expect(fit.stacked).toBe(width < 768)
+    expect(fit.titleCut).toBe(false)
+    expect(fit.wide).toBe(false)
+  })
+}
