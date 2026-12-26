@@ -18,7 +18,7 @@ use tauri::AppHandle;
 use tokio::net::TcpStream;
 
 use super::host::Host;
-use super::qr_pairing::{Pending, QrScan};
+use super::qr_pairing::{Pending, QrScan, Shown};
 use super::qr_render::svg_of;
 use super::{handover, link};
 
@@ -59,6 +59,21 @@ fn hints_for(port: u16) -> Vec<SocketAddr> {
         .unwrap_or_default()
 }
 
+/// What a window says to the device that reads its picture.
+pub(crate) fn payload_of(
+    purpose: QrPurpose,
+    public_hex: &str,
+    window: &QrWindow,
+    port: u16,
+) -> QrPayload {
+    QrPayload {
+        purpose,
+        fingerprint: fingerprint16(public_hex),
+        secret: QrSecret::from_bytes(*window.secret().as_bytes()),
+        hints: hints_for(port),
+    }
+}
+
 /// The picture of a window: the payload text exists only inside this call.
 fn picture(
     purpose: QrPurpose,
@@ -66,14 +81,8 @@ fn picture(
     window: &QrWindow,
     port: u16,
 ) -> Result<(String, [u8; 16])> {
-    let fingerprint = fingerprint16(public_hex);
-    let payload = QrPayload {
-        purpose,
-        fingerprint,
-        secret: QrSecret::from_bytes(*window.secret().as_bytes()),
-        hints: hints_for(port),
-    };
-    Ok((svg_of(&payload.render())?, fingerprint))
+    let payload = payload_of(purpose, public_hex, window, port);
+    Ok((svg_of(&payload.render())?, payload.fingerprint))
 }
 
 fn expires_in_window() -> i64 {
@@ -83,7 +92,9 @@ fn expires_in_window() -> i64 {
 
 // -- showing ---------------------------------------------------------------------
 
-/// Show a code that pairs two devices holding the same vault.
+/// Show a code that pairs two devices holding the same vault. A second screen
+/// asking while the window is open gets the same code, so no picture on any
+/// screen is ever out of date.
 pub(crate) fn start_sync<H: Host>(app: &H) -> Result<PairQrView> {
     let port = app
         .hub()
@@ -92,18 +103,49 @@ pub(crate) fn start_sync<H: Host>(app: &H) -> Result<PairQrView> {
         .map(|run| run.port)
         .ok_or_else(|| Error::InvalidInput("sync is off".into()))?;
     let key = app.device_key()?;
+    let public_hex = key.public_hex();
+    let mut hub = app.hub();
+    if let Some(window) = hub.qr.show.clone()
+        && let Ok(mut window) = window.lock()
+        && window.admit(Instant::now()).is_ok()
+    {
+        let (payload_svg, fingerprint) = picture(QrPurpose::Sync, &public_hex, &window, port)?;
+        let code = window.code().map(str::to_string);
+        hub.qr.shown.screens += 1;
+        return Ok(view_of(
+            app,
+            payload_svg,
+            fingerprint,
+            hub.qr.shown.expires_at_ms,
+            code,
+        ));
+    }
     let window = QrWindow::open(QrSecret::generate(), Instant::now()).with_code(new_code());
     let code = window.code().map(str::to_string);
-    let (payload_svg, fingerprint) = picture(QrPurpose::Sync, &key.public_hex(), &window, port)?;
-    let replaced = app.hub().qr.show.replace(Arc::new(Mutex::new(window)));
-    cancel_window(replaced);
-    Ok(PairQrView {
+    let (payload_svg, fingerprint) = picture(QrPurpose::Sync, &public_hex, &window, port)?;
+    let expires_at_ms = expires_in_window();
+    cancel_window(hub.qr.show.replace(Arc::new(Mutex::new(window))));
+    hub.qr.shown = Shown {
+        screens: 1,
+        expires_at_ms,
+    };
+    Ok(view_of(app, payload_svg, fingerprint, expires_at_ms, code))
+}
+
+fn view_of<H: Host>(
+    app: &H,
+    payload_svg: String,
+    fingerprint: [u8; 16],
+    expires_at_ms: i64,
+    code: Option<String>,
+) -> PairQrView {
+    PairQrView {
         payload_svg,
         name: super::device_name(&app.settings()),
         short_key: short_key(&fingerprint),
-        expires_at_ms: expires_in_window(),
+        expires_at_ms,
         code,
-    })
+    }
 }
 
 /// Show the code that hands the vault to this device (opens the receive window).
@@ -145,8 +187,11 @@ fn cancel_window(window: Option<Arc<Mutex<QrWindow>>>) {
 pub(crate) fn cancel<H: Host>(app: &H, purpose: PairQrPurpose) {
     let mut hub = app.hub();
     if purpose == PairQrPurpose::Sync {
-        cancel_window(hub.qr.show.take());
-        hub.qr.scan = None;
+        hub.qr.shown.screens = hub.qr.shown.screens.saturating_sub(1);
+        if hub.qr.shown.screens == 0 {
+            cancel_window(hub.qr.show.take());
+            hub.qr.scan = None;
+        }
     }
     let flow = qr_purpose(purpose);
     hub.qr.pending.take_if(|pending| pending.purpose == flow);

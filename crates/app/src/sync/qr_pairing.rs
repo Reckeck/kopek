@@ -37,6 +37,8 @@ impl std::fmt::Debug for QrScan {
 pub(crate) struct QrPairing {
     /// The pairing window this device shows.
     pub show: Option<Arc<Mutex<QrWindow>>>,
+    /// Who holds the shown window open and until when.
+    pub shown: Shown,
     /// A scanned code waiting for the dial.
     pub scan: Option<QrScan>,
     /// A code read by the scan command, waiting for "Continue".
@@ -44,6 +46,15 @@ pub(crate) struct QrPairing {
     /// The dial of a scanned code has been told why it failed by the session
     /// itself (key mismatch, roles): nothing more to add.
     pub reported: bool,
+}
+
+/// The screens that asked for the shown window: it closes with the last one,
+/// so a screen that was replaced cannot close the window of the one that
+/// replaced it.
+#[derive(Default)]
+pub(crate) struct Shown {
+    pub screens: usize,
+    pub expires_at_ms: i64,
 }
 
 /// What `pair_qr_scan` read: kept in Rust until `pair_qr_connect` names it by `token`.
